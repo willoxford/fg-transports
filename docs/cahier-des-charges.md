@@ -15,7 +15,7 @@
 
 ## 1. Contexte et objectif
 
-**L'entreprise.** Transports Mazzariol SAS, 3 rue des Acacias, 33210 Mazères. Capital 110 000 €, APE 4941A, TVA FR 94 347 574 857, SIRET 347 674 857 00046.
+**L'entreprise.** Transports Mazzariol SAS, 3 rue des Acacias, 33210 Mazères. Capital 110 000 €, APE 4941A, TVA FR 94 347 574 857, SIRET 347 574 857 00046 (le SIRET imprimé par Winfret, 347 674 857 00046, était faux : corrigé le 01/12/2026).
 - **Agence Sud** à Mazères (33), siège.
 - **Agence Nord** à Lesquin (59), 390 rue du Calvaire, CRT 1.
 - Activité : transport routier de marchandises en groupage et en lots, entre le Sud-Ouest et le Nord, plus du régional dans chaque zone.

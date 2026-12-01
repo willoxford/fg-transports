@@ -17,6 +17,17 @@ public class SocleTests(BaseDeTest bdd)
     }
 
     [Fact]
+    public async Task La_societe_a_un_siren_valide_et_coherent_avec_sa_tva()
+    {
+        await using var c = new NpgsqlConnection(bdd.ChaineAdmin);
+        var (siren, siret, tva) = await c.QuerySingleAsync<(string, string, string)>("select siren, siret, tva_intra from fg.societes where par_defaut");
+        Assert.Equal("347574857", siren);
+        Assert.Equal("34757485700046", siret);
+        Assert.True(Domaine.Tiers.Identifiants.SirenValide(siret));
+        Assert.Equal(siren, Domaine.Tiers.Identifiants.SirenDepuisTva(tva));
+    }
+
+    [Fact]
     public async Task Connexion_et_droits_de_l_utilisateur()
     {
         await using var b = await bdd.ConnecterAsync("Exploit");
