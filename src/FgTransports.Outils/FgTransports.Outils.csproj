@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>FgTransports.Outils</RootNamespace>
+    <AssemblyName>FgOutils</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
+    <ProjectReference Include="..\FgTransports.MiseAJour\FgTransports.MiseAJour.csproj" />
+    <ProjectReference Include="..\FgTransports.Sauvegarde\FgTransports.Sauvegarde.csproj" />
+  </ItemGroup>
+</Project>

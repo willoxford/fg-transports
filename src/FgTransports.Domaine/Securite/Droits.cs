@@ -1,0 +1,40 @@
+namespace FgTransports.Domaine.Securite;
+
+/// <summary>
+/// Codes des droits connus du logiciel. La liste des droits suit les écrans et les actions du programme :
+/// elle est enregistrée en base (table droits) avec un libellé. Quels types de compte ont quels droits,
+/// c'est l'administrateur qui le règle dans les Paramètres.
+/// </summary>
+public static class Droits
+{
+    public const string TiersConsulter = "tiers.consulter";
+    public const string TiersCreer = "tiers.creer";
+    public const string TiersModifier = "tiers.modifier";
+    public const string TiersSupprimer = "tiers.supprimer";
+    public const string TiersFusionner = "tiers.fusionner";
+    public const string TiersRib = "tiers.rib";
+    public const string ParametresModifier = "parametres.modifier";
+    public const string UtilisateursGerer = "utilisateurs.gerer";
+    public const string JournalConsulter = "journal.consulter";
+    public const string SauvegardesGerer = "sauvegardes.gerer";
+    public const string ExportExcel = "export.excel";
+}
+
+/// <summary>Les droits d'un utilisateur connecté.</summary>
+public sealed class Autorisations
+{
+    private readonly HashSet<string> _droits;
+
+    public Autorisations(bool estAdministrateur, IEnumerable<string> droits)
+    {
+        EstAdministrateur = estAdministrateur;
+        _droits = new HashSet<string>(droits, StringComparer.Ordinal);
+    }
+
+    public bool EstAdministrateur { get; }
+
+    /// <summary>L'administrateur a tous les droits.</summary>
+    public bool A(string droit) => EstAdministrateur || _droits.Contains(droit);
+
+    public IReadOnlyCollection<string> Liste => _droits;
+}

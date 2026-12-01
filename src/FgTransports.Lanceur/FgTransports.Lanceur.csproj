@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FgTransports.Lanceur</RootNamespace>
+    <AssemblyName>FgTransports</AssemblyName>
+    <ApplicationIcon>..\FgTransports.Client\Ressources\fg.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FgTransports.MiseAJour\FgTransports.MiseAJour.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FgTransports.Client</RootNamespace>
+    <AssemblyName>FgTransports.Client</AssemblyName>
+    <ApplicationIcon>Ressources\fg.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
+    <PackageReference Include="ClosedXML" Version="0.102.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Ressources\fg.ico" />
+  </ItemGroup>
+</Project>
