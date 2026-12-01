@@ -50,6 +50,19 @@ public partial class EcranParametres : UserControl
             if (o is Entree e && e.Cle == cle) { Liste.SelectedItem = o; return; }
     }
 
+    /// <summary>Ouvre chaque paramètre l'un après l'autre (essai automatique).</summary>
+    public async Task<IReadOnlyList<string>> ParcourirToutAsync()
+    {
+        var noms = new List<string>();
+        foreach (var o in Liste.Items.Cast<object>().ToList())
+        {
+            Liste.SelectedItem = o;
+            await Task.Delay(1500);
+            noms.Add(((Entree)o).Libelle);
+        }
+        return noms;
+    }
+
     private void Liste_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_retour || Liste.SelectedItem is not Entree entree) return;

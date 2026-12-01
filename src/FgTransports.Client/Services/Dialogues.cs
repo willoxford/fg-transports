@@ -8,6 +8,9 @@ public static class Dialogues
 {
     private const string Titre = "FG Transports";
 
+    /// <summary>Essai automatique : aucune fenêtre de message, tout est noté ici.</summary>
+    public static List<string>? JournalAutomatique { get; set; }
+
     private static Window? Proprietaire => Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive)
                                           ?? Application.Current?.MainWindow;
 
@@ -42,6 +45,7 @@ public static class Dialogues
     /// <summary>Demande une confirmation. La réponse par défaut est « Non » (on ne supprime pas par erreur).</summary>
     public static bool Confirmer(string question, string titre = "Confirmation")
     {
+        if (JournalAutomatique is not null) { JournalAutomatique.Add("QUESTION : " + question); return false; }
         var p = Proprietaire;
         var r = p is null
             ? MessageBox.Show(question, titre, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
@@ -52,6 +56,7 @@ public static class Dialogues
     /// <summary>Oui / Non / Annuler (null = Annuler).</summary>
     public static bool? Choisir(string question, string titre = "Question")
     {
+        if (JournalAutomatique is not null) { JournalAutomatique.Add("QUESTION : " + question); return false; }
         var p = Proprietaire;
         var r = p is null
             ? MessageBox.Show(question, titre, MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel)
@@ -61,6 +66,11 @@ public static class Dialogues
 
     private static void Afficher(string message, MessageBoxButton b, MessageBoxImage i, string? titre = null)
     {
+        if (JournalAutomatique is not null)
+        {
+            JournalAutomatique.Add((i == MessageBoxImage.Information ? "INFO : " : "ERREUR : ") + message);
+            return;
+        }
         var p = Proprietaire;
         if (p is null) MessageBox.Show(message, titre ?? Titre, b, i);
         else MessageBox.Show(p, message, titre ?? Titre, b, i);

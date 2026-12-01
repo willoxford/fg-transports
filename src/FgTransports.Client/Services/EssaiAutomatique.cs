@@ -1,0 +1,115 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using FgTransports.Client.Vues;
+using FgTransports.Donnees;
+
+namespace FgTransports.Client.Services;
+
+/// <summary>
+/// Essai automatique du logiciel installé (intégration continue sur Windows) :
+/// connexion, ouverture de tous les onglets et de tous les paramètres, d'une fiche tiers, sauvegarde par le service.
+/// Lancement : FgTransports.Client.exe --essai-auto (identifiants dans FG_ESSAI_LOGIN et FG_ESSAI_MDP).
+/// Résultat dans %TEMP%\fgtransports-essai-auto.txt.
+/// </summary>
+public static class EssaiAutomatique
+{
+    public static string FichierResultat => Path.Combine(Path.GetTempPath(), "fgtransports-essai-auto.txt");
+
+    private sealed class EcouteurLiaisons : TraceListener
+    {
+        public readonly List<string> Erreurs = [];
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message)
+        {
+            if (message is null) return;
+            // Les infobulles de cellules sans texte (cases à cocher) ne sont pas des erreurs.
+            if (message.Contains("Path=Content.Text", StringComparison.Ordinal)) return;
+            lock (Erreurs) Erreurs.Add(message);
+        }
+    }
+
+    public static async Task<int> ExecuterAsync(ParametresConnexion parametres)
+    {
+        var journal = new List<string>();
+        Dialogues.JournalAutomatique = journal;
+        var liaisons = new EcouteurLiaisons();
+        PresentationTraceSources.Refresh();
+        PresentationTraceSources.DataBindingSource.Listeners.Add(liaisons);
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning;
+        var etapes = new List<string>();
+        var ok = true;
+        void Etape(string e) { etapes.Add($"{DateTime.Now:HH:mm:ss} {e}"); }
+
+        try
+        {
+            var b = await Base.ConnecterAsync(parametres, Environment.GetEnvironmentVariable("FG_ESSAI_LOGIN") ?? "LUDOVIC",
+                Environment.GetEnvironmentVariable("FG_ESSAI_MDP") ?? "", Contexte.VersionLogiciel, Environment.MachineName);
+            Etape($"Connexion : {b.Session.NomComplet} ({b.Session.TypeCompte})");
+            var ctx = await Contexte.DemarrerAsync(b);
+            var fenetre = new FenetrePrincipale(ctx);
+            Application.Current.MainWindow = fenetre;
+            fenetre.Show();
+            await Task.Delay(4000);
+
+            var tiers = await ctx.Tiers.ListerAsync();
+            Etape($"Tiers en base : {tiers.Count}");
+            if (tiers.Count == 0) { ok = false; Etape("ÉCHEC : aucun tiers (données d'exemple absentes ?)"); }
+
+            var onglets = (TabControl)fenetre.FindName("Onglets");
+            foreach (TabItem t in onglets.Items)
+            {
+                if (!t.IsEnabled || t.Visibility != Visibility.Visible) continue;
+                onglets.SelectedItem = t;
+                await Task.Delay(2000);
+                Etape($"Onglet ouvert : {t.Header}");
+                if (t.Content is EcranParametres p)
+                    foreach (var nom in await p.ParcourirToutAsync()) Etape($"  Paramètre ouvert : {nom}");
+            }
+
+            if (tiers.Count > 0)
+            {
+                FenetreTiers.Ouvrir(ctx, tiers[0].Id, fenetre);
+                await Task.Delay(3000);
+                Etape($"Fiche ouverte : {tiers[0].Code}");
+            }
+            FenetreTiers.Ouvrir(ctx, null, fenetre);
+            await Task.Delay(2000);
+            Etape("Fiche nouveau tiers ouverte");
+            foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
+
+            // Sauvegarde par le service du serveur.
+            await ctx.Sauvegardes.DemanderMaintenantAsync();
+            Etape("Sauvegarde demandée");
+            var limite = DateTime.Now.AddMinutes(3);
+            Donnees.Depots.LigneSauvegarde? derniere = null;
+            while (DateTime.Now < limite)
+            {
+                derniere = (await ctx.Sauvegardes.HistoriqueAsync(1)).FirstOrDefault();
+                if (derniere?.Statut is "REUSSIE" or "ECHEC") break;
+                await Task.Delay(5000);
+            }
+            Etape($"Sauvegarde : {derniere?.Statut ?? "aucune"} — {derniere?.Message} — {derniere?.Fichier} ({derniere?.Taille})");
+            if (derniere?.Statut != "REUSSIE") ok = false;
+
+            fenetre.Close();
+            await Task.Delay(1000);
+        }
+        catch (Exception ex)
+        {
+            ok = false;
+            Etape("ÉCHEC : " + ex);
+        }
+
+        var erreurs = journal.Where(l => l.StartsWith("ERREUR", StringComparison.Ordinal)).ToList();
+        if (erreurs.Count > 0) ok = false;
+        var lignes = new List<string> { ok ? "RESULTAT: OK" : "RESULTAT: ECHEC", "", "Étapes :" };
+        lignes.AddRange(etapes);
+        lignes.Add(""); lignes.Add("Messages affichés :"); lignes.AddRange(journal);
+        lignes.Add(""); lignes.Add($"Erreurs de liaison ({liaisons.Erreurs.Count}) :");
+        lock (liaisons.Erreurs) lignes.AddRange(liaisons.Erreurs.Distinct().Take(200));
+        await File.WriteAllLinesAsync(FichierResultat, lignes);
+        return ok ? 0 : 4;
+    }
+}

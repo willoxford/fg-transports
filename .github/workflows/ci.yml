@@ -54,6 +54,23 @@ jobs:
           Get-Content "artefacts/kit/Logiciel/1.0.0/verification-ecrans.txt"
           Remove-Item "artefacts/kit/Logiciel/1.0.0/verification-ecrans.txt"
           if ($p.ExitCode -ne 0) { throw "Écrans en erreur (code $($p.ExitCode))" }
+      - name: Essai complet (installation du kit, logiciel, sauvegarde par le service)
+        shell: pwsh
+        run: |
+          $svc = Get-Service -Name "postgresql*" | Select-Object -First 1
+          Set-Service $svc.Name -StartupType Manual
+          Start-Service $svc.Name
+          $env:FG_PG_ADMIN_MDP = "root"
+          Expand-Archive artefacts/FgTransports-1.0.0-kit.zip -DestinationPath C:\kit
+          & C:\kit\Installer-Essai.ps1
+          $env:FG_ESSAI_LOGIN = "LUDOVIC"
+          $env:FG_ESSAI_MDP = "essai2026"
+          Start-Process "$env:LOCALAPPDATA\FgTransports\lanceur\FgTransports.exe" -ArgumentList "--essai-auto" -Wait
+          Start-Sleep 3
+          Wait-Process -Name FgTransports.Client -Timeout 600 -ErrorAction SilentlyContinue
+          $resultat = Join-Path $env:TEMP "fgtransports-essai-auto.txt"
+          Get-Content $resultat
+          if ((Get-Content $resultat -First 1) -ne "RESULTAT: OK") { throw "Essai complet en échec" }
       - uses: actions/upload-artifact@v4
         with:
           name: FgTransports-kit-lot-1

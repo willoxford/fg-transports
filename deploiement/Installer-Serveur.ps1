@@ -20,8 +20,10 @@ if (-not $pgBin) {
 }
 Write-Host "PostgreSQL trouvé : $($pgBin.DirectoryName)"
 
-$mdp = Read-Host "Mot de passe du compte « postgres » choisi à l'installation de PostgreSQL" -AsSecureString
-$env:FG_PG_ADMIN_MDP = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($mdp))
+if (-not $env:FG_PG_ADMIN_MDP) {
+    $mdp = Read-Host "Mot de passe du compte « postgres » choisi à l'installation de PostgreSQL" -AsSecureString
+    $env:FG_PG_ADMIN_MDP = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($mdp))
+}
 
 New-Item -ItemType Directory -Force -Path $Partage, (Join-Path $Partage "Documents"), (Join-Path $Partage "Sauvegardes") | Out-Null
 $outils = Join-Path $kit "Serveur\FgOutils\FgOutils.exe"

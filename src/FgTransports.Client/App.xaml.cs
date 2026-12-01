@@ -52,6 +52,12 @@ public partial class App : Application
             return;
         }
 
+        if (e.Args.Contains("--essai-auto"))
+        {
+            Shutdown(await EssaiAutomatique.ExecuterAsync(parametres));
+            return;
+        }
+
         var connexion = new FenetreConnexion(parametres);
         if (connexion.ShowDialog() != true || connexion.BaseConnectee is null)
         {
@@ -79,6 +85,7 @@ public partial class App : Application
     private void ErreurNonPrevue(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
+        if (Dialogues.JournalAutomatique is { } j) { j.Add("ERREUR : exception non prévue : " + e.Exception); return; }
         Dialogues.Erreur(e.Exception);
     }
 }
