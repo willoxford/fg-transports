@@ -1,0 +1,84 @@
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Markup;
+using System.Windows.Threading;
+using FgTransports.Client.Services;
+using FgTransports.Client.Vues;
+using FgTransports.Donnees;
+
+namespace FgTransports.Client;
+
+public partial class App : Application
+{
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        var culture = CultureInfo.GetCultureInfo("fr-FR");
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        Thread.CurrentThread.CurrentCulture = culture;
+        Thread.CurrentThread.CurrentUICulture = culture;
+        // Dates jj/mm/aaaa et montants à la française dans toutes les liaisons.
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
+
+        DispatcherUnhandledException += ErreurNonPrevue;
+        TaskScheduler.UnobservedTaskException += (_, a) => a.SetObserved();
+
+        if (e.Args.Contains("--verifier-ecrans"))
+        {
+            // Contrôle automatique (intégration continue) : chaque écran doit pouvoir être construit.
+            var code = VerificationEcrans.Executer();
+            Shutdown(code);
+            return;
+        }
+
+        var cheminConnexion = LireOption(e.Args, "--connexion")
+            ?? Path.Combine(AppContext.BaseDirectory, "connexion.json");
+        if (!File.Exists(cheminConnexion))
+        {
+            Dialogues.Erreur($"Fichier de connexion introuvable :\n{cheminConnexion}\n\nLancez le logiciel avec le raccourci « FG Transports » installé sur le poste.");
+            Shutdown(1);
+            return;
+        }
+
+        ParametresConnexion parametres;
+        try { parametres = ParametresConnexion.Lire(cheminConnexion); }
+        catch (Exception ex)
+        {
+            Dialogues.Erreur($"Fichier de connexion illisible : {ex.Message}");
+            Shutdown(1);
+            return;
+        }
+
+        var connexion = new FenetreConnexion(parametres);
+        if (connexion.ShowDialog() != true || connexion.BaseConnectee is null)
+        {
+            Shutdown(0);
+            return;
+        }
+
+        var contexte = await Contexte.DemarrerAsync(connexion.BaseConnectee);
+        var principale = new FenetrePrincipale(contexte);
+        MainWindow = principale;
+        principale.Closed += async (_, _) =>
+        {
+            await contexte.DisposeAsync();
+            Shutdown(0);
+        };
+        principale.Show();
+    }
+
+    private static string? LireOption(string[] args, string nom)
+    {
+        var i = Array.IndexOf(args, nom);
+        return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
+    private void ErreurNonPrevue(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        e.Handled = true;
+        Dialogues.Erreur(e.Exception);
+    }
+}

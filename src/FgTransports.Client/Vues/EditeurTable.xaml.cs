@@ -1,0 +1,190 @@
+using System.Data;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using FgTransports.Client.Services;
+using FgTransports.Donnees.Parametrage;
+
+namespace FgTransports.Client.Vues;
+
+/// <summary>
+/// Édition d'une table de paramétrage (emballages, articles, véhicules…), construite à partir de sa description.
+/// Les modifications sont enregistrées toutes ensemble avec le bouton Enregistrer.
+/// </summary>
+public partial class EditeurTable : UserControl
+{
+    private readonly Contexte? _ctx;
+    private readonly DescripteurTable? _d;
+    private DataTable? _table;
+    private IDisposable? _abonnement;
+    private bool _enregistrementEnCours;
+
+    private EditeurTable() { InitializeComponent(); }
+
+    public EditeurTable(Contexte ctx, DescripteurTable d) : this()
+    {
+        _ctx = ctx;
+        _d = d;
+        Titre.Text = d.Libelle;
+        Explication.Text = d.Explication ?? "";
+        Explication.Visibility = d.Explication is null ? Visibility.Collapsed : Visibility.Visible;
+        var modifiable = ctx.Droits.A(d.Droit);
+        Grille.IsReadOnly = !modifiable;
+        BandeauLectureSeule.Visibility = modifiable ? Visibility.Collapsed : Visibility.Visible;
+        BoutonEnregistrer.IsEnabled = BoutonAnnuler.IsEnabled = modifiable;
+        BoutonAjouter.Visibility = modifiable && d.AjoutPermis ? Visibility.Visible : Visibility.Collapsed;
+        BoutonSupprimer.Visibility = modifiable && d.SuppressionPermise ? Visibility.Visible : Visibility.Collapsed;
+        BoutonMotDePasse.Visibility = d.Table == "utilisateurs" && modifiable ? Visibility.Visible : Visibility.Collapsed;
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
+        _abonnement = ctx.AbonnerTable(d.Table, ch =>
+        {
+            if (_enregistrementEnCours) return;
+            if (ADesModifications) BandeauChangement.Visibility = Visibility.Visible;
+            else _ = ChargerAsync();
+        });
+        Unloaded += (_, _) => { _abonnement?.Dispose(); _abonnement = null; };
+        Loaded += async (_, _) => { if (_table is null) await ConstruireAsync(); };
+    }
+
+    public bool ADesModifications => _table?.GetChanges() is not null;
+
+    private async Task ConstruireAsync()
+    {
+        if (_ctx is null || _d is null) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            Grille.Columns.Clear();
+            foreach (var col in _d.Colonnes)
+            {
+                DataGridColumn c;
+                var chemin = new Binding($"[{col.Nom}]") { UpdateSourceTrigger = UpdateSourceTrigger.LostFocus, TargetNullValue = "" };
+                switch (col.Type)
+                {
+                    case TypeColonne.Booleen:
+                        c = new DataGridCheckBoxColumn { Binding = new Binding($"[{col.Nom}]") { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged } };
+                        break;
+                    case TypeColonne.Reference:
+                        var liste = await _ctx.Parametrage.ListeReferenceAsync(col);
+                        c = new DataGridComboBoxColumn
+                        {
+                            ItemsSource = liste,
+                            SelectedValuePath = nameof(ElementListe.Id),
+                            DisplayMemberPath = nameof(ElementListe.Libelle),
+                            SelectedValueBinding = new Binding($"[{col.Nom}]"),
+                        };
+                        break;
+                    default:
+                        var t = new DataGridTextColumn { Binding = chemin };
+                        if (col.Majuscules)
+                        {
+                            var style = new Style(typeof(TextBox), TryFindResource(typeof(TextBox)) as Style);
+                            style.Setters.Add(new Setter(TextBox.CharacterCasingProperty, CharacterCasing.Upper));
+                            t.EditingElementStyle = style;
+                        }
+                        if (col.Type is TypeColonne.Entier or TypeColonne.Decimal)
+                        {
+                            var droite = new Style(typeof(TextBlock));
+                            droite.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+                            t.ElementStyle = droite;
+                        }
+                        c = t;
+                        break;
+                }
+                c.Header = new TextBlock
+                {
+                    Text = col.Libelle + (col.Obligatoire ? " *" : ""),
+                    ToolTip = col.Aide,
+                };
+                c.SortMemberPath = col.Nom;
+                c.Width = new DataGridLength(col.Largeur);
+                Grille.Columns.Add(c);
+            }
+            await ChargerAsync();
+        });
+    }
+
+    private async Task ChargerAsync()
+    {
+        if (_ctx is null || _d is null) return;
+        BandeauChangement.Visibility = Visibility.Collapsed;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            _table = await _ctx.Parametrage.ChargerAsync(_d);
+            _table.RowChanged += (_, _) => MettreAJourEtat();
+            _table.RowDeleted += (_, _) => MettreAJourEtat();
+            Grille.ItemsSource = _table.DefaultView;
+            MettreAJourEtat();
+        });
+    }
+
+    private void MettreAJourEtat()
+    {
+        if (_table is null) return;
+        var n = _table.Rows.Cast<DataRow>().Count(r => r.RowState != DataRowState.Deleted);
+        Etat.Text = ADesModifications ? $"{n} ligne(s) — modifications non enregistrées" : $"{n} ligne(s)";
+    }
+
+    private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e) => Dispatcher.BeginInvoke(MettreAJourEtat);
+
+    private async void Enregistrer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || _d is null || _table is null || !BoutonEnregistrer.IsEnabled) return;
+        Grille.CommitEdit(DataGridEditingUnit.Row, true);
+        if (!ADesModifications) { Notifications.Afficher("Rien à enregistrer."); return; }
+        _enregistrementEnCours = true;
+        try
+        {
+            if (await Dialogues.EssayerAsync(async () =>
+                {
+                    var bilan = await _ctx.Parametrage.EnregistrerAsync(_d, _table);
+                    Notifications.Afficher($"{_d.Libelle} : {bilan.Ajouts} ajout(s), {bilan.Modifications} modification(s), {bilan.Suppressions} suppression(s).");
+                }))
+                MettreAJourEtat();
+        }
+        finally
+        {
+            // On ignore les signaux temps réel provoqués par notre propre enregistrement.
+            await Task.Delay(500);
+            _enregistrementEnCours = false;
+        }
+    }
+
+    private async void Recharger_Click(object sender, RoutedEventArgs e)
+    {
+        if (ADesModifications && !Dialogues.Confirmer("Abandonner les modifications non enregistrées ?")) return;
+        await ChargerAsync();
+    }
+
+    private void Ajouter_Click(object sender, RoutedEventArgs e)
+    {
+        if (_table is null) return;
+        var r = _table.NewRow();
+        _table.Rows.Add(r);
+        Grille.SelectedIndex = Grille.Items.Count - 1;
+        Grille.ScrollIntoView(Grille.SelectedItem);
+        Grille.CurrentCell = new DataGridCellInfo(Grille.SelectedItem, Grille.Columns[0]);
+        Grille.Focus();
+        Grille.BeginEdit();
+    }
+
+    private void Supprimer_Click(object sender, RoutedEventArgs e)
+    {
+        if (Grille.SelectedItem is not DataRowView v || _d is null) return;
+        if (!Dialogues.Confirmer($"Supprimer la ligne « {v[_d.Colonnes[0].Nom]} » ?\n\nLa suppression sera faite quand vous cliquerez sur Enregistrer. " +
+                                 "Si cet élément est utilisé ailleurs, elle sera refusée : décochez « Actif » à la place.")) return;
+        v.Row.Delete();
+        MettreAJourEtat();
+    }
+
+    private async void MotDePasse_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Grille.SelectedItem is not DataRowView v) return;
+        if (v["id"] is not long id) { Dialogues.Info("Enregistrez d'abord le nouvel utilisateur."); return; }
+        var mdp = FenetreSaisie.Demander(Window.GetWindow(this), "Mot de passe provisoire",
+            $"Mot de passe provisoire pour {v["login"]} (8 caractères au moins).\nL'utilisateur devra le changer à sa première connexion.");
+        if (mdp is null) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Systeme.DefinirMotDePasseAsync(id, mdp)))
+            Notifications.Afficher($"Mot de passe provisoire attribué à {v["login"]}.");
+    }
+}

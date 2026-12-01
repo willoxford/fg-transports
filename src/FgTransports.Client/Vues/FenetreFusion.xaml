@@ -1,0 +1,29 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreFusion"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Fusionner deux tiers" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="720" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20">
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,14"
+                   Text="La fusion rattache au tiers conservé tout ce qui concerne le doublon : dossiers, factures, soldes de palettes, règlements, RIB, documents. Le doublon est désactivé (il reste visible dans l'historique). L'opération est notée dans le journal." />
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+            <TextBlock Text="Tiers à conserver" Style="{StaticResource LibelleObligatoire}" />
+            <c:SelecteurTiers x:Name="Conserve" Grid.Column="1" Margin="0,2" />
+            <TextBlock x:Name="DetailConserve" Grid.Row="1" Grid.Column="1" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,10" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="2" Text="Doublon à absorber" Style="{StaticResource LibelleObligatoire}" />
+            <c:SelecteurTiers x:Name="Absorbe" Grid.Row="2" Grid.Column="1" Margin="0,2" />
+            <TextBlock x:Name="DetailAbsorbe" Grid.Row="3" Grid.Column="1" Foreground="{StaticResource TexteDiscret}" TextWrapping="Wrap" />
+        </Grid>
+        <Button Content="⇅ Inverser" HorizontalAlignment="Left" Margin="160,8,0,0" Click="Inverser_Click" />
+        <Border Style="{StaticResource BandeauAlerte}" Margin="0,14,0,0">
+            <TextBlock TextWrapping="Wrap" Text="Attention : une fusion ne se défait pas automatiquement. Vérifiez bien les deux fiches avant de valider." />
+        </Border>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Fusionner" Style="{StaticResource BoutonPrincipal}" Click="Fusionner_Click" />
+            <Button Content="Annuler" IsCancel="True" Margin="0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

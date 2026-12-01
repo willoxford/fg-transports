@@ -1,4 +1,5 @@
 using Dapper;
+using FgTransports.Donnees;
 
 namespace FgTransports.Donnees.Depots;
 
@@ -130,4 +131,49 @@ public sealed class DepotSysteme(Base b)
     /// <summary>Prochain numéro d'une numérotation (DOSSIER, GROUPAGE, FACTURE…).</summary>
     public Task<string> ProchainNumeroAsync(string code)
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>("select fg.prochain_numero(@code)", new { code })!)!;
+}
+
+public sealed class PaysListe
+{
+    public string Code { get; set; } = "";
+    public string Nom { get; set; } = "";
+    public override string ToString() => $"{Nom} ({Code})";
+}
+
+public sealed class ArticleListe
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Libelle { get; set; } = "";
+    public bool Actif { get; set; }
+    public string Affichage => $"{Code} — {Libelle}";
+    public override string ToString() => Affichage;
+}
+
+public sealed class ElementCode
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Libelle { get; set; } = "";
+    public override string ToString() => Libelle;
+}
+
+/// <summary>Listes de choix utilisées dans les fiches.</summary>
+public sealed class DepotListes(Base b)
+{
+    public Task<IReadOnlyList<PaysListe>> PaysAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<PaysListe>)(await c.QueryAsync<PaysListe>(
+            "select code, nom from fg.pays where actif order by (code = 'FR') desc, nom")).AsList());
+
+    public Task<IReadOnlyList<ArticleListe>> ArticlesAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<ArticleListe>)(await c.QueryAsync<ArticleListe>(
+            "select id, code, libelle, actif from fg.articles order by ordre, code")).AsList());
+
+    public Task<IReadOnlyList<ElementCode>> ModesReglementAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<ElementCode>)(await c.QueryAsync<ElementCode>(
+            "select id, code, libelle from fg.modes_reglement where actif order by ordre, libelle")).AsList());
+
+    public Task<IReadOnlyList<ElementCode>> CategoriesDocumentsAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<ElementCode>)(await c.QueryAsync<ElementCode>(
+            "select id, code, libelle from fg.categories_documents where actif order by ordre, libelle")).AsList());
 }

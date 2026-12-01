@@ -1,0 +1,45 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranJournal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <DockPanel Margin="8">
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Du" Style="{StaticResource Libelle}" />
+            <DatePicker x:Name="Du" Width="125" SelectedDateChanged="Filtre_Changed" />
+            <TextBlock Text="au" Style="{StaticResource Libelle}" Margin="8,0,8,0" />
+            <DatePicker x:Name="Au" Width="125" SelectedDateChanged="Filtre_Changed" />
+            <TextBlock Text="Utilisateur" Style="{StaticResource Libelle}" Margin="16,0,8,0" />
+            <TextBox x:Name="Utilisateur" Width="110" TextChanged="Filtre_Changed" CharacterCasing="Upper" />
+            <TextBlock Text="Sur" Style="{StaticResource Libelle}" Margin="16,0,8,0" />
+            <ComboBox x:Name="Objet" Width="170" SelectionChanged="Filtre_Changed" SelectedIndex="0">
+                <ComboBoxItem Content="Tout" Tag="" />
+                <ComboBoxItem Content="Tiers" Tag="tiers" />
+                <ComboBoxItem Content="RIB" Tag="tiers_rib" />
+                <ComboBoxItem Content="Utilisateurs" Tag="utilisateurs" />
+                <ComboBoxItem Content="Connexions" Tag="sessions" />
+                <ComboBoxItem Content="Exports" Tag="export" />
+                <ComboBoxItem Content="Paramètres" Tag="parametres" />
+                <ComboBoxItem Content="Sauvegardes" Tag="sauvegardes" />
+            </ComboBox>
+            <TextBlock Text="Texte" Style="{StaticResource Libelle}" Margin="16,0,8,0" />
+            <TextBox x:Name="Texte" Width="180" TextChanged="Filtre_Changed" />
+        </WrapPanel>
+        <Border DockPanel.Dock="Bottom" Style="{StaticResource Carte}" Margin="0,8,0,0" Height="150">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="Detail" TextWrapping="Wrap" FontFamily="Consolas" />
+            </ScrollViewer>
+        </Border>
+        <TextBlock x:Name="Total" DockPanel.Dock="Bottom" Margin="0,6,0,0" FontWeight="SemiBold" />
+        <c:GrilleTableur x:Name="Grille" NomDisposition="journal" TitreExport="Journal" SelectionChanged="Grille_SelectionChanged">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Date" Binding="{Binding HorodatageLocal, StringFormat=dd/MM/yyyy HH:mm:ss}" SortMemberPath="Horodatage" Width="140" />
+                <DataGridTextColumn Header="Utilisateur" Binding="{Binding UtilisateurLogin}" SortMemberPath="UtilisateurLogin" Width="110" />
+                <DataGridTextColumn Header="Sur" Binding="{Binding ObjetType}" SortMemberPath="ObjetType" Width="110" />
+                <DataGridTextColumn Header="N°" Binding="{Binding ObjetId}" SortMemberPath="ObjetId" Width="70" />
+                <DataGridTextColumn Header="Opération" Binding="{Binding Operation}" SortMemberPath="Operation" Width="120" />
+                <DataGridTextColumn Header="Résumé" Binding="{Binding Resume}" SortMemberPath="Resume" Width="320" />
+                <DataGridTextColumn Header="Détail" Binding="{Binding Details}" SortMemberPath="Details" Width="*" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</UserControl>

@@ -116,3 +116,17 @@ public class SystemeTests
         Assert.Equal(0, m.Appels);
     }
 }
+
+public class TransformationAdresseTests
+{
+    [Fact]
+    public void Transformer_une_adresse_ponctuelle_en_tiers()
+    {
+        var a = new AdressePonctuelle(" M. Martin ", "1 rue Y", null, null, "47000", "Agen", "FR", "06 00 00 00 00", null);
+        var f = TransformationAdressePonctuelle.VersFiche(a);
+        Assert.Equal("M. Martin", f.RaisonSociale);
+        Assert.Equal("47000", f.CodePostal);
+        Assert.Empty(f.ChampsObligatoiresManquants());
+        Assert.Equal("MARTI47AGE", new GenerateurCodeTiers().Proposer(f.RaisonSociale, f.CodePostal, f.Ville, _ => false));
+    }
+}

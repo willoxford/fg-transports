@@ -1,0 +1,78 @@
+<UserControl x:Class="FgTransports.Client.Vues.ListeTiers"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <DockPanel Margin="8">
+        <!-- Filtres compacts : la liste se filtre pendant la frappe, sans bouton « Rechercher » -->
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Rechercher" Style="{StaticResource Libelle}" />
+            <TextBox x:Name="Recherche" Width="260" TextChanged="Recherche_TextChanged"
+                     ToolTip="Code, nom, ville, code postal, téléphone, SIREN… (Ctrl+K)" />
+            <TextBlock Text="Rôle" Style="{StaticResource Libelle}" Margin="16,0,8,0" />
+            <ComboBox x:Name="FiltreRole" Width="170" SelectionChanged="Filtre_Changed" SelectedIndex="0">
+                <ComboBoxItem Content="Tous" />
+                <ComboBoxItem Content="Donneurs d'ordre" />
+                <ComboBoxItem Content="Sous-traitants" />
+                <ComboBoxItem Content="Chauffeurs" />
+                <ComboBoxItem Content="Correspondants / relais" />
+                <ComboBoxItem Content="Agences" />
+            </ComboBox>
+            <CheckBox x:Name="AfficherInactifs" Content="Afficher les inactifs et fusionnés" Margin="16,0,0,0" Click="Inactifs_Click" />
+        </WrapPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <TextBlock x:Name="Total" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="BoutonAjouter" Content="Ajouter" Style="{StaticResource BoutonPrincipal}" Click="Ajouter_Click" ToolTip="Créer un tiers (Inser)" />
+                <Button x:Name="BoutonModifier" Content="Modifier" Click="Modifier_Click" ToolTip="Ouvrir la fiche (F2 ou double-clic)" />
+                <Button x:Name="BoutonDupliquer" Content="Dupliquer" Click="Dupliquer_Click" ToolTip="Nouvelle fiche à partir de celle-ci (Ctrl+D)" />
+                <Button x:Name="BoutonExport" Content="Export Excel" Click="Export_Click" />
+                <Button x:Name="BoutonFusionner" Content="Fusionner deux tiers…" Click="Fusionner_Click" />
+                <Button x:Name="BoutonSupprimer" Content="Supprimer" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
+            </StackPanel>
+        </DockPanel>
+
+        <c:GrilleTableur x:Name="Grille" NomDisposition="tiers" TitreExport="Tiers" MouseDoubleClick="Grille_MouseDoubleClick"
+                         PreviewKeyDown="Grille_PreviewKeyDown">
+            <c:GrilleTableur.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Modifier" Click="Modifier_Click" InputGestureText="F2" />
+                    <MenuItem Header="Dupliquer" Click="Dupliquer_Click" InputGestureText="Ctrl+D" />
+                    <MenuItem x:Name="MenuFusion" Header="Fusionner les deux tiers sélectionnés…" Click="Fusionner_Click" />
+                    <MenuItem Header="Exporter vers Excel" Click="Export_Click" />
+                    <Separator />
+                    <MenuItem x:Name="MenuSupprimer" Header="Supprimer…" Click="Supprimer_Click" Foreground="{StaticResource Danger}" />
+                </ContextMenu>
+            </c:GrilleTableur.ContextMenu>
+            <c:GrilleTableur.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="ToolTip" Value="{Binding InfoInfobulle, Converter={StaticResource TexteVersInfobulle}}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Actif}" Value="False">
+                            <Setter Property="Foreground" Value="#8A94A3" />
+                            <Setter Property="FontStyle" Value="Italic" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Bloque}" Value="True">
+                            <Setter Property="Foreground" Value="#B42318" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </c:GrilleTableur.RowStyle>
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Code" Binding="{Binding Code}" SortMemberPath="Code" Width="110" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Raison sociale" Binding="{Binding RaisonSociale}" SortMemberPath="RaisonSociale" Width="240" />
+                <DataGridTextColumn Header="Adresse" Binding="{Binding Adresse1}" SortMemberPath="Adresse1" Width="200" />
+                <DataGridTextColumn Header="CP" Binding="{Binding CodePostal}" SortMemberPath="CodePostal" Width="60" />
+                <DataGridTextColumn Header="Ville" Binding="{Binding Ville}" SortMemberPath="Ville" Width="160" />
+                <DataGridTextColumn Header="Pays" Binding="{Binding PaysCode}" SortMemberPath="PaysCode" Width="45" />
+                <DataGridTextColumn Header="Rôles" Binding="{Binding Roles}" SortMemberPath="Roles" Width="170" />
+                <DataGridTextColumn Header="Téléphone" Binding="{Binding Telephone}" SortMemberPath="Telephone" Width="110" />
+                <DataGridTextColumn Header="E-mail" Binding="{Binding Email}" SortMemberPath="Email" Width="190" />
+                <DataGridTextColumn Header="SIREN" Binding="{Binding Siren}" SortMemberPath="Siren" Width="90" />
+                <DataGridTextColumn Header="N° TVA" Binding="{Binding TvaIntra}" SortMemberPath="TvaIntra" Width="120" />
+                <DataGridTextColumn Header="État" Binding="{Binding Etat}" SortMemberPath="Etat" Width="110" />
+                <DataGridTextColumn Header="Créé le" Binding="{Binding CreeLeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="CreeLe" Width="85" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</UserControl>

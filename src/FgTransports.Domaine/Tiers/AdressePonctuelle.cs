@@ -40,3 +40,23 @@ public sealed record AdressePonctuelle(
         if (PaysCode != "FR") yield return PaysCode;
     }
 }
+
+public static class TransformationAdressePonctuelle
+{
+    /// <summary>
+    /// « Transformer en tiers » : prépare une fiche tiers à partir d'une adresse ponctuelle.
+    /// Le code est proposé par la règle habituelle ; l'utilisateur complète et enregistre.
+    /// </summary>
+    public static FicheTiers VersFiche(AdressePonctuelle a) => new()
+    {
+        RaisonSociale = a.Nom.Trim(),
+        Adresse1 = a.Adresse1,
+        Adresse2 = a.Adresse2,
+        Adresse3 = a.Adresse3,
+        CodePostal = a.CodePostal.Trim(),
+        Ville = a.Ville.Trim(),
+        PaysCode = string.IsNullOrWhiteSpace(a.PaysCode) ? "FR" : a.PaysCode,
+        Telephone = a.Telephone,
+        Contact = a.Contact,
+    };
+}

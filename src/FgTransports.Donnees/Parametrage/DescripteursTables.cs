@@ -40,6 +40,26 @@ public static class DescripteursTables
 
     public static readonly IReadOnlyList<DescripteurTable> Tous =
     [
+        new("societes", "Société", "Société", Param,
+        [
+            new("raison_sociale", "Raison sociale", Obligatoire: true, Largeur: 220, Majuscules: true),
+            new("forme_juridique", "Forme", Largeur: 60),
+            new("adresse1", "Adresse", Largeur: 200),
+            new("adresse2", "Adresse (suite)", Largeur: 140),
+            new("code_postal", "CP", Largeur: 60),
+            new("ville", "Ville", Largeur: 120),
+            new("telephone", "Téléphone", Largeur: 110),
+            new("email", "E-mail", Largeur: 220),
+            new("capital", "Capital", Largeur: 90),
+            new("ape", "APE", Largeur: 60),
+            new("siren", "SIREN", Largeur: 90),
+            new("siret", "SIRET", Largeur: 120),
+            new("tva_intra", "N° TVA", Largeur: 120),
+            new("rcs", "RCS", Largeur: 120),
+            new("par_defaut", "Société émettrice", TypeColonne.Booleen, Largeur: 110),
+        ], "id", "Informations imprimées en en-tête et en pied de page des documents (CMR, factures…). Une seule société émet les factures aujourd'hui.",
+        SuppressionPermise: false),
+
         new("agences", "Agences", "Société", Param,
         [
             new("code", "Code", Obligatoire: true, Largeur: 80, Majuscules: true),

@@ -1,0 +1,18 @@
+<UserControl x:Class="FgTransports.Client.Vues.EditeurSysteme"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <TextBlock Text="Mises à jour des postes" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Primaire}" />
+        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,4,0,12"
+                   Text="Les postes se mettent à jour seuls au démarrage, à partir du dossier partagé du serveur. Pour obliger tous les postes à passer à une nouvelle version, indiquez ici la version minimale : un poste plus ancien sera refusé et devra être relancé." />
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Version de ce poste :" Style="{StaticResource Libelle}" />
+            <TextBlock x:Name="VersionPoste" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock Text="Version minimale acceptée :" Style="{StaticResource Libelle}" />
+            <TextBox x:Name="VersionMinimale" Width="100" />
+            <Button Content="Enregistrer" Style="{StaticResource BoutonPrincipal}" Margin="8,0,0,0" Click="Enregistrer_Click" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

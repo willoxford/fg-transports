@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Ressources\fg.ico" />
+    <Resource Include="Ressources\fg.png" />
   </ItemGroup>
 </Project>
