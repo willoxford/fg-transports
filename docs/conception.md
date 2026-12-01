@@ -1,0 +1,155 @@
+# FG Transports — Conception technique
+
+> Document tenu à jour par le développeur. Il explique comment le logiciel est construit et pourquoi.
+> Le **quoi** est dans `cahier-des-charges.md`.
+
+## 1. Vue d'ensemble
+
+```
+ Postes Windows (Mazères, Lesquin via VPN)                Serveur interne (Mazères)
+ ┌───────────────────────────────┐                        ┌────────────────────────────────────────┐
+ │ FgTransports.exe (lanceur)    │── copie la version ───▶│ \\SERVEUR\FgTransports                  │
+ │   └ FgTransports.Client.exe   │   active au démarrage  │   versions\1.0.0\…  versions\version.json│
+ │       (WPF, .NET 8)           │                        │   connexion.json   Documents\  Sauvegardes\│
+ │                               │── SQL (port 5432) ────▶│ PostgreSQL 16 : base « fgtransports »   │
+ │                               │◀─ LISTEN/NOTIFY ───────│   (temps réel)                          │
+ └───────────────────────────────┘                        │ Service « FG Transports - Sauvegarde »  │
+                                                          │   (pg_dump à chaud aux horaires réglés) │
+                                                          └────────────────────────────────────────┘
+```
+
+- Pas de serveur d'application intermédiaire : chaque poste parle directement à PostgreSQL. C'est l'architecture
+  de Winfret, avec des protections que Winfret n'a pas (voir §3).
+- Les fichiers joints (commandes, CMR…) sont rangés dans le dossier partagé, pas dans la base : la base reste légère
+  et rapide à sauvegarder ; les documents sont recopiés à chaque sauvegarde.
+
+## 2. Organisation du code
+
+| Projet | Rôle |
+|---|---|
+| `FgTransports.Domaine` | Règles métier pures, sans base ni écran : code tiers, doublons, SIREN/TVA/IBAN, horaires de sauvegarde, versions, modules. 100 % testé. |
+| `FgTransports.Donnees` | Accès à PostgreSQL (Npgsql + Dapper), migrations SQL, dépôts, écoute temps réel. |
+| `FgTransports.Client` | Logiciel Windows (WPF). Aucune règle métier dans les écrans : ils appellent le domaine et les dépôts. |
+| `FgTransports.Lanceur` | `FgTransports.exe` sur chaque poste : mise à jour puis lancement. |
+| `FgTransports.MiseAJour` | Publication, activation, retour arrière et copie vérifiée des versions. |
+| `FgTransports.Sauvegarde` | Service Windows (ou systemd) de sauvegarde à chaud, et restauration. |
+| `FgTransports.Outils` | `FgOutils.exe` : installation, migrations, publication, restauration, données d'exemple. |
+| `tests/…Domaine.Tests` | Tests des règles métier. |
+| `tests/…Donnees.Tests` | Tests sur une vraie base PostgreSQL créée pour l'occasion (droits, journal, conflits, numérotation simultanée, sauvegarde/restauration, mise à jour). |
+
+## 3. Sécurité et intégrité des données
+
+### Comptes PostgreSQL
+| Rôle | Connexion | Usage |
+|---|---|---|
+| `fg_proprietaire` | non | Propriétaire de tous les objets. Les migrations s'exécutent sous ce rôle. |
+| `fg_app` | oui | Utilisé par les postes. Droits limités (pas de modification de structure). |
+| `fg_sauvegarde` | oui | Service de sauvegarde : lecture de tout (`pg_read_all_data`, `BYPASSRLS`), écriture de l'historique des sauvegardes. |
+
+Les mots de passe de `fg_app` et `fg_sauvegarde` sont tirés au hasard par l'outil d'installation et écrits dans
+`connexion.json` (dossier partagé) et `fgsauvegarde.json` (dossier du service). **Aucun mot de passe n'est dans le dépôt.**
+
+### Sessions
+- L'utilisateur se connecte avec son identifiant nominatif : `fg.ouvrir_session()` vérifie le mot de passe
+  (chiffré par `pgcrypto`, bcrypt), le compte, et la **version du poste**. Elle renvoie un identifiant de session.
+- Chaque connexion du poste porte cet identifiant (`-c fg.session=…`).
+- **Toutes les tables métier ont une règle de sécurité de ligne** (`row level security`) : sans session valide,
+  `fg_app` ne voit rien et ne peut rien écrire. Connaître le mot de passe de `fg_app` ne suffit donc pas.
+- Une session devient invalide si l'administrateur relève la version minimale, ou désactive le compte.
+- 5 erreurs de mot de passe bloquent le compte 5 minutes.
+
+### Droits
+- Catalogue des droits (`fg.droits`) : un code par écran/action (`tiers.rib`, `parametres.modifier`…).
+- Les droits accordés à chaque type de compte se règlent dans **Paramètres > Droits par type de compte**.
+- **Les droits sont contrôlés par la base elle-même** (déclencheur `b_droits` sur chaque table), pas seulement par
+  les écrans. Par exemple, un poste d'exploitation ne peut pas modifier un RIB, même en contournant l'écran.
+
+### Journal d'audit
+- Table `fg.journal`, alimentée par un déclencheur sur chaque table métier : création, modification (avec le détail
+  avant/après de chaque champ modifié), suppression, plus les actions notées par le logiciel (connexion, export Excel,
+  fusion de tiers, mots de passe).
+- **Non modifiable** : le logiciel n'a que le droit de lecture, et un déclencheur refuse toute modification ou
+  suppression, même par un administrateur PostgreSQL (`FG006`).
+
+### Pas d'écrasement silencieux
+- Chaque fiche a un numéro de `version`, augmenté à chaque modification par la base.
+- Une mise à jour se fait `where id = … and version = …` : si quelqu'un a modifié la fiche entre-temps, rien n'est
+  enregistré et l'utilisateur est prévenu (« modifiée par X à HH:MM »).
+- Verrou **visible** (`fg.verrous`) : en ouvrant une fiche, on voit qui d'autre l'a ouverte. Il n'empêche pas de
+  travailler : la protection réelle est le numéro de version.
+- Les fiches ouvertes sont averties en direct si un collègue enregistre la même fiche.
+
+### Numérotation
+- `fg.prochain_numero(code)` : la ligne de numérotation reste verrouillée jusqu'à la fin de la transaction.
+  Deux postes ne peuvent pas obtenir le même numéro, et un numéro n'est consommé que si la transaction aboutit
+  (indispensable pour les factures : pas de trou). Testé avec 8 postes simultanés.
+
+## 4. Temps réel
+- Après chaque écriture, le déclencheur `z_apres_ecriture` envoie `pg_notify('fg_changements', {table, id, opération, utilisateur})`.
+- Chaque poste garde une connexion d'écoute (`LISTEN`), qui se reconnecte seule (indicateur « ● Temps réel » en bas de l'écran).
+- Les écrans s'abonnent aux tables qui les intéressent ; les rafales sont regroupées (300 ms) et seules les lignes
+  concernées sont relues.
+
+## 5. Paramétrage sans développeur
+- Aucune liste métier en dur : agences, pays, types de compte, emballages (ml unitaire), articles, TVA, modes de règlement,
+  numérotations, types de véhicule, véhicules, indices CO2, types de documents, modules, paramètres divers.
+- L'écran Paramètres est construit à partir de descriptions (`DescripteursTables.cs`) : ajouter une table de
+  paramétrage aux lots suivants (sens, services, statuts, plannings…) se fait en quelques lignes.
+- Le catalogue des **droits** et la liste des **modules** disponibles dépendent du programme (ils décrivent ce que le
+  programme sait faire) ; leur attribution et leur activation se règlent dans les Paramètres.
+
+## 6. Modules
+- Interface `IModule` (code, libellé, `Brancher`) et `PointsEntree` : création de dossier, changement de statut,
+  génération de document, calcul de prix.
+- Un module en panne ne bloque jamais le socle (ses erreurs sont rendues à l'appelant pour être signalées discrètement).
+- Activation dans **Paramètres > Modules** (table `fg.modules`).
+
+## 7. Modèle de données (lot 1)
+
+| Table | Contenu |
+|---|---|
+| `systeme` | version minimale des postes |
+| `types_compte`, `droits`, `types_compte_droits`, `utilisateurs`, `sessions` | comptes et droits |
+| `journal` | journal d'audit (non modifiable) |
+| `verrous` | « ouvert par X » |
+| `parametres` | paramètres divers (clé / valeur), dont les mots ignorés pour le code tiers et le dossier des documents |
+| `pays`, `societes`, `agences` | société et agences (Mazères, Lesquin) |
+| `taux_tva`, `articles`, `modes_reglement`, `numerotations` | facturation |
+| `emballages` | emballages et ml unitaire |
+| `types_vehicule`, `vehicules`, `profils_co2` | véhicules |
+| `categories_documents`, `documents` | documents joints (fichier sur le partage, empreinte SHA-256 en base) |
+| `modules` | modules activés |
+| `preferences_utilisateur` | disposition des colonnes, taille du texte (chacun ne voit que les siennes) |
+| `sauvegarde_parametres`, `sauvegardes` | horaires, dossiers, historique |
+| `tiers`, `tiers_rib`, `tiers_prefacturation_defaut` | tiers |
+
+Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
+Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
+
+### Tiers
+- Code : 5 lettres du nom (formes juridiques ignorées) + département (2 premiers caractères du CP, y compris à l'étranger)
+  + 3 lettres de la ville ; chiffre ajouté si le code existe (`BEADE47COL1`). Modifiable, unique.
+- Colonnes normalisées (`raison_sociale_norm`, `adresse_norm`, `siren_norm`, `tva_norm`, `ville_norm`) calculées par
+  la base, avec index trigrammes, pour la recherche et la détection des doublons.
+- Doublons : la base présélectionne vite ; la règle métier (`DetectionDoublons`) décide et explique
+  (même SIREN, même TVA, nom proche + même ville, même adresse).
+- Fusion (`fg.fusionner_tiers`) : suit **toutes** les clés étrangères vers `tiers`, y compris celles des lots
+  futurs (dossiers, factures, palettes…). Le tiers absorbé reste, désactivé, avec `fusionne_dans_id`.
+- Adresse ponctuelle : stockée dans le dossier (lot 2) ; `TransformationAdressePonctuelle.VersFiche` prépare
+  « transformer en tiers ».
+
+## 8. Migrations
+- Fichiers `src/FgTransports.Donnees/Migrations/NNNN_nom.sql`, appliqués dans l'ordre par `FgOutils migrer`,
+  chacun dans une transaction, une seule fois (table `fg.migrations` avec empreinte : une migration déjà appliquée ne
+  doit jamais être modifiée ; on en ajoute une nouvelle).
+- `fg.equiper_table()` équipe une nouvelle table : sécurité de ligne, droits, horodatage, journal, temps réel.
+
+## 9. Choix et raisons
+| Choix | Raison |
+|---|---|
+| Client lourd WPF + PostgreSQL direct | Demandé (fonctionnement « comme Winfret »), rapide sur réseau local, pas de serveur web à maintenir. |
+| Sécurité dans la base (RLS, déclencheurs) | Un client lourd peut être contourné ; la base est le seul endroit fiable. |
+| Dapper plutôt qu'un ORM lourd | SQL explicite, lisible, rapide ; les règles de sécurité restent visibles. |
+| Logiciel « autonome » (self-contained) | Aucun prérequis à installer sur les postes. |
+| Documents sur le partage | Base légère, sauvegardes rapides ; empreinte SHA-256 pour détecter une altération. |
+| pg_dump au format « custom » | Sauvegarde cohérente sans bloquer ; restauration sélective possible. |

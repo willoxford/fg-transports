@@ -1,0 +1,59 @@
+name: Intégration continue
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Tests (règles métier et base de données)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Outils PostgreSQL 16 (pg_dump, pg_restore)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> $GITHUB_PATH
+      - name: Tests
+        env:
+          FG_TEST_PG_ADMIN: Host=localhost;Username=postgres;Password=postgres
+        run: dotnet test FgTransports.sln --logger "console;verbosity=normal"
+
+  windows:
+    name: Logiciel Windows (compilation, vérification des écrans, kit d'installation)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Tests des règles métier sous Windows
+        run: dotnet test tests/FgTransports.Domaine.Tests
+      - name: Construction du kit
+        shell: pwsh
+        run: ./deploiement/Construire-Kit.ps1 -Version 1.0.0
+      - name: Vérification de tous les écrans
+        shell: pwsh
+        run: |
+          $exe = "artefacts/kit/Logiciel/1.0.0/FgTransports.Client.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList "--verifier-ecrans" -Wait -PassThru
+          Get-Content "artefacts/kit/Logiciel/1.0.0/verification-ecrans.txt"
+          Remove-Item "artefacts/kit/Logiciel/1.0.0/verification-ecrans.txt"
+          if ($p.ExitCode -ne 0) { throw "Écrans en erreur (code $($p.ExitCode))" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FgTransports-kit-lot-1
+          path: artefacts/FgTransports-*-kit.zip
+          retention-days: 30
