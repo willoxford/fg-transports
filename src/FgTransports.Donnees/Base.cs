@@ -1,0 +1,171 @@
+using System.Data;
+using Dapper;
+using FgTransports.Domaine.Securite;
+using Npgsql;
+
+namespace FgTransports.Donnees;
+
+/// <summary>L'utilisateur connecté et ses droits.</summary>
+public sealed record SessionUtilisateur(
+    Guid SessionId,
+    long UtilisateurId,
+    string Login,
+    string NomComplet,
+    string TypeCompte,
+    long? AgenceId,
+    bool DoitChangerMotDePasse,
+    Autorisations Droits);
+
+/// <summary>
+/// Accès à la base pour un utilisateur connecté. Chaque connexion porte l'identifiant de session :
+/// la base refuse toute lecture ou écriture sans session valide, et note l'auteur de chaque modification.
+/// </summary>
+public sealed class Base : IAsyncDisposable
+{
+    static Base()
+    {
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+    }
+
+    private readonly NpgsqlDataSource _source;
+
+    public ParametresConnexion Parametres { get; }
+    public SessionUtilisateur Session { get; private set; }
+
+    private readonly string _chaineSession;
+
+    private Base(ParametresConnexion parametres, NpgsqlDataSource source, string chaineSession, SessionUtilisateur session)
+    {
+        Parametres = parametres;
+        _source = source;
+        _chaineSession = chaineSession;
+        Session = session;
+    }
+
+    /// <summary>Vérifie l'identifiant et le mot de passe, contrôle la version du poste et ouvre une session.</summary>
+    public static async Task<Base> ConnecterAsync(ParametresConnexion parametres, string login, string motDePasse,
+        string versionClient, string machine, CancellationToken ct = default)
+    {
+        SessionUtilisateur session;
+        try
+        {
+            await using var cnx = new NpgsqlConnection(parametres.ChaineConnexion());
+            await cnx.OpenAsync(ct);
+            var r = await cnx.QuerySingleAsync<LigneSession>(
+                new CommandDefinition("select * from fg.ouvrir_session(@login, @mdp, @version, @machine)",
+                    new { login, mdp = motDePasse, version = versionClient, machine }, cancellationToken: ct));
+            if (r.ErreurCode is not null) throw new ErreurMetier(r.ErreurMessage ?? "Connexion refusée.", r.ErreurCode);
+            session = new SessionUtilisateur(r.SessionId!.Value, r.UtilisateurId!.Value, r.Login!, r.NomComplet!, r.TypeCompte!, r.AgenceId,
+                r.DoitChangerMotDePasse == true, new Autorisations(r.EstAdmin == true, r.Droits ?? []));
+        }
+        catch (Exception ex) when (ex is PostgresException) { throw TraductionErreurs.Traduire(ex); }
+        catch (NpgsqlException ex)
+        {
+            throw new ErreurMetier($"Impossible de joindre le serveur {parametres.Hote}. Vérifiez le réseau (ou le VPN pour l'agence Nord). Détail : {ex.Message}", "RESEAU", ex);
+        }
+
+        var builder = parametres.Constructeur();
+        builder.Options = $"-c fg.session={session.SessionId}";
+        builder.MaxPoolSize = 10;
+        var source = new NpgsqlDataSourceBuilder(builder.ConnectionString).Build();
+        return new Base(parametres, source, builder.ConnectionString, session);
+    }
+
+    private sealed class LigneSession
+    {
+        public Guid? SessionId { get; set; }
+        public long? UtilisateurId { get; set; }
+        public string? Login { get; set; }
+        public string? NomComplet { get; set; }
+        public bool? EstAdmin { get; set; }
+        public string? TypeCompte { get; set; }
+        public long? AgenceId { get; set; }
+        public bool? DoitChangerMotDePasse { get; set; }
+        public string[]? Droits { get; set; }
+        public string? ErreurCode { get; set; }
+        public string? ErreurMessage { get; set; }
+    }
+
+    public async Task<NpgsqlConnection> OuvrirAsync(CancellationToken ct = default)
+    {
+        try { return await _source.OpenConnectionAsync(ct); }
+        catch (NpgsqlException ex) when (ex is not PostgresException)
+        {
+            throw new ErreurMetier($"Connexion au serveur perdue. Vérifiez le réseau. Détail : {ex.Message}", "RESEAU", ex);
+        }
+    }
+
+    /// <summary>Exécute un travail sur une connexion et traduit les erreurs en messages clairs.</summary>
+    public async Task<T> AvecConnexionAsync<T>(Func<NpgsqlConnection, Task<T>> travail, CancellationToken ct = default)
+    {
+        await using var cnx = await OuvrirAsync(ct);
+        try { return await travail(cnx); }
+        catch (Exception ex) when (ex is PostgresException) { throw TraductionErreurs.Traduire(ex); }
+    }
+
+    public Task AvecConnexionAsync(Func<NpgsqlConnection, Task> travail, CancellationToken ct = default)
+        => AvecConnexionAsync(async c => { await travail(c); return 0; }, ct);
+
+    /// <summary>Exécute un travail dans une transaction : tout est enregistré, ou rien.</summary>
+    public async Task<T> EnTransactionAsync<T>(Func<NpgsqlConnection, NpgsqlTransaction, Task<T>> travail, CancellationToken ct = default)
+    {
+        await using var cnx = await OuvrirAsync(ct);
+        await using var tx = await cnx.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        try
+        {
+            var r = await travail(cnx, tx);
+            await tx.CommitAsync(ct);
+            return r;
+        }
+        catch (Exception ex) when (ex is PostgresException)
+        {
+            await SafeRollback(tx);
+            throw TraductionErreurs.Traduire(ex);
+        }
+        catch
+        {
+            await SafeRollback(tx);
+            throw;
+        }
+    }
+
+    public Task EnTransactionAsync(Func<NpgsqlConnection, NpgsqlTransaction, Task> travail, CancellationToken ct = default)
+        => EnTransactionAsync(async (c, t) => { await travail(c, t); return 0; }, ct);
+
+    private static async Task SafeRollback(NpgsqlTransaction tx)
+    {
+        try { await tx.RollbackAsync(); } catch { /* connexion déjà perdue */ }
+    }
+
+    /// <summary>Signale que le poste est toujours là. Faux si la session n'est plus valable (version, compte désactivé…).</summary>
+    public Task<bool> SignalerPresenceAsync(CancellationToken ct = default)
+        => AvecConnexionAsync(c => c.ExecuteScalarAsync<bool>(new CommandDefinition("select fg.signal_presence()", cancellationToken: ct)), ct);
+
+    public Task ChangerMotDePasseAsync(string ancien, string nouveau)
+        => AvecConnexionAsync(async c =>
+        {
+            await c.ExecuteAsync("select fg.changer_mot_de_passe(@ancien, @nouveau)", new { ancien, nouveau });
+            Session = Session with { DoitChangerMotDePasse = false };
+        });
+
+    /// <summary>Note une action dans le journal d'audit (export, impression…).</summary>
+    public Task JournaliserAsync(string objetType, long? objetId, string operation, string resume, string? detailsJson = null)
+        => AvecConnexionAsync(c => c.ExecuteAsync(
+            "select fg.journaliser_action(@objetType, @objetId, @operation, @resume, @details::jsonb)",
+            new { objetType, objetId, operation, resume, details = detailsJson }));
+
+    /// <summary>Chaîne de connexion de la session, pour l'écoute des changements en temps réel.</summary>
+    internal string ChaineConnexionSession => _chaineSession;
+
+    public async Task FermerAsync()
+    {
+        try { await AvecConnexionAsync(c => c.ExecuteAsync("select fg.fermer_session()")); }
+        catch { /* le poste ferme de toute façon */ }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await FermerAsync();
+        await _source.DisposeAsync();
+    }
+}

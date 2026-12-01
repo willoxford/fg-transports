@@ -1,0 +1,184 @@
+namespace FgTransports.Donnees.Parametrage;
+
+public enum TypeColonne { Texte, TexteLong, Entier, Decimal, Booleen, Reference }
+
+/// <summary>Une colonne éditable d'une table de paramétrage.</summary>
+public sealed record DescripteurColonne(
+    string Nom,
+    string Libelle,
+    TypeColonne Type = TypeColonne.Texte,
+    bool Obligatoire = false,
+    double Largeur = 140,
+    string? TableReference = null,
+    string? ColonneReference = null,
+    string? Aide = null,
+    bool Majuscules = false);
+
+/// <summary>
+/// Une table de paramétrage modifiable par l'administrateur dans l'écran Paramètres.
+/// Les noms de tables et de colonnes viennent uniquement de cette liste (jamais de la saisie) : pas d'injection possible.
+/// </summary>
+public sealed record DescripteurTable(
+    string Table,
+    string Libelle,
+    string Groupe,
+    string Droit,
+    IReadOnlyList<DescripteurColonne> Colonnes,
+    string Tri = "id",
+    string? Explication = null,
+    bool AjoutPermis = true,
+    bool SuppressionPermise = true);
+
+/// <summary>Les tables de paramétrage du socle. Les lots suivants ajouteront les leurs (sens, services, statuts…).</summary>
+public static class DescripteursTables
+{
+    private const string Param = "parametres.modifier";
+    private const string Util = "utilisateurs.gerer";
+
+    private static DescripteurColonne Actif => new("actif", "Actif", TypeColonne.Booleen, Largeur: 60);
+    private static DescripteurColonne Ordre => new("ordre", "Ordre", TypeColonne.Entier, Largeur: 60, Aide: "Ordre d'affichage dans les listes");
+
+    public static readonly IReadOnlyList<DescripteurTable> Tous =
+    [
+        new("agences", "Agences", "Société", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 80, Majuscules: true),
+            new("nom", "Nom", Obligatoire: true, Largeur: 220),
+            new("tiers_id", "Tiers de l'agence", TypeColonne.Reference, TableReference: "tiers", ColonneReference: "code", Largeur: 140),
+            new("societe_id", "Société", TypeColonne.Reference, TableReference: "societes", ColonneReference: "raison_sociale", Largeur: 160),
+            new("telephone", "Téléphone", Largeur: 120),
+            new("email", "E-mail", Largeur: 200),
+            Ordre, Actif,
+        ], "ordre, code", "Nos agences (Mazères, Lesquin). Chacune est liée à sa fiche tiers."),
+
+        new("pays", "Pays", "Société", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 60, Majuscules: true, Aide: "Code ISO à 2 lettres (FR, BE…)"),
+            new("nom", "Nom", Obligatoire: true, Largeur: 180),
+            new("union_europeenne", "Union européenne", TypeColonne.Booleen, Largeur: 120),
+            Actif,
+        ], "nom"),
+
+        new("types_compte", "Types de compte", "Utilisateurs", Util,
+        [
+            new("nom", "Nom", Obligatoire: true, Largeur: 200),
+            new("est_admin", "Administrateur (tous les droits)", TypeColonne.Booleen, Largeur: 200),
+            Ordre, Actif,
+        ], "ordre, nom", "Les droits de chaque type de compte se règlent dans « Droits par type de compte »."),
+
+        new("utilisateurs", "Utilisateurs", "Utilisateurs", Util,
+        [
+            new("login", "Identifiant", Obligatoire: true, Largeur: 120, Majuscules: true),
+            new("nom", "Nom", Obligatoire: true, Largeur: 150),
+            new("prenom", "Prénom", Largeur: 130),
+            new("type_compte_id", "Type de compte", TypeColonne.Reference, Obligatoire: true, TableReference: "types_compte", ColonneReference: "nom", Largeur: 150),
+            new("agence_id", "Agence", TypeColonne.Reference, TableReference: "agences", ColonneReference: "nom", Largeur: 170),
+            new("telephone", "Téléphone", Largeur: 120),
+            new("email", "E-mail", Largeur: 200),
+            new("actif", "Actif", TypeColonne.Booleen, Largeur: 60),
+        ], "login", "Après avoir créé un utilisateur, donnez-lui un mot de passe provisoire avec le bouton « Mot de passe… ».",
+        SuppressionPermise: false),
+
+        new("emballages", "Emballages", "Exploitation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 240),
+            new("ml_unitaire", "Mètres linéaires par unité", TypeColonne.Decimal, Obligatoire: true, Largeur: 170,
+                Aide: "Exemple : palette 80x120 = 0,40 ml, donc 3 palettes = 1,20 ml"),
+            new("poids_unitaire_kg", "Poids unitaire (kg)", TypeColonne.Decimal, Largeur: 130),
+            new("volume_unitaire_m3", "Volume unitaire (m³)", TypeColonne.Decimal, Largeur: 140),
+            new("consigne", "Palette consignée (Europe)", TypeColonne.Booleen, Largeur: 170),
+            Ordre, Actif,
+        ], "ordre, code"),
+
+        new("articles", "Articles", "Facturation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 80, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 260),
+            new("taux_tva_id", "TVA", TypeColonne.Reference, TableReference: "taux_tva", ColonneReference: "libelle", Largeur: 200),
+            new("compte_vente", "Compte de vente", Largeur: 120),
+            new("compte_achat", "Compte d'achat", Largeur: 120),
+            new("prix_vente_defaut", "Prix de vente par défaut", TypeColonne.Decimal, Largeur: 160),
+            Ordre, Actif,
+        ], "ordre, code", "Articles de préfacturation : 301 Transport, 328 Hayon, 319 Frais administratifs, 999 Hausse gasoil…"),
+
+        new("taux_tva", "Taux de TVA", "Facturation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 100, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 260),
+            new("taux", "Taux (%)", TypeColonne.Decimal, Obligatoire: true, Largeur: 80),
+            new("mention", "Mention sur la facture", TypeColonne.TexteLong, Largeur: 360),
+            Ordre, Actif,
+        ], "ordre, code"),
+
+        new("modes_reglement", "Modes de règlement", "Facturation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 80, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
+            Ordre, Actif,
+        ], "ordre, code"),
+
+        new("numerotations", "Numérotations", "Facturation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
+            new("prefixe", "Préfixe", Largeur: 80),
+            new("prochain", "Prochain numéro", TypeColonne.Entier, Obligatoire: true, Largeur: 140,
+                Aide: "Réglez-le pour continuer après le dernier numéro de Winfret"),
+        ], "code", "Le prochain numéro attribué. Ne le faites jamais reculer : deux fiches auraient le même numéro.",
+        AjoutPermis: false, SuppressionPermise: false),
+
+        new("types_vehicule", "Types de véhicule", "Véhicules", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 200),
+            new("est_remorque", "Remorque / semi", TypeColonne.Booleen, Largeur: 120),
+            Ordre, Actif,
+        ], "ordre, code"),
+
+        new("vehicules", "Véhicules", "Véhicules", Param,
+        [
+            new("immatriculation", "Immatriculation", Obligatoire: true, Largeur: 130, Majuscules: true),
+            new("type_vehicule_id", "Type", TypeColonne.Reference, Obligatoire: true, TableReference: "types_vehicule", ColonneReference: "libelle", Largeur: 140),
+            new("libelle", "Libellé", Largeur: 200),
+            new("agence_id", "Agence", TypeColonne.Reference, TableReference: "agences", ColonneReference: "nom", Largeur: 170),
+            new("profil_co2_id", "Profil CO2", TypeColonne.Reference, TableReference: "profils_co2", ColonneReference: "libelle", Largeur: 260),
+            new("notes", "Notes", Largeur: 200),
+            Actif,
+        ], "immatriculation", "Tracteurs et semi-remorques, choisis dans les groupages."),
+
+        new("profils_co2", "Indices CO2", "Véhicules", Param,
+        [
+            new("libelle", "Véhicule", Obligatoire: true, Largeur: 420),
+            new("indice", "Indice", TypeColonne.Decimal, Obligatoire: true, Largeur: 80),
+            new("par_defaut", "Par défaut", TypeColonne.Booleen, Largeur: 80),
+            Actif,
+        ], "libelle"),
+
+        new("categories_documents", "Types de documents joints", "Documents", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 160, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 240),
+            Ordre, Actif,
+        ], "ordre, code", "Le type d'un document joint pourra déclencher un statut (lot 2) : commande du client → OTCLIENT, CMR signée → LIVRÉ."),
+
+        new("modules", "Modules", "Système", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 140),
+            new("libelle", "Module", Obligatoire: true, Largeur: 220),
+            new("description", "Description", Largeur: 320),
+            new("actif", "Activé", TypeColonne.Booleen, Largeur: 70),
+        ], "libelle", "Les modules s'activent ici quand ils sont disponibles. Aucun n'est encore développé.",
+        AjoutPermis: false, SuppressionPermise: false),
+
+        new("parametres", "Paramètres divers", "Système", Param,
+        [
+            new("groupe", "Groupe", Largeur: 110),
+            new("libelle", "Paramètre", Obligatoire: true, Largeur: 420),
+            new("valeur", "Valeur", TypeColonne.TexteLong, Largeur: 420),
+        ], "groupe, libelle", null, AjoutPermis: false, SuppressionPermise: false),
+    ];
+
+    public static DescripteurTable Trouver(string table)
+        => Tous.FirstOrDefault(t => t.Table == table) ?? throw new ArgumentException($"Table de paramétrage inconnue : {table}");
+}

@@ -1,0 +1,133 @@
+using Dapper;
+
+namespace FgTransports.Donnees.Depots;
+
+public sealed class DroitCatalogue
+{
+    public string Code { get; set; } = "";
+    public string Libelle { get; set; } = "";
+    public string Ecran { get; set; } = "";
+    public int Ordre { get; set; }
+}
+
+public sealed class TypeCompte
+{
+    public long Id { get; set; }
+    public string Nom { get; set; } = "";
+    public bool EstAdmin { get; set; }
+}
+
+public sealed class LigneJournal
+{
+    public long Id { get; set; }
+    public DateTime Horodatage { get; set; }
+    public string? UtilisateurLogin { get; set; }
+    public string ObjetType { get; set; } = "";
+    public long? ObjetId { get; set; }
+    public string Operation { get; set; } = "";
+    public string? Resume { get; set; }
+    public string? Details { get; set; }
+    public DateTime HorodatageLocal => Horodatage.ToLocalTime();
+}
+
+public sealed record FiltreJournal(DateTime? Du, DateTime? Au, string? Utilisateur, string? ObjetType, long? ObjetId, string? Texte, int Limite = 2000);
+
+public sealed class UtilisateurConnecte
+{
+    public string Login { get; set; } = "";
+    public string NomComplet { get; set; } = "";
+    public string? Machine { get; set; }
+    public DateTime Depuis { get; set; }
+}
+
+/// <summary>Utilisateurs, droits, journal, verrous, préférences, version minimale.</summary>
+public sealed class DepotSysteme(Base b)
+{
+    // ----- Droits par type de compte -----
+
+    public Task<IReadOnlyList<DroitCatalogue>> CatalogueDroitsAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<DroitCatalogue>)(await c.QueryAsync<DroitCatalogue>(
+            "select code, libelle, ecran, ordre from fg.droits order by ordre, code")).AsList());
+
+    public Task<IReadOnlyList<TypeCompte>> TypesCompteAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<TypeCompte>)(await c.QueryAsync<TypeCompte>(
+            "select id, nom, est_admin from fg.types_compte where actif order by ordre, nom")).AsList());
+
+    /// <summary>Paires (type de compte, droit) accordées.</summary>
+    public Task<IReadOnlyList<(long TypeCompteId, string Droit)>> DroitsAccordesAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<(long, string)>)(await c.QueryAsync<(long, string)>(
+            "select type_compte_id, droit_code from fg.types_compte_droits")).AsList());
+
+    /// <summary>Remplace les droits accordés par la liste donnée (une seule transaction).</summary>
+    public Task EnregistrerDroitsAsync(IReadOnlyCollection<(long TypeCompteId, string Droit)> accordes)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            var actuels = (await c.QueryAsync<(long, string)>("select type_compte_id, droit_code from fg.types_compte_droits", transaction: tx)).ToHashSet();
+            var voulus = accordes.ToHashSet();
+            foreach (var (t, d) in actuels.Except(voulus))
+                await c.ExecuteAsync("delete from fg.types_compte_droits where type_compte_id = @t and droit_code = @d", new { t, d }, tx);
+            foreach (var (t, d) in voulus.Except(actuels))
+                await c.ExecuteAsync("insert into fg.types_compte_droits (type_compte_id, droit_code) values (@t, @d)", new { t, d }, tx);
+        });
+
+    public Task DefinirMotDePasseAsync(long utilisateurId, string motDePasse, bool provisoire = true)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.definir_mot_de_passe(@utilisateurId, @motDePasse, @provisoire)",
+            new { utilisateurId, motDePasse, provisoire }));
+
+    // ----- Version minimale des postes -----
+
+    public Task<string> VersionMinimaleAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>("select version_client_minimale from fg.systeme")!)!;
+
+    public Task DefinirVersionMinimaleAsync(string version)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.definir_version_minimale(@version)", new { version }));
+
+    // ----- Journal d'audit -----
+
+    public Task<IReadOnlyList<LigneJournal>> JournalAsync(FiltreJournal f)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<LigneJournal>)(await c.QueryAsync<LigneJournal>(
+            """
+            select id, horodatage, utilisateur_login, objet_type, objet_id, operation, resume, details::text as details
+              from fg.journal
+             where (@Du::timestamptz is null or horodatage >= @Du)
+               and (@Au::timestamptz is null or horodatage < @Au)
+               and (@Utilisateur::text is null or utilisateur_login ilike @Utilisateur)
+               and (@ObjetType::text is null or objet_type = @ObjetType)
+               and (@ObjetId::bigint is null or objet_id = @ObjetId)
+               and (@Texte::text is null or resume ilike '%' || @Texte || '%' or details::text ilike '%' || @Texte || '%')
+             order by id desc
+             limit @Limite
+            """, f)).AsList());
+
+    // ----- Verrous visibles -----
+
+    /// <summary>Note que la fiche est ouverte ici et retourne les autres personnes qui l'ont ouverte.</summary>
+    public Task<IReadOnlyList<UtilisateurConnecte>> OuvrirFicheAsync(string objetType, long objetId)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<UtilisateurConnecte>)(await c.QueryAsync<UtilisateurConnecte>(
+            "select login, nom_complet, machine, depuis from fg.prendre_verrou(@objetType, @objetId)", new { objetType, objetId })).AsList());
+
+    public Task FermerFicheAsync(string objetType, long objetId)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.liberer_verrou(@objetType, @objetId)", new { objetType, objetId }));
+
+    // ----- Préférences de l'utilisateur -----
+
+    public Task<string?> LirePreferenceAsync(string cle)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>(
+            "select valeur from fg.preferences_utilisateur where utilisateur_id = fg.utilisateur_courant() and cle = @cle", new { cle }));
+
+    public Task EcrirePreferenceAsync(string cle, string? valeur)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync(
+            """
+            insert into fg.preferences_utilisateur (utilisateur_id, cle, valeur) values (fg.utilisateur_courant(), @cle, @valeur)
+            on conflict (utilisateur_id, cle) do update set valeur = excluded.valeur
+            """, new { cle, valeur }));
+
+    // ----- Paramètres divers -----
+
+    public Task<string?> ParametreAsync(string cle)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = @cle", new { cle }));
+
+    /// <summary>Prochain numéro d'une numérotation (DOSSIER, GROUPAGE, FACTURE…).</summary>
+    public Task<string> ProchainNumeroAsync(string code)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>("select fg.prochain_numero(@code)", new { code })!)!;
+}
