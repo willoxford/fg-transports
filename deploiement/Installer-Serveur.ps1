@@ -66,5 +66,6 @@ if (-not $SansPartageReseau) {
 Remove-Item Env:\FG_PG_ADMIN_MDP
 Write-Host ""
 Write-Host "Serveur prêt." -ForegroundColor Green
-Write-Host "Sur chaque poste : lancez Installer-Poste.cmd et indiquez \\$HotePostes\$NomPartage"
+if ($SansPartageReseau) { Write-Host "Dossier du logiciel : $Partage" }
+else { Write-Host "Sur chaque poste : lancez Installer-Poste.cmd et indiquez \\$HotePostes\$NomPartage" }
 Write-Host "À faire par le prestataire informatique : voir Documentation\exploitation.md (accès réseau à PostgreSQL, VPN de Lesquin, droits du partage)."
