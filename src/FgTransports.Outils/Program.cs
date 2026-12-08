@@ -3,7 +3,6 @@ using System.Text.Json;
 using FgTransports.Donnees;
 using FgTransports.Donnees.Installation;
 using FgTransports.MiseAJour;
-using FgTransports.Outils;
 using FgTransports.Sauvegarde;
 using Npgsql;
 

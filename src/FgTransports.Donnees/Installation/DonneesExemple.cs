@@ -1,8 +1,7 @@
 using Dapper;
-using FgTransports.Donnees.Installation;
 using Npgsql;
 
-namespace FgTransports.Outils;
+namespace FgTransports.Donnees.Installation;
 
 /// <summary>
 /// Données d'exemple pour les essais : utilisateurs, tiers, véhicules. Les noms d'entreprises sont inventés.

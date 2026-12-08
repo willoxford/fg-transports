@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>FgTransports.Poste</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
+    <ProjectReference Include="..\FgTransports.Sauvegarde\FgTransports.Sauvegarde.csproj" />
+  </ItemGroup>
+</Project>
