@@ -86,6 +86,7 @@ public sealed class ServeurLocal(InstallationLocale inst, Func<ProcessStartInfo,
 
             # --- FG Transports (installation de test locale) ---
             listen_addresses = 'localhost'
+            unix_socket_directories = ''
             port = {port}
             max_connections = 60
             shared_buffers = 128MB

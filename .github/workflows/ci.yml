@@ -69,6 +69,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Écrans en erreur (code $($p.ExitCode))" }
       - name: Essai complet, comme Ludovic (installer, lancer, sauvegarder, mettre à jour, revenir, réinitialiser, restaurer, désinstaller)
         shell: pwsh
+        timeout-minutes: 40
         run: |
           $v = "${{ steps.version.outputs.version }}"
           $racine = "C:\FG-Transports-Test"
@@ -76,7 +77,8 @@ jobs:
           function Outil([string]$exe, [string[]]$arguments) {
             if (Test-Path $resultat) { Remove-Item $resultat }
             Write-Host "=== $([IO.Path]::GetFileName($exe)) $($arguments -join ' ')"
-            Start-Process -FilePath $exe -ArgumentList $arguments -Wait | Out-Null
+            $p = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+            if (-not $p.WaitForExit(900000)) { throw "Délai dépassé : $($arguments -join ' ')" }
             $r = Get-Content $resultat
             $r | ForEach-Object { Write-Host "    $_" }
             if ($r[0] -ne "RESULTAT: OK") { throw "Échec : $($arguments -join ' ')" }
@@ -87,7 +89,8 @@ jobs:
             Start-Sleep 2
             $env:FG_ESSAI_LOGIN = "LUDOVIC"; $env:FG_ESSAI_MDP = "essai2026"
             $client = "$racine\systeme\versions\$(Version)\FgTransports.Client.exe"
-            Start-Process $client -ArgumentList "--connexion", "$racine\systeme\config\connexion.json", "--essai-auto" -Wait | Out-Null
+            $p = Start-Process $client -ArgumentList "--connexion", "$racine\systeme\config\connexion.json", "--essai-auto" -PassThru
+            if (-not $p.WaitForExit(900000)) { throw "Délai dépassé : essai du logiciel" }
             $r = Get-Content (Join-Path $env:TEMP "fgtransports-essai-auto.txt")
             $r | ForEach-Object { Write-Host "    $_" }
             if ($r[0] -ne "RESULTAT: OK") { throw "Essai du logiciel en échec" }
