@@ -10,10 +10,12 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
     <PackageReference Include="ClosedXML" Version="0.102.3" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
     <ProjectReference Include="..\FgTransports.Documents\FgTransports.Documents.csproj" />
+    <ProjectReference Include="..\FgTransports.Reprise\FgTransports.Reprise.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Ressources\fg.ico" />

@@ -38,8 +38,10 @@ public partial class EcranParametres : UserControl
             entrees.Add(new Entree("sauvegardes", "Sauvegardes", "Système", () => new EditeurSauvegardes(ctx)));
         if (ctx.Droits.A(Droits.ParametresModifier))
             entrees.Add(new Entree("systeme", "Mises à jour des postes", "Système", () => new EditeurSysteme(ctx)));
+        if (ctx.Droits.A(Droits.RepriseExecuter))
+            entrees.Add(new Entree("reprise", "Reprise des données Winfret", "Reprise Winfret", () => new EcranReprise(ctx)));
 
-        var ordreGroupes = new[] { "Société", "Utilisateurs", "Exploitation", "Véhicules", "Facturation", "Documents", "Système" };
+        var ordreGroupes = new[] { "Société", "Utilisateurs", "Exploitation", "Véhicules", "Facturation", "Documents", "Système", "Reprise Winfret" };
         Entrees = entrees
             .OrderBy(e => Array.IndexOf(ordreGroupes, e.Groupe) is var i && i < 0 ? 99 : i)
             .ThenBy(e => e.Libelle).ToList();

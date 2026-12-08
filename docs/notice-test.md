@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lots 1 à 5, version 1.5.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 à 8, version 1.8.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -186,6 +186,36 @@ Pour avoir les nouveaux exemples (factures clients et sous-traitants) : double-c
 - Paramètres > États des factures sous-traitants : changez une couleur, elle change dans le tableau.
 
 
-15. VOS RETOURS
+15. LOT 8 : REPRISE DES DONNÉES WINFRET (version 1.8.0)
+------------------------------------------------------
+Réservé à l'administrateur : Paramètres > Reprise Winfret > « Reprise des données Winfret ».
+Winfret est seulement LU, jamais modifié. On peut refaire la reprise autant de fois qu'on veut : ce qui a déjà été
+repris est mis à jour, rien n'est doublé, et une facture déjà reprise ne bouge plus.
+
+A. Sans accès à Winfret (à faire tout de suite) :
+- Onglet « 2. Reprise et contrôle » > « Essayer avec les données de démonstration ». Quelques secondes plus tard :
+  le rapport de contrôle (Winfret / FG Transports, aucun écart attendu) et la liste des anomalies.
+- Vérifiez dans D-ROUTE les dossiers 10500001 à 10500005 :
+  10500002 était en LILLEINTRA → il est en LILLE_LIV + REGIONAL ; 10500003 était en STOCK → PRESTA ;
+  10500004 était en FOC → non facturable ; 10500005 avait un destinataire NON_AFFECTE → adresse ponctuelle (M. DUPONT).
+  Seul 10500005 (en cours) apparaît dans les plannings : l'historique n'encombre pas vos plannings.
+- Les tiers repris ont des codes qui commencent par W. WANCIEN75 (aucun dossier depuis 3 ans) est désactivé.
+- Onglet « 3. Doublons de tiers » > « Rechercher les doublons » : WCASTEL33 et WCASTEL_33 sont proposés ensemble
+  (même SIREN). Choisissez celui à garder, « Fusionner ». Relancez la démonstration : tout va sur le tiers gardé.
+- Paramètres > Reprise Winfret > « Conversions des codes Winfret » : LILLEINTRA, STOCK, PAY/FOC… y sont ; vous pouvez
+  en ajouter (un code Winfret inconnu est repris tel quel et signalé dans les anomalies).
+- « Réinitialiser les données de test » enlève toutes ces données de démonstration.
+
+B. Avec Winfret (quand vous aurez l'accès) :
+- Demandez à votre prestataire (ou à Abacom) : l'adresse du serveur SQL Server de Winfret (base MAZZA_V6) et un compte
+  en LECTURE SEULE dédié. Jamais le compte « sa » : le logiciel le refuse, comme tout compte qui peut écrire.
+- Onglet « 1. Connexion à Winfret » : tapez-les, « Enregistrer et tester ». Ils restent sur votre PC, chiffrés.
+- « Analyser la base Winfret » : enregistrez le fichier Excel et ENVOYEZ-LE MOI. Il me sert à régler la lecture
+  de Winfret au plus juste (les noms des colonnes de Winfret ne sont pas publics). Une nouvelle version suivra.
+- Ensuite seulement : « Lancer la reprise depuis Winfret », et comparez le rapport de contrôle avec Winfret.
+- Rappel : pendant les essais, ne saisissez jamais de vrais dossiers dans les deux logiciels à la fois.
+
+
+16. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

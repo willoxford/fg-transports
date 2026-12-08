@@ -42,6 +42,7 @@ public static class Droits
     public const string FournisseursValider = "fournisseurs.valider";
     public const string FournisseursPayer = "fournisseurs.payer";
     public const string FournisseursExporter = "fournisseurs.exporter";
+    public const string RepriseExecuter = "reprise.executer";
     public const string ReglementsSaisir = "reglements.saisir";
 }
 

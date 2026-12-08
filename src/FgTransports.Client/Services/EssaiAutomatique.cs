@@ -200,6 +200,21 @@ public static class EssaiAutomatique
                 foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
             }
 
+            // Lot 8 : reprise Winfret avec les données de démonstration (rejouée deux fois : rien ne doit doubler).
+            if (ctx.Droits.A(Domaine.Securite.Droits.RepriseExecuter))
+            {
+                var reprise = await new FgTransports.Reprise.ImportWinfret(ctx.Base).ExecuterAsync(FgTransports.Reprise.Demonstration.Source());
+                var depotReprise = new FgTransports.Reprise.DepotReprise(ctx.Base);
+                var controle = await depotReprise.ControleAsync(reprise.ExecutionId);
+                Etape($"Reprise de démonstration : {reprise.Lues.Values.Sum()} ligne(s) lue(s), {reprise.Integrees.Values.Sum(v => v.Crees)} fiche(s) créée(s), " +
+                      $"{controle.Count(c => c.EnEcart)} écart(s) au contrôle, {reprise.RequetesEnEchec.Count} requête(s) en échec");
+                var reprise2 = await new FgTransports.Reprise.ImportWinfret(ctx.Base).ExecuterAsync(FgTransports.Reprise.Demonstration.Source());
+                var crees2 = reprise2.Integrees.Where(k => k.Key is "tiers" or "dossiers" or "factures" or "groupages").Sum(k => k.Value.Crees);
+                Etape($"Reprise rejouée : {crees2} fiche(s) en double (attendu : 0)");
+                if (crees2 != 0 || controle.Any(c => c.EnEcart) || reprise.RequetesEnEchec.Count > 0) ok = false;
+                Etape($"Doublons de tiers proposés : {(await depotReprise.GroupesDoublonsAsync()).Count} groupe(s)");
+            }
+
             // Sauvegarde par le service du serveur.
             await ctx.Sauvegardes.DemanderMaintenantAsync();
             Etape("Sauvegarde demandée");

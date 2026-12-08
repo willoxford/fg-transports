@@ -217,6 +217,18 @@ public static class DescripteursTables
         ], "code", "Le prochain numéro attribué. Ne le faites jamais reculer : deux fiches auraient le même numéro.",
         AjoutPermis: false, SuppressionPermise: false),
 
+        new("reprise_conversions", "Conversions des codes Winfret", "Reprise Winfret", Param,
+        [
+            new("domaine", "Domaine", Obligatoire: true, Largeur: 140, Majuscules: true,
+                Aide: "SENS, SERVICE, TERME, STATUT, AGENCE, EMBALLAGE, ARTICLE, MODE_REGLEMENT, PAYS ou NATURE_GROUPAGE"),
+            new("valeur_winfret", "Code dans Winfret", Obligatoire: true, Largeur: 150, Majuscules: true),
+            new("valeur_fg", "Devient", Obligatoire: true, Largeur: 150, Majuscules: true,
+                Aide: "Code dans FG Transports. Pour TERME : OUI (facturable) ou NON"),
+            new("service_fg", "Service imposé", Largeur: 130, Majuscules: true, Aide: "Pour un sens seulement (ex. LILLEINTRA → LILLE_LIV en REGIONAL)"),
+            new("commentaire", "Commentaire", Largeur: 260),
+        ], "domaine, valeur_winfret",
+        "Comment les codes de Winfret sont convertis à la reprise. Un code sans conversion est repris tel quel (créé s'il n'existe pas, et signalé)."),
+
         new("types_vehicule", "Types de véhicule", "Véhicules", Param,
         [
             new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),

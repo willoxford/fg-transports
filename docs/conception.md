@@ -221,6 +221,47 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
   sous-traitant UE en autoliquidation : TVA déductible / TVA due au taux paramétré. Comptes en paramètres `ebp.*`.
 - Droits : `fournisseurs.consulter`, `fournisseurs.saisir`, `fournisseurs.valider`, `fournisseurs.payer`, `fournisseurs.exporter`.
 
+### Lot 8 — Reprise des données Winfret
+- Module à part `FgTransports.Reprise` (dépend de `Microsoft.Data.SqlClient`) : le socle ne connaît pas SQL Server.
+- Lecture seule, trois sécurités : (1) le compte est vérifié avant toute lecture (`VerificationCompte` : refus de « sa »,
+  sysadmin, db_owner, db_datawriter, db_ddladmin, et de tout droit d'écriture ou d'exécution sur la base ou une table) ;
+  (2) `GardeLecture` n'envoie que des SELECT / WITH (sans commentaires ni textes, aucun mot d'écriture, une seule requête) ;
+  (3) connexion `ApplicationIntent=ReadOnly`.
+- Connexion à Winfret saisie dans l'écran, rangée sur le poste seulement (`%LOCALAPPDATA%\FgTransports\reprise-winfret.dat`,
+  chiffrée DPAPI pour l'utilisateur Windows). Jamais dans la base FG ni dans le dépôt.
+- Une requête par sorte de données (`Requetes/*.sql`, embarquées) qui renomme les colonnes Winfret en champs FG
+  (`Entites.Toutes` : champs reconnus et indispensables). Requête adaptée possible sans nouvelle version : table
+  `reprise_requetes` (onglet « 4. Requêtes de lecture »). Une requête en échec est signalée, les autres continuent.
+- Lignes lues rangées en JSON (valeurs en texte neutre) dans `reprise_lignes` (par lots de 1 000), puis intégrées par
+  `fg.reprise_integrer(execution, entite)` dans l'ordre : emballages, articles, modes de règlement, tiers, dossiers,
+  marchandises, taxations, groupages, liens groupage-dossier, factures (+ lignes), règlements (+ affectations),
+  soldes de palettes, fin (tiers inactifs, numérotation).
+- Rejouable : `reprise_correspondances (entite, cle Winfret) → id FG`. Une reprise suivante met à jour ; marchandises et
+  taxations d'un dossier sont remplacées ; une facture déjà reprise n'est jamais touchée (immuable) ; un tiers fusionné
+  renvoie vers le tiers conservé (`fg.reprise_tiers` suit `fusionne_dans_id`).
+- Mode reprise (`fg.en_reprise()` : variable de transaction + table `reprise_transactions` que seules les fonctions de
+  reprise remplissent) : pas de journal ni de signal temps réel ligne à ligne (un résumé par étape et un signal à la fin),
+  pas d'étapes de planning automatiques, pas de recalcul gasoil. Étapes créées seulement pour les dossiers en cours
+  (non livrés, enlevés depuis moins de `reprise.jours_en_cours` jours) et pour les dossiers groupés dans Winfret.
+- Conversions (`reprise_conversions`, Paramètres) : SENS (avec service imposé : LILLEINTRA → LILLE_LIV REGIONAL),
+  SERVICE (STOCK → PRESTA), TERME (PAY / FOC → facturable), STATUT, AGENCE, EMBALLAGE, ARTICLE, MODE_REGLEMENT, PAYS,
+  NATURE_GROUPAGE. Code inconnu : repris tel quel, créé dans le paramétrage s'il manque, signalé.
+  Tiers `reprise.code_non_affecte` (NON_AFFECTE) → adresse ponctuelle du dossier (`exp_*`, `des_*`).
+- Factures reprises : totaux de Winfret conservés (écart avec les lignes signalé), avoirs en négatif, marquées envoyées
+  et exportées (jamais renvoyées ni réexportées vers EBP), dossiers facturés verrouillés.
+- Fin : tiers repris sans dossier ni facture depuis `reprise.annees_inactivite` ans (et créés avant) désactivés ;
+  numérotations DOSSIER, GROUPAGE, FACTURE portées après le plus grand numéro repris (jamais en arrière ; pas pour
+  la démonstration).
+- Contrôle (`fg.reprise_controle`) : lignes lues / reprises par sorte, et chiffres calculés dans Winfret par la requête
+  `controles` (NB_TIERS, NB_DOSSIERS, NB_FACTURES, CA_HT par année, SOLDE_CLIENT par client) face aux mêmes chiffres
+  calculés sur les données reprises (soldes regroupés par tiers conservé après fusion). Export Excel.
+- Doublons : `DetectionDoublons.Regrouper` sur tous les tiers non fusionnés ; fusion par `fg.fusionner_tiers` ;
+  groupes écartés mémorisés (`reprise_doublons_ignores`).
+- Analyse : classeur Excel (tables et lignes, colonnes, valeurs des colonnes courtes des tables utiles, 5 exemples par table,
+  essai de chaque requête) sans adresse ni identifiant.
+- Démonstration : `Demonstration.Source()` (source en mémoire) pour essayer sans Winfret et pour les essais automatiques.
+- Droit : `reprise.executer` (administrateur).
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 
