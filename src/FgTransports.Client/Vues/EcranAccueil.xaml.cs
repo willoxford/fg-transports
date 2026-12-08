@@ -35,6 +35,8 @@ public partial class EcranAccueil : UserControl
             Tuile("\uE787", "Plannings", "", "Ramasses, tractions, livraisons", principale.OuvrirPlannings);
         if (ctx.Droits.A(Droits.FacturesConsulter))
             _valeurAFacturer = Tuile("\uE8C7", "À facturer", "…", "Dossiers livrés à facturer", principale.OuvrirAFacturer);
+        if (ctx.Droits.A(Droits.StatistiquesConsulter))
+            Tuile("\uE9D2", "Statistiques", "", "CA, marges, activité, N / N-1", () => principale.OuvrirStatistiques(EcranStatistiques.VueClients));
         if (ctx.Droits.A(Droits.SauvegardesGerer))
             _valeurSauvegarde = Tuile("", "Sauvegardes", "…", "Voir et régler les sauvegardes", () => principale.OuvrirParametre("sauvegardes"));
         if (ctx.Droits.A(Droits.UtilisateursGerer))

@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lots 1 à 8, version 1.8.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 à 9, version 1.9.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -216,6 +216,33 @@ B. Avec Winfret (quand vous aurez l'accès) :
 - Rappel : pendant les essais, ne saisissez jamais de vrais dossiers dans les deux logiciels à la fois.
 
 
-16. VOS RETOURS
+16. LOT 9 : STATISTIQUES (version 1.9.0)
+---------------------------------------
+Menu Statistiques (ou la tuile « Statistiques » de l'accueil), un onglet avec trois vues. Choisissez la période
+(ou une « période rapide »), l'agence, puis « Calculer ». « Export Excel » exporte le tableau affiché.
+Règles appliquées partout :
+- le CA est celui de la préfacturation des dossiers, facturés ou non, à la DATE D'ENLÈVEMENT ;
+- un dossier non facturable (FOC) compte dans les lots, colis, poids et ml, mais pas dans le CA ni la marge ;
+- les achats et les marges ne se voient qu'avec le droit « Voir les achats et les marges » : Administrateur, Compta et
+  le nouveau type de compte « Direction ». Les autres voient volumes et CA, sans les colonnes de marge.
+
+A. « CA et marge par client » :
+- Une ligne par donneur d'ordre : dossiers (dont FOC), colis, poids, ml, CA, part du CA, achats, marge € et %.
+  Triée par CA décroissant ; cliquez sur un titre de colonne pour trier autrement ; tapez un nom dans « Client ».
+- Cliquez sur un client : ses dossiers de la période s'affichent à droite (FOC, facturé ou non).
+  Double-clic sur un dossier : il s'ouvre.
+- Contrôle : prenez un client et un mois que vous connaissez, comparez le CA avec Winfret.
+B. « Activité par jour » : une ligne par jour d'enlèvement (lots, colis, poids, mètres linéaires, CA, marge), avec
+  les filtres Sens et Service en plus. En haut, les totaux et le CA moyen par jour.
+C. « Comparaison année N / N-1 » : choisissez l'année. Pour chaque mois : dossiers et CA des deux années, évolution
+  en %, cumul depuis janvier (s'arrête au mois en cours pour comparer des périodes égales), marges si vous les voyez.
+D. Droits : connectez-vous avec un compte Exploitation : l'onglet s'ouvre sans aucune colonne d'achats ni de marge.
+  Paramètres > Droits par type de compte : « Direction » existe ; donnez ce type au compte de qui doit tout voir.
+  Ses autres droits de départ : consulter les tiers, dossiers, plannings, palettes, factures (clients et sous-traitants)
+  et exporter vers Excel. Vous pouvez les changer.
+E. Avec les données de démonstration de la reprise (lot 8), les statistiques portent aussi sur ces dossiers.
+
+
+17. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

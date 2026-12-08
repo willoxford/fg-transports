@@ -215,6 +215,25 @@ public static class EssaiAutomatique
                 Etape($"Doublons de tiers proposés : {(await depotReprise.GroupesDoublonsAsync()).Count} groupe(s)");
             }
 
+            // Lot 9 : statistiques (les trois vues doivent donner le même CA sur la même période).
+            if (ctx.Droits.A(Domaine.Securite.Droits.StatistiquesConsulter))
+            {
+                var annee = new Donnees.Depots.FiltreStatistiques(new DateTime(DateTime.Today.Year, 1, 1), new DateTime(DateTime.Today.Year, 12, 31));
+                var parClient = await ctx.Statistiques.ParClientAsync(annee);
+                var parJour = await ctx.Statistiques.ParJourAsync(annee);
+                var parMois = await ctx.Statistiques.ComparaisonAsync(DateTime.Today.Year, null, new DateTime(DateTime.Today.Year, 12, 31));
+                decimal caClients = parClient.Sum(c => c.Ca), caJours = parJour.Sum(j => j.Ca), caMois = parMois.Sum(m => m.CaN);
+                Etape($"Statistiques {DateTime.Today.Year} : {parClient.Count} client(s), {parJour.Count} jour(s), CA {caClients:N2} € par client / {caJours:N2} € par jour / {caMois:N2} € par mois, " +
+                      $"marges visibles : {(await ctx.Statistiques.VoitMargesAsync() ? "oui" : "non")}");
+                if (caClients != caJours || caClients != caMois) { ok = false; Etape("ÉCHEC : le CA diffère selon la vue"); }
+                foreach (var vue in new[] { EcranStatistiques.VueClients, EcranStatistiques.VueJours, EcranStatistiques.VueComparaison })
+                {
+                    fenetre.OuvrirStatistiques(vue);
+                    await Task.Delay(1500);
+                    Etape($"Statistiques : vue {vue + 1} ouverte");
+                }
+            }
+
             // Sauvegarde par le service du serveur.
             await ctx.Sauvegardes.DemanderMaintenantAsync();
             Etape("Sauvegarde demandée");

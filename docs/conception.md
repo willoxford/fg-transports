@@ -262,6 +262,19 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
 - Démonstration : `Demonstration.Source()` (source en mémoire) pour essayer sans Winfret et pour les essais automatiques.
 - Droit : `reprise.executer` (administrateur).
 
+### Lot 9 — Statistiques
+- Tout est calculé par la base, dans des fonctions `security definer` (pas de recopie, pas de tables d'agrégats :
+  les chiffres sont toujours ceux du moment) : `fg.stats_dossiers` (dossiers retenus, règle FOC appliquée),
+  `fg.stats_clients`, `fg.stats_dossiers_client`, `fg.stats_jours`, `fg.stats_mois` (12 lignes, années N et N-1).
+- Règles : CA = `dossiers.total_vente` (préfacturation, facturée ou non) à la `date_enlevement` ; dossier sans date
+  d'enlèvement non compté ; FOC (`facturable = false`) : volumes oui, CA / achats / marge à 0.
+- Droits : `statistiques.consulter` (exigé par la base) et `statistiques.marges`. Sans ce dernier, la base renvoie
+  achats et marges vides (`fg.stats_voit_marges()`) : masquer les colonnes à l'écran n'est qu'un confort.
+  Nouveau type de compte « Direction » (statistiques complètes + consultation).
+- Calculs côté logiciel (`Domaine/Statistiques/CalculsStatistiques`) : taux de marge, évolution %, part du CA, périodes
+  rapides, cumuls N / N-1 « à date » (les mois à venir de l'année en cours n'entrent pas dans les cumuls).
+- Écran `EcranStatistiques` (onglet Statistiques, trois vues), branché sur le menu Statistiques et l'accueil.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

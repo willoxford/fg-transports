@@ -85,11 +85,10 @@
                 <MenuItem x:Name="MenuReglements" Header="Règlements clients" Click="OuvrirReglements_Click" />
                 <MenuItem x:Name="MenuFournisseurs" Header="Facturation fournisseur (sous-traitants)" Click="OuvrirFournisseurs_Click" />
             </MenuItem>
-            <MenuItem Header="_Statistiques">
-                <MenuItem Header="Lots, métrages et CA par jour" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec les dossiers (lot 2)" />
-                <MenuItem Header="CA par client" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec les dossiers (lot 2)" />
-                <MenuItem Header="Marges" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec la préfacturation (lot 2)" />
-                <MenuItem Header="Activité des groupages" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec les groupages (lot 3)" />
+            <MenuItem x:Name="MenuStatistiques" Header="_Statistiques">
+                <MenuItem Header="CA et marge par client" Click="StatsClients_Click" />
+                <MenuItem Header="Activité par jour (lots, colis, poids, ml, CA)" Click="StatsJours_Click" />
+                <MenuItem Header="Comparaison année N / N-1" Click="StatsComparaison_Click" />
             </MenuItem>
             <MenuItem x:Name="MenuParametres" Header="_Paramètres" />
             <MenuItem Header="Affic_hage">
@@ -159,6 +158,7 @@
             <TabItem x:Name="OngletReglements" Header="Règlements clients" />
             <TabItem x:Name="OngletPalettes" Header="Palettes Europe" />
             <TabItem x:Name="OngletGasoil" Header="Hausse gasoil" />
+            <TabItem x:Name="OngletStatistiques" Header="Statistiques" />
             <TabItem x:Name="OngletTiers" Header="Tiers" />
             <TabItem x:Name="OngletParametres" Header="Paramètres" />
             <TabItem x:Name="OngletJournal" Header="Journal" />

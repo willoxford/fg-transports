@@ -44,6 +44,8 @@ public static class Droits
     public const string FournisseursExporter = "fournisseurs.exporter";
     public const string RepriseExecuter = "reprise.executer";
     public const string ReglementsSaisir = "reglements.saisir";
+    public const string StatistiquesConsulter = "statistiques.consulter";
+    public const string StatistiquesMarges = "statistiques.marges";
 }
 
 /// <summary>Les droits d'un utilisateur connecté.</summary>

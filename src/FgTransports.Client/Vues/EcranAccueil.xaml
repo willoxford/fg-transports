@@ -11,7 +11,7 @@
                 <StackPanel>
                     <TextBlock Text="Ce qui arrive" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" LineHeight="21"
-                               Text="Nouveau (version 1.8) : reprise des données de Winfret (Paramètres > Reprise Winfret), à essayer avec les données de démonstration.  •  Version 1.7 : facturation fournisseur.  •  Chaque nouvelle version s'installe avec « Mettre à jour »." />
+                               Text="Nouveau (version 1.9) : statistiques (CA et marge par client, activité par jour, comparaison N / N-1), menu Statistiques.  •  Version 1.8 : reprise des données de Winfret.  •  Chaque nouvelle version s'installe avec « Mettre à jour »." />
                 </StackPanel>
             </Border>
         </StackPanel>

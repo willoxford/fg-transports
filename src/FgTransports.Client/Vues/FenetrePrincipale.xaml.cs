@@ -36,6 +36,7 @@ public partial class FenetrePrincipale : Window
     private EcranSuiviFactures? _suiviFactures;
     private EcranReglements? _reglements;
     private EcranFournisseurs? _fournisseurs;
+    private EcranStatistiques? _statistiques;
     private EcranParametres? _parametres;
     private EcranJournal? _journal;
     private EcranAccueil? _accueil;
@@ -98,6 +99,9 @@ public partial class FenetrePrincipale : Window
         else { OngletReglements.Visibility = Visibility.Collapsed; MenuReglements.Visibility = Visibility.Collapsed; }
         if (ctx.Droits.A(Droits.FournisseursConsulter)) OngletFournisseurs.Content = _fournisseurs = new EcranFournisseurs(ctx);
         else { OngletFournisseurs.Visibility = Visibility.Collapsed; MenuFournisseurs.Visibility = Visibility.Collapsed; }
+
+        if (ctx.Droits.A(Droits.StatistiquesConsulter)) OngletStatistiques.Content = _statistiques = new EcranStatistiques(ctx);
+        else { OngletStatistiques.Visibility = Visibility.Collapsed; MenuStatistiques.Visibility = Visibility.Collapsed; }
 
         _accueil = new EcranAccueil(ctx, this);
         OngletAccueil.Content = _accueil;
@@ -217,6 +221,15 @@ public partial class FenetrePrincipale : Window
     private void OuvrirSuiviFactures_Click(object sender, RoutedEventArgs e) { if (_suiviFactures is not null) Onglets.SelectedItem = OngletSuiviFactures; }
     private void OuvrirFournisseurs_Click(object sender, RoutedEventArgs e) { if (_fournisseurs is not null) Onglets.SelectedItem = OngletFournisseurs; }
     private void OuvrirReglements_Click(object sender, RoutedEventArgs e) { if (_reglements is not null) Onglets.SelectedItem = OngletReglements; }
+    public void OuvrirStatistiques(int vue)
+    {
+        if (_statistiques is null) return;
+        Onglets.SelectedItem = OngletStatistiques;
+        _statistiques.Afficher(vue);
+    }
+    private void StatsClients_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueClients);
+    private void StatsJours_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueJours);
+    private void StatsComparaison_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueComparaison);
 
     public void OuvrirTiers()
     {
@@ -286,6 +299,7 @@ public partial class FenetrePrincipale : Window
             case EcranArrivages a2: await a2.ChargerAsync(); break;
             case EcranPalettes pe: await pe.ActualiserAsync(); break;
             case EcranGasoil ga: await ga.ActualiserAsync(); break;
+            case EcranStatistiques st: await st.ActualiserAsync(); break;
             case EcranAFacturer af: await af.ActualiserAsync(); break;
             case EcranSuiviFactures sf: await sf.ActualiserAsync(); break;
             case EcranReglements rg: await rg.ActualiserAsync(); break;
