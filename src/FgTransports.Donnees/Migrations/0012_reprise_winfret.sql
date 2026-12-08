@@ -732,7 +732,9 @@ begin
   perform fg.exiger('reprise.executer', 'Seul l''administrateur peut consulter la reprise Winfret.');
   return query
   with lues as (
-    select entite, count(distinct cle) as n from fg.reprise_lignes where execution_id = p_execution group by entite),
+    select entite, count(distinct cle) as n from fg.reprise_lignes
+     where execution_id = p_execution and not (entite = 'tiers' and cle = fg.parametre('reprise.code_non_affecte', 'NON_AFFECTE'))
+     group by entite),
   reprises as (
     select l.entite, count(distinct l.cle) as n
       from fg.reprise_lignes l join fg.reprise_correspondances c on c.entite = l.entite and c.cle = l.cle
@@ -755,7 +757,7 @@ begin
   select 1, 'Lecture'::text, format('%s lus dans Winfret / repris', e.entite), l.n::numeric, coalesce(p.n, 0)::numeric, coalesce(p.n, 0) - l.n
     from (select distinct entite from fg.reprise_lignes where execution_id = p_execution and entite <> 'controles') e
     join lues l on l.entite = e.entite left join reprises p on p.entite = e.entite
-     and e.entite in (select distinct entite from fg.reprise_correspondances)
+   where e.entite in ('emballages', 'articles', 'modes_reglement', 'tiers', 'dossiers', 'groupages', 'factures', 'reglements', 'palettes_soldes')
   union all
   select 2, 'Nombres', 'Tiers', c.valeur, (select count(distinct cible_id) from fg.reprise_correspondances where entite = 'tiers')::numeric,
          (select count(distinct cible_id) from fg.reprise_correspondances where entite = 'tiers') - c.valeur

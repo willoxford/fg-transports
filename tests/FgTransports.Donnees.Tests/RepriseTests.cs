@@ -113,6 +113,7 @@ public class RepriseTests(BaseDeTest bdd)
         Assert.Contains(ctl, c => c.Rubrique == "Chiffre d'affaires HT" && c.Winfret == 575m && c.Fg == 575m);
         Assert.Contains(ctl, c => c.Libelle == "Dossiers" && c.Ecart == 0);
         Assert.Contains(ctl, c => c.Libelle == "Tiers" && c.Ecart == 0);
+        Assert.True(ctl.All(c => !c.EnEcart), string.Join("\n", ctl.Where(c => c.EnEcart).Select(c => $"{c.Rubrique} | {c.Libelle} | {c.Winfret} | {c.Fg}")));
         Assert.DoesNotContain(ctl, c => c.Rubrique == "Soldes clients (TTC)" && c.EnEcart);
         Assert.DoesNotContain(await depot.AnomaliesAsync(r.ExecutionId), x => x.Gravite == "ERREUR");
 
@@ -164,5 +165,26 @@ public class RepriseTests(BaseDeTest bdd)
     {
         await using var e = await bdd.ConnecterAsync("exploit");
         await Assert.ThrowsAsync<DroitManquantException>(() => new ImportWinfret(e).ExecuterAsync(Demonstration.Source()));
+    }
+}
+
+/// <summary>Comme sur le PC de test : base remplie avec les données d'exemple, puis reprise de démonstration.</summary>
+public class RepriseAvecDonneesExempleTests : IAsyncLifetime
+{
+    private readonly BaseDeTest _bdd = new();
+    public Task InitializeAsync() => _bdd.InitializeAsync();
+    public Task DisposeAsync() => _bdd.DisposeAsync();
+
+    [Fact]
+    public async Task Demonstration_sans_ecart_sur_une_base_d_exemple()
+    {
+        await FgTransports.Donnees.Installation.DonneesExemple.ChargerAsync(_bdd.ChaineAdmin);
+        await using var a = await _bdd.ConnecterAsync("admin");
+        var r = await new ImportWinfret(a).ExecuterAsync(Demonstration.Source());
+        var ctl = await new DepotReprise(a).ControleAsync(r.ExecutionId);
+        Assert.True(ctl.All(c => !c.EnEcart), string.Join("\n", ctl.Where(c => c.EnEcart).Select(c => $"{c.Rubrique} | {c.Libelle} | {c.Winfret} | {c.Fg}")));
+        Assert.Empty(r.RequetesEnEchec);
+        var r2 = await new ImportWinfret(a).ExecuterAsync(Demonstration.Source());
+        Assert.Equal(0, r2.Integrees.Where(k => k.Key is "tiers" or "dossiers" or "factures" or "groupages").Sum(k => k.Value.Crees));
     }
 }
