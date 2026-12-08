@@ -29,6 +29,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FgTransports.Poste", "src\F
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FgTransports.PosteWindows", "src\FgTransports.PosteWindows\FgTransports.PosteWindows.csproj", "{2430D8CE-31F5-41D5-8A41-E4BDF5982C94}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FgTransports.Documents", "src\FgTransports.Documents\FgTransports.Documents.csproj", "{6AA3977E-7739-404F-A6A3-FD9BBB82CF82}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -82,6 +84,10 @@ Global
 		{2430D8CE-31F5-41D5-8A41-E4BDF5982C94}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2430D8CE-31F5-41D5-8A41-E4BDF5982C94}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2430D8CE-31F5-41D5-8A41-E4BDF5982C94}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6AA3977E-7739-404F-A6A3-FD9BBB82CF82}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6AA3977E-7739-404F-A6A3-FD9BBB82CF82}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6AA3977E-7739-404F-A6A3-FD9BBB82CF82}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6AA3977E-7739-404F-A6A3-FD9BBB82CF82}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{81FB2E34-322F-472E-A435-2D6F600E3D59} = {1C47C141-55B9-413B-ACFD-BB946AAAFED6}
@@ -95,5 +101,6 @@ Global
 		{C1268053-109F-4FAD-AEB9-11113B856E10} = {AF4ECCE7-EF67-440F-BD93-032AA61531F4}
 		{5804D769-390E-4977-A975-1124CADEAA93} = {1C47C141-55B9-413B-ACFD-BB946AAAFED6}
 		{2430D8CE-31F5-41D5-8A41-E4BDF5982C94} = {1C47C141-55B9-413B-ACFD-BB946AAAFED6}
+		{6AA3977E-7739-404F-A6A3-FD9BBB82CF82} = {1C47C141-55B9-413B-ACFD-BB946AAAFED6}
 	EndGlobalSection
 EndGlobal

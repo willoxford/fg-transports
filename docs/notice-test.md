@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lots 1 à 3, version 1.3.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 à 4, version 1.4.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -125,6 +125,18 @@ Pour avoir des exemples : « Réinitialiser les données de test ».
 - Onglet G-ROUTE : tous les groupages. Onglet Arrivages : choisissez Lesquin, la traction de ce matin et sa semi.
 
 
-11. VOS RETOURS
+11. LOT 4 : LES DOCUMENTS (version 1.4.0)
+-----------------------------------------
+- Ouvrez un dossier > « Imprimer… » (Ctrl+P) : cochez « Visualiser » sur la CMR et les étiquettes > Valider.
+  Comparez avec vos documents Winfret.
+- Dans un dossier, mettez un sous-traitant (ROUTE24PER) en « Livraison par » et un prix d'achat dans la préfacturation,
+  enregistrez, puis Imprimer… > Confirmation d'affrètement > « Mail » : un brouillon Outlook s'ouvre avec le PDF.
+- Dans un groupage > « Impressions… » : manifeste, CMR et étiquettes de tous les lots. Choisissez l'imprimante et le
+  nombre d'exemplaires : c'est gardé pour la prochaine fois. « Historique des impressions » montre qui a imprimé quoi.
+- En LUDOVIC : Paramètres > Société > « Logo… » pour mettre le logo Mazzariol sur les confirmations.
+  Paramètres divers : taille des étiquettes, textes des conditions générales et du mail.
+
+
+12. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

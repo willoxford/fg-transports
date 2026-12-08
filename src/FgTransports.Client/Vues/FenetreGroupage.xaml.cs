@@ -43,6 +43,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
         ChampCorrespondant.Role = RoleTiers.Correspondant;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(new CommandeSimple(Close), Key.Escape, ModifierKeys.None));
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => Impressions_Click(this, new RoutedEventArgs())), Key.P, ModifierKeys.Control));
         BoutonSupprimer.Visibility = ctx.Droits.A(Droits.GroupagesSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         BoutonEnregistrer.IsEnabled = ctx.Droits.A(Droits.GroupagesModifier);
         _abonnement = ctx.AbonnerTable("etapes", async ch => { if (!Modifie) await ChargerLotsAsync(); });
@@ -246,6 +247,13 @@ public partial class FenetreGroupage : Window, IEnregistrable
             return true;
         }
         catch (Exception ex) { Dialogues.Erreur(ex); return false; }
+    }
+
+    private async void Impressions_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        if (Modifie && !await EnregistrerAsync()) return;
+        FenetreImpressions.Groupage(_ctx, _g.Id, _g.Numero, this);
     }
 
     private async void Supprimer_Click(object sender, RoutedEventArgs e)

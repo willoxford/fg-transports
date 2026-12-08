@@ -49,6 +49,7 @@
             <DockPanel>
                 <TextBlock x:Name="TexteTrace" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" FontSize="11" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BoutonImprimer" Content="Imprimer…" Tag="&#xE749;" Click="Imprimer_Click" ToolTip="CMR, étiquettes, confirmation d'affrètement (Ctrl+P)" />
                     <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                     <Button x:Name="BoutonEnregistrerNouveau" Content="Enregistrer et nouveau" Tag="&#xE710;" Click="EnregistrerNouveau_Click"
                             ToolTip="Enregistre ce dossier et en ouvre un nouveau pour le même donneur d'ordre (Ctrl+Maj+N)" />

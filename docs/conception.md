@@ -162,6 +162,14 @@ sont conservées) ; `fg.grouper` / `fg.degrouper` ; le chauffeur du groupage est
 ou « Livraison par » (livraison), aussi quand il change ; statut d'étape (`fg.poser_statut_etapes`, un statut « livré »
 s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît qu'une fois la traction groupée.
 
+### Lot 4 — Documents
+- Projet `FgTransports.Documents` : chaque document est un gabarit (`IGabarit`) dessiné en millimètres sur un `ITraceur`.
+  Le même dessin produit le PDF (`PdfTraceur`, PDFsharp, licence MIT, polices Liberation intégrées) et l'impression
+  directe (`TraceurWpf`, impression Windows). Codes-barres Code 128 dessinés par le logiciel (testés).
+- `DepotImpressions` prépare les données (CMR, étiquettes, confirmation d'affrètement, manifeste) et note chaque impression
+  (table `impressions`, affichée dans l'historique). Textes et formats dans `parametres` (groupe Documents), logo dans `societes`.
+- Mail : brouillon Outlook par automatisation (`Outlook.Application`), pièce jointe PDF, l'utilisateur envoie.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

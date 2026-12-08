@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using FgTransports.Client.Services;
+using FgTransports.Donnees.Depots;
 using FgTransports.Domaine.Securite;
 using FgTransports.Donnees.Depots;
 
@@ -203,6 +204,25 @@ public partial class ListeDossiers : UserControl
     {
         if (_ctx is not null && Courant is { } d && _ctx.Droits.A(Droits.DossiersCreer))
             FenetreDossier.Dupliquer(_ctx, d.Id, Window.GetWindow(this), Selectionner);
+    }
+
+    private async void Imprimer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var sel = Grille.SelectedItems.OfType<DossierLigne>().ToList();
+        if (sel.Count == 0) { Dialogues.Info("Sélectionnez un ou plusieurs dossiers."); return; }
+        if (sel.Count == 1) { FenetreImpressions.Dossier(_ctx, sel[0].Id, sel[0].Numero, Window.GetWindow(this)); return; }
+        // Plusieurs dossiers : CMR et étiquettes d'un coup, en aperçu PDF prêt à imprimer.
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var imp = new DepotImpressions(_ctx.Base);
+            var cmr = new List<FgTransports.Documents.IGabarit>();
+            foreach (var d in sel) cmr.Add(new FgTransports.Documents.GabaritCmr(await imp.CmrAsync(d.Id)));
+            Impression.Apercu(new FgTransports.Documents.Recueil($"CMR de {sel.Count} dossiers", cmr));
+            var format = await imp.FormatsAsync();
+            Impression.Apercu(new FgTransports.Documents.Recueil($"Étiquettes de {sel.Count} dossiers",
+                (await imp.EtiquettesAsync(sel.Select(d => d.Id))).Select(x => (FgTransports.Documents.IGabarit)new FgTransports.Documents.GabaritEtiquette(x, format))));
+        });
     }
 
     private async void Export_Click(object sender, RoutedEventArgs e) => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);

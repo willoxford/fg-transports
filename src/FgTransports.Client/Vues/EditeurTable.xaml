@@ -22,6 +22,8 @@
                 <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                 <Button x:Name="BoutonAnnuler" Content="Annuler mes modifications" Click="Recharger_Click" />
                 <Button x:Name="BoutonAjouter" Content="Ajouter une ligne" Tag="&#xE710;" Click="Ajouter_Click" />
+                <Button x:Name="BoutonLogo" Content="Logo…" Tag="&#xEB9F;" Click="Logo_Click" Visibility="Collapsed"
+                        ToolTip="Choisir le logo imprimé sur les documents (PNG ou JPG)" />
                 <Button x:Name="BoutonImporter" Content="Importer des trajets…" Tag="&#xE8B5;" Click="Importer_Click" Visibility="Collapsed"
                         ToolTip="Fichier CSV : CP départ ; ville départ ; CP arrivée ; ville arrivée ; km" />
                 <Button x:Name="BoutonMotDePasse" Content="Changer le mot de passe…" Tag="&#xE8D7;" Click="MotDePasse_Click" Visibility="Collapsed"

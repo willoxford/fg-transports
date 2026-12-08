@@ -102,6 +102,26 @@ public static class EssaiAutomatique
                 FenetreGroupage.Ouvrir(ctx, groupages[0].Id, fenetre);
                 await Task.Delay(2500);
                 Etape($"Groupage ouvert : {groupages[0].Numero} ({groupages[0].Lots} lots)");
+
+                // Documents : PDF et dessin pour l'imprimante (sans imprimer).
+                var imp = new Donnees.Depots.DepotImpressions(ctx.Base);
+                var manifeste = new Documents.GabaritManifeste(await imp.ManifesteAsync(groupages[0].Id));
+                var pdf = Impression.EnregistrerPdf(manifeste);
+                var traceur = new TraceurWpf();
+                manifeste.Dessiner(traceur);
+                Etape($"Manifeste : PDF {new FileInfo(pdf).Length / 1024} Ko, {traceur.Pages.Count} page(s) pour l'imprimante");
+                var dossiersG = await imp.DossiersDuGroupageAsync(groupages[0].Id);
+                if (dossiersG.Count > 0)
+                {
+                    var cmr = Impression.EnregistrerPdf(new Documents.GabaritCmr(await imp.CmrAsync(dossiersG[0])));
+                    var format = await imp.FormatsAsync();
+                    var etiq = Impression.EnregistrerPdf(new Documents.Recueil("Étiquettes essai",
+                        (await imp.EtiquettesAsync(dossiersG)).Select(x => (Documents.IGabarit)new Documents.GabaritEtiquette(x, format))));
+                    Etape($"CMR {new FileInfo(cmr).Length / 1024} Ko, étiquettes {new FileInfo(etiq).Length / 1024} Ko");
+                }
+                FenetreImpressions.Groupage(ctx, groupages[0].Id, groupages[0].Numero, fenetre);
+                await Task.Delay(1500);
+                Etape("Fenêtre des impressions ouverte");
             }
             foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
 

@@ -1,0 +1,301 @@
+using System.Globalization;
+
+namespace FgTransports.Documents;
+
+internal static class Fmt
+{
+    public static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    public static string Date(DateTime? d) => d?.ToString("dd/MM/yyyy", Fr) ?? "";
+    public static string DateHeure(DateTime? d) => d?.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Fr) ?? "";
+    public static string N(decimal? v, string f = "N2") => v?.ToString(f, Fr) ?? "";
+    public static string Adresse(AdresseDoc a, bool pays = true)
+        => string.Join("\n", new[] { a.Nom }.Concat(a.Lignes).Append(a.CpVille).Concat(pays ? [a.PaysLibelle] : Array.Empty<string>())
+            .Where(l => !string.IsNullOrWhiteSpace(l)));
+}
+
+/// <summary>CMR (lettre de voiture) : reprend la mise en page Winfret, A4 portrait.</summary>
+public sealed class GabaritCmr(CmrDoc d) : IGabarit
+{
+    public string Titre => $"CMR {d.Numero}";
+
+    public void Dessiner(ITraceur t)
+    {
+        t.NouvellePage(210, 297);
+        var s = Police.Mono(8);
+        var p = Police.Sans(6.5);
+        var b = Police.Sans(7, true);
+        // En-tête
+        t.Texte(10, 8, 100, 7, d.DonneurOrdre?.ToUpperInvariant(), Police.Mono(12));
+        t.Texte(110, 8, 45, 6, $"CMR N° : {d.Numero}", Police.Mono(9, true));
+        t.CodeBarres(155, 7, 45, 7, d.Numero);
+
+        // 1 Expéditeur / 2 Destinataire / 3 Lieu de livraison / 4 Prise en charge (colonne gauche)
+        t.Cadre(10, 15, 105, 30);
+        t.Texte(11, 15.5, 100, 4, "1- Expéditeur / Sender", b);
+        t.Texte(12, 19.5, 100, 25, Fmt.Adresse(d.Expediteur), s);
+        t.Cadre(10, 45, 105, 30);
+        t.Texte(11, 45.5, 100, 4, "2- Destinataire / Consignee", b);
+        t.Texte(12, 49.5, 100, 22, Fmt.Adresse(d.Destinataire), s);
+        t.Texte(12, 70, 100, 4, $"V/REF : {d.RefEnlevement}", s);
+        t.Cadre(10, 75, 105, 18);
+        t.Texte(11, 75.5, 100, 7, "3- Lieu prévu pour la livraison de la marchandise\n    Taking over of the goods (place, country)", b);
+        t.Texte(12, 83, 100, 9, $"{d.Destinataire.Ville?.ToUpperInvariant()}\n{Fmt.Date(d.DateLivraison)}", s);
+        t.Cadre(10, 93, 105, 18);
+        t.Texte(11, 93.5, 100, 7, "4- Lieu et date de prise en charge de la marchandise\n    Place of delivery of the goods (place, country)", b);
+        t.Texte(12, 101, 100, 5, d.Expediteur.Ville?.ToUpperInvariant(), s);
+        t.Texte(12, 106, 40, 5, Fmt.Date(d.DateEnlevement), Police.Mono(9, true));
+        t.Texte(55, 106, 58, 5, string.IsNullOrWhiteSpace(d.RefBl) ? null : $"BL : {d.RefBl}", s);
+
+        // Transporteur (colonne droite)
+        t.Cadre(115, 15, 85, 30);
+        t.Texte(116, 15.5, 83, 7, "LETTRE DE VOITURE INTERNATIONALE\nINTERNATIONAL CONSIGNMENT NOTE", b);
+        t.Texte(116, 23, 83, 20, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n{d.Societe.CodePostal} {d.Societe.Ville}\nTél. : {d.Societe.Telephone}\nTVA {d.Societe.Tva}",
+            Police.Mono(7.5), Alignement.Centre);
+
+        // 12 Réserves au chargement
+        t.Cadre(115, 45, 85, 66);
+        t.Texte(116, 45.5, 83, 4, "12- RÉSERVES AU CHARGEMENT", b);
+        string[] gauche = ["Emballage insuffisant", "Emballage abîmé", "Marchandises abîmées", "Carton(s) ouvert(s)", "Carton(s) mouillé(s)",
+            "Palette(s) instable(s)", "Points de sanglage non protégés", "Conditionnement non adapté"];
+        string[] droite = ["Palettes cassées ou non conformes", "Accès au quai interdit pour contrôle", "Espace entre les palettes (risque d'affaissement)",
+            "Qualité et quantité non contrôlable", "Chargé par exp."];
+        for (var i = 0; i < gauche.Length; i++) { t.Texte(116, 51 + i * 6.5, 33, 6, gauche[i], p); t.Cadre(151, 51.5 + i * 6.5, 3, 3); }
+        for (var i = 0; i < droite.Length; i++) { t.Texte(157, 51 + i * 8, 36, 8, droite[i], p); t.Cadre(195, 51.5 + i * 8, 3, 3); }
+
+        // Références et marchandises
+        t.Texte(115, 106, 85, 5, $"V/REF : {d.RefEnlevement}", Police.Mono(8, true));
+        t.Cadre(10, 111, 190, 60);
+        t.Texte(11, 111.5, 30, 6, "6- Marques et Nos\n    Mark and Nos", p);
+        t.Texte(42, 111.5, 25, 6, "7- Nombre de colis\n    Nber of packages", p);
+        t.Texte(68, 111.5, 30, 6, "8- Mode d'emballage\n    Method of packing", p);
+        t.Texte(100, 111.5, 40, 6, "9- Nature de la marchandise\n    Nature of goods", p);
+        t.Texte(142, 111.5, 18, 6, "11- Poids brut\n    Gross weight", p);
+        t.Texte(161, 111.5, 18, 6, "12- Cubage\n    Volume", p);
+        t.Texte(180, 111.5, 20, 6, "13- Mètres linéaires\n    Linear meters", p);
+        var detail = string.Join(" + ", d.Colis.Select(c => $"{c.Quantite.ToString("0.##", Fmt.Fr)} {c.Emballage}"));
+        t.Texte(42, 119, 56, 10, detail, s);
+        t.Texte(142, 119, 18, 5, Fmt.N(d.PoidsKg), s, Alignement.Droite);
+        t.Texte(161, 119, 18, 5, Fmt.N(d.VolumeM3), s, Alignement.Droite);
+        t.Texte(180, 119, 19, 5, Fmt.N(d.Ml), s, Alignement.Droite);
+        t.Texte(10, 131, 190, 5, "DÉTAIL DU COLISAGE", Police.Sans(9, true), Alignement.Centre);
+        var y = 137.0;
+        foreach (var c in d.Colis.Where(c => !string.IsNullOrWhiteSpace(c.Description)))
+        {
+            t.Texte(42, y, 150, 4, $"{c.Quantite.ToString("0.##", Fmt.Fr)} {c.Emballage} : {c.Description}", Police.Mono(7));
+            y += 4;
+        }
+        if (d.Adr is not null) t.Texte(12, 156, 186, 6, d.Adr.Texte, Police.Sans(8, true), couleur: "#B42318");
+
+        // Palettes Europe
+        t.Cadre(10, 162, 190, 9, remplissage: "#E3E3E3");
+        t.Texte(10, 162.3, 190, 4, "PALETTES EUROPE" + (d.PalettesConsignees ? " (consignées)" : ""), Police.Sans(7, true), Alignement.Centre);
+        string[] colonnes = ["Chargées", "Rendues à l'expéditeur", "Livrées", "Reçues du destinataire"];
+        int?[] valeurs = [d.Palettes?.Chargees, d.Palettes?.Rendues, d.Palettes?.Livrees, d.Palettes?.Recues];
+        for (var i = 0; i < 4; i++)
+        {
+            t.Cadre(10 + i * 47.5, 166, 47.5, 5);
+            t.Texte(11 + i * 47.5, 166.4, 30, 4, colonnes[i], Police.Sans(6.5, true));
+            t.Texte(40 + i * 47.5, 166.4, 16, 4, valeurs[i]?.ToString(Fmt.Fr), Police.Sans(7, true), Alignement.Droite);
+        }
+
+        // Réserves et instructions
+        t.Cadre(10, 172, 105, 30);
+        t.Texte(11, 173, 100, 5, "Réserves de chargement :", Police.Sans(8, true, true));
+        t.Texte(11, 188, 100, 5, "Réserves de déchargement :", Police.Sans(8, true, true));
+        t.Cadre(115, 172, 85, 30);
+        t.Texte(116, 172.5, 83, 7, "13- Instructions de l'expéditeur\n      Sender's instructions", p);
+        t.Texte(117, 180, 81, 21, d.Instructions, Police.Mono(8));
+
+        // Heures
+        t.Cadre(10, 203, 190, 9);
+        t.Texte(11, 203.5, 90, 8, "14- Chargement le          à          h\n      Loading on            at         h", p);
+        t.Texte(110, 203.5, 89, 8, "Camion chargé libéré le          à          h\nTruck loaded and released on   at        h", p);
+        t.Cadre(10, 212, 190, 9);
+        t.Texte(11, 212.5, 90, 8, "21- Livraison le          à          h\n      Delivery on           at         h", p);
+        t.Texte(110, 212.5, 89, 8, "Camion livré libéré le          à          h\nTruck delivered and released on   at      h", p);
+
+        // Signatures
+        t.Cadre(10, 221, 63, 45);
+        t.Texte(11, 221.5, 61, 7, "22- Signature et timbre de l'expéditeur\n      Signature and stamp of the sender", p);
+        t.Cadre(73, 221, 64, 45);
+        t.Texte(74, 221.5, 62, 7, "23- Signature et timbre du transporteur\n      Signature and stamp of the carrier", p);
+        t.Texte(75, 230, 60, 25, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n\n{d.Societe.CodePostal} {d.Societe.Ville}\nFRANCE (FR)", Police.Mono(7.5));
+        t.Cadre(137, 221, 63, 45);
+        t.Texte(138, 221.5, 61, 7, "24- Marchandises reçues / Goods received", p);
+        t.Texte(138, 230, 61, 4, "Le / On :", Police.Sans(7));
+        t.Texte(138, 236, 61, 10, "Signature et nom lisible du\ndestinataire + tampon", Police.Sans(8, true), Alignement.Centre);
+    }
+}
+
+/// <summary>Manifeste de groupage : A4 paysage, une ligne par dossier.</summary>
+public sealed class GabaritManifeste(ManifesteDoc d) : IGabarit
+{
+    public string Titre => $"Manifeste {d.Numero}";
+
+    public void Dessiner(ITraceur t)
+    {
+        var parPage = 9;
+        var pages = Math.Max(1, (int)Math.Ceiling(d.Lignes.Count / (double)parPage));
+        for (var p = 0; p < pages; p++)
+        {
+            t.NouvellePage(297, 210);
+            t.Texte(15, 10, 110, 14, d.Chauffeur ?? "", Police.Sans(22));
+            t.Texte(125, 11, 95, 6, $"Manifeste : G-ROUTE / {d.Numero}", Police.Sans(10, true));
+            t.CodeBarres(232, 10, 50, 7, d.Numero);
+            t.Cadre(125, 19, 85, 5, remplissage: "#D9D9D9", trait: null);
+            t.Texte(127, 19.5, 80, 4, "Destinataire", Police.Sans(8, true));
+            t.Texte(127, 26, 85, 24, Fmt.Adresse(d.Destinataire), Police.Sans(8));
+            t.Cadre(215, 19, 70, 5, remplissage: "#D9D9D9", trait: null);
+            t.Texte(217, 19.5, 66, 4, "Détails du chargement", Police.Sans(8, true));
+            string[] lib = ["ETD :", "ETA :", "Nb colis :", "Poids :", "Mètres linéaires :", "Semi :"];
+            string[] val = [Fmt.DateHeure(d.Etd), Fmt.DateHeure(d.Eta), d.Colis.ToString("0.##", Fmt.Fr), Fmt.N(d.Poids, "N3"), Fmt.N(d.Ml), d.Semi ?? ""];
+            for (var i = 0; i < lib.Length; i++)
+            {
+                t.Texte(217, 26 + i * 4.2, 35, 4, lib[i], Police.Sans(8));
+                t.Texte(250, 26 + i * 4.2, 35, 4, val[i], Police.Sans(8, i == 4), Alignement.Droite);
+            }
+            var y = 54.0;
+            string[] entetes = ["Client", "Expéditeur", "Destinataire", "Détail", "Instructions", "Livré", "Reprise"];
+            double[] xs = [15, 58, 106, 154, 200, 252, 268];
+            double[] ls = [42, 47, 47, 45, 50, 15, 15];
+            for (var i = 0; i < entetes.Length; i++) t.Texte(xs[i], y, ls[i], 4, entetes[i], Police.Sans(8, true));
+            t.Ligne(15, y + 4.5, 283, y + 4.5, 0.4);
+            y += 6;
+            foreach (var l in d.Lignes.Skip(p * parPage).Take(parPage))
+            {
+                t.Texte(xs[0], y, ls[0], 15, $"{l.Client}\n{l.Dossier}", Police.Sans(7.5));
+                t.Texte(xs[1], y, ls[1], 15, $"{l.Expediteur.Nom}\n{l.Expediteur.CpVille}", Police.Sans(7.5));
+                t.Texte(xs[2], y, ls[2], 15, $"{l.Destinataire.Nom}\n{l.Destinataire.CpVille}", Police.Sans(7.5));
+                t.Texte(xs[3], y, ls[3], 15, l.Detail, Police.Mono(7));
+                t.Texte(xs[4], y, ls[4], 15, l.Instructions, Police.Sans(7.5, true));
+                t.Cadre(xs[5] + 2, y, 10, 10);
+                t.Cadre(xs[6] + 2, y, 10, 10);
+                y += 15;
+            }
+            t.Texte(15, 196, 268, 8, d.Societe.PiedDePage, Police.Sans(7), Alignement.Centre);
+            if (pages > 1) t.Texte(250, 202, 33, 4, $"Page {p + 1} / {pages}", Police.Sans(7), Alignement.Droite);
+        }
+    }
+}
+
+/// <summary>Étiquette palette / colis, numérotée « 1 / n ». Format réglable (imprimante à étiquettes, 100 × 150 mm par défaut).</summary>
+public sealed class GabaritEtiquette(EtiquetteDoc d, FormatsDoc format) : IGabarit
+{
+    public string Titre => $"Étiquette {d.Dossier} {d.Rang}/{d.Total}";
+
+    public void Dessiner(ITraceur t)
+    {
+        var L = format.EtiquetteLargeurMm;
+        var H = format.EtiquetteHauteurMm;
+        var k = Math.Min(L / 100.0, H / 150.0); // tout est dessiné pour 100 × 150 puis mis à l'échelle
+        double X(double v) => v * k;
+        t.NouvellePage(L, H);
+        t.Texte(X(4), X(4), X(26), X(16), d.Departement, Police.Mono(30 * k, true));
+        t.Texte(X(32), X(5), X(64), X(5), d.Societe.NomComplet, Police.Sans(10 * k, true));
+        t.Texte(X(32), X(10.5), X(64), X(5), d.Societe.Telephone, Police.Sans(10 * k, true));
+        var code = $"{d.Dossier} / {d.CodeDestinataire}";
+        t.CodeBarres(X(10), X(22), X(80), X(13), code);
+        t.Texte(X(10), X(35.5), X(80), X(4), code, Police.Sans(7 * k), Alignement.Centre);
+        t.Texte(X(4), X(42), X(92), X(4), "EXPÉDITEUR :", Police.Sans(8 * k, true));
+        t.Texte(X(4), X(46.5), X(92), X(10), $"{d.Expediteur.Nom}\n{d.Expediteur.CpVille}", Police.Sans(8.5 * k, false, true));
+        t.Texte(X(4), X(56), X(92), X(4), string.IsNullOrWhiteSpace(d.RefBl) ? null : $"BL {d.RefBl}", Police.Sans(7 * k, false, true));
+        t.Cadre(X(4), X(61), X(92), X(7), remplissage: "#D9D9D9");
+        t.Texte(X(5), X(62), X(90), X(5), "DESTINATAIRE :", Police.Sans(10 * k, true));
+        t.Cadre(X(4), X(68), X(92), X(34));
+        t.Texte(X(6), X(70), X(88), X(22), $"{d.Destinataire.Nom}\n{string.Join("\n", d.Destinataire.Lignes)}\n\n{d.Destinataire.CpVille}", Police.Sans(10 * k));
+        t.Texte(X(6), X(96), X(88), X(5), string.IsNullOrWhiteSpace(d.Commande) ? null : $"COMMANDE N° : {d.Commande}", Police.Sans(8 * k, true));
+        t.Texte(X(4), X(106), X(92), X(14), d.Destinataire.Ville?.ToUpperInvariant(), Police.Sans(20 * k, true));
+        t.Ligne(X(4), X(124), X(96), X(124));
+        t.Texte(X(4), X(126), X(55), X(10), $"{d.Societe.NomComplet}\nTÉL. : {d.Societe.Telephone}", Police.Sans(7.5 * k));
+        t.Texte(X(58), X(124.5), X(38), X(14), $"{d.Rang} / {d.Total}", Police.Sans(22 * k, true), Alignement.Droite);
+        t.Ligne(X(4), X(139), X(96), X(139));
+    }
+}
+
+/// <summary>Confirmation d'affrètement envoyée au sous-traitant : A4 portrait, version enlèvement, livraison ou complète.</summary>
+public sealed class GabaritConfirmation(ConfirmationDoc d) : IGabarit
+{
+    public string Titre => $"Confirmation d'affrètement {d.Numero}";
+
+    public void Dessiner(ITraceur t)
+    {
+        t.NouvellePage(210, 297);
+        if (d.Societe.Logo is { Length: > 0 } logo) t.Image(12, 8, 65, 25, logo);
+        else t.Texte(12, 10, 100, 22, d.Societe.RaisonSociale, Police.Sans(17, true), couleur: "#1B4F8C");
+        t.Texte(120, 9, 80, 26, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n\n{d.Societe.CodePostal}   {d.Societe.Ville}\nTél. :   {d.Societe.Telephone}", Police.Sans(9, true));
+        t.Ligne(10, 36, 200, 36, 0.4);
+        t.Texte(12, 39, 15, 5, "FM :", Police.Sans(9, true));
+        t.Texte(30, 39, 90, 15, $"{d.ExploitantNom}\n{d.ExploitantTel}\n{d.ExploitantMail}", Police.Sans(8.5, false, true));
+        t.Texte(12, 55, 15, 5, "TO :", Police.Sans(9, true));
+        t.Texte(30, 55, 90, 15, $"{d.SousTraitant.Nom}\nTél. : {d.SousTraitant.Telephone}\n{d.SousTraitant.Info}", Police.Sans(8.5, false, true));
+
+        var titre = d.Mode switch
+        {
+            ModeConfirmation.Enlevement => "CONFIRMATION D'AFFRÈTEMENT (ENLÈVEMENT)",
+            ModeConfirmation.Livraison => "CONFIRMATION D'AFFRÈTEMENT (LIVRAISON)",
+            _ => "CONFIRMATION D'AFFRÈTEMENT",
+        };
+        t.Texte(12, 72, 190, 9, $"{titre} N° {d.Numero}", Police.Sans(16, true));
+        if (d.PalettesEurope is > 0)
+            t.Texte(110, 81, 95, 5, $"*****ATTENTION {d.PalettesEurope} PALETTES EUROPES *****", Police.Sans(9, true), Alignement.Centre, "#D0021B");
+
+        // Colonne des conditions
+        t.Cadre(10, 88, 48, 6, remplissage: "#E9E9E9");
+        t.Texte(10, 89, 48, 5, "RE-AFFRÈTEMENT INTERDIT", Police.Sans(8.5, true), Alignement.Centre);
+        t.Texte(11, 96, 46, 170, d.Conditions, Police.Sans(7.6));
+
+        // Expéditeur
+        var x = 62.0;
+        var avecEnl = d.Mode != ModeConfirmation.Livraison;
+        var avecLiv = d.Mode != ModeConfirmation.Enlevement;
+        t.Cadre(x, 88, 138, 5, remplissage: "#E9E9E9");
+        t.Texte(x + 1, 88.5, 90, 4, "Expéditeur / Shipper / Ladestelle", Police.Sans(8, true));
+        t.Texte(x + 95, 88.5, 42, 4, string.IsNullOrEmpty(d.Expediteur.Telephone) ? null : $"Tél. : {d.Expediteur.Telephone}", Police.Sans(7.5, true), Alignement.Droite);
+        t.Cadre(x, 93, 138, 34);
+        t.Texte(x + 2, 95, 70, 30, Fmt.Adresse(d.Expediteur), Police.Sans(8.5, true));
+        if (avecEnl)
+        {
+            t.Texte(x + 75, 95, 61, 4, "Enlèvement le / Collection date :", Police.Sans(8, true), Alignement.Centre);
+            t.Texte(x + 75, 99.5, 61, 4, Fmt.Date(d.DateEnlevement), Police.Sans(9, true), Alignement.Centre);
+            t.Texte(x + 75, 104, 61, 4, string.IsNullOrWhiteSpace(d.RefBl) ? null : $"***BL {d.RefBl} ***", Police.Sans(8, true), Alignement.Centre);
+            t.Texte(x + 75, 108.5, 61, 4, $"Réf. : {d.RefEnlevement}", Police.Sans(8, true, true), Alignement.Droite);
+        }
+        t.Texte(x + 75, 113, 61, 13, $"Horaires d'ouverture :\n{d.Expediteur.Horaires}", Police.Sans(8));
+
+        // Destinataire
+        t.Cadre(x, 130, 138, 5, remplissage: "#E9E9E9");
+        t.Texte(x + 1, 130.5, 100, 4, "Destinataire / Consignee / Empfänger", Police.Sans(8, true));
+        t.Cadre(x, 135, 138, 34);
+        t.Texte(x + 2, 137, 70, 30, Fmt.Adresse(d.Destinataire), Police.Sans(8.5, true));
+        if (avecLiv)
+        {
+            t.Texte(x + 75, 137, 61, 4, "Livraison le / Delivery on :", Police.Sans(8, true), Alignement.Centre);
+            t.Texte(x + 75, 141.5, 61, 4, Fmt.Date(d.DateLivraison), Police.Sans(9, true), Alignement.Centre);
+            t.Texte(x + 75, 150, 61, 4, $"Réf. : {d.RefLivraison}", Police.Sans(8, true, true), Alignement.Droite);
+        }
+        t.Texte(x + 75, 155, 61, 13, $"Horaires d'ouverture :\n{d.Destinataire.Horaires}", Police.Sans(8));
+
+        // Détail
+        t.Cadre(x, 173, 138, 5, remplissage: "#E9E9E9");
+        t.Texte(x, 173.5, 138, 4, "Détail expédition - Detail of Shipment - Sendung", Police.Sans(8, true), Alignement.Centre);
+        t.Cadre(x, 178, 138, 8);
+        t.Texte(x + 2, 180, 70, 5, d.Detail, Police.Sans(8.5, true));
+        t.Texte(x + 72, 180, 30, 5, $"{Fmt.N(d.PoidsKg)} kg", Police.Sans(8.5, true), Alignement.Droite);
+        t.Texte(x + 104, 180, 32, 5, $"{Fmt.N(d.Ml)} mètre L.", Police.Sans(8.5, true), Alignement.Droite);
+
+        // Instructions
+        t.Cadre(x, 190, 138, 5, remplissage: "#E9E9E9");
+        t.Texte(x, 190.5, 138, 4, "INSTRUCTIONS", Police.Sans(8, true), Alignement.Centre);
+        t.Texte(x + 2, 197, 134, 30, d.Instructions, Police.Sans(8.5, true));
+
+        // Prix
+        if (d.PrixAchat is { } prix)
+            t.Texte(x, 229, 138, 6, $"PRIX CONVENU : {prix.ToString("N2", Fmt.Fr)} € HT", Police.Sans(11, true), Alignement.Centre);
+        t.Cadre(x, 236, 138, 6, remplissage: "#E9E9E9");
+        t.Texte(x, 237, 138, 5, "PRIX DE GRÉ À GRÉ INCLUANT L'INDEXATION GASOIL - PRICE AGREED", Police.Sans(8.5, true), Alignement.Centre);
+        t.Texte(x, 244, 138, 26, d.ConsignesFacturation, Police.Sans(7.2), Alignement.Centre);
+
+        t.Ligne(10, 280, 200, 280, 0.4);
+        t.Texte(10, 281, 190, 9, d.Societe.PiedDePage, Police.Sans(6.8), Alignement.Centre);
+    }
+}

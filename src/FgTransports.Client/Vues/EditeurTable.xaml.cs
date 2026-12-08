@@ -40,6 +40,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
         BoutonMotDePasse.Visibility = d.Table == "utilisateurs" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         BoutonDebloquer.Visibility = BoutonMotDePasse.Visibility;
         BoutonImporter.Visibility = d.Table == "trajets" ? Visibility.Visible : Visibility.Collapsed;
+        BoutonLogo.Visibility = d.Table == "societes" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
         _abonnement = ctx.AbonnerTable(d.Table, ch =>
         {
@@ -182,6 +183,16 @@ public partial class EditeurTable : UserControl, IEnregistrable
                                  "Si cet élément est utilisé ailleurs, elle sera refusée : décochez « Actif » à la place.")) return;
         v.Row.Delete();
         MettreAJourEtat();
+    }
+
+    private async void Logo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg", Title = "Logo de la société" };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (new System.IO.FileInfo(dlg.FileName).Length > 2_000_000) { Dialogues.Erreur("Image trop lourde (2 Mo au plus)."); return; }
+        if (await Dialogues.EssayerAsync(() => new Donnees.Depots.DepotImpressions(_ctx.Base).DefinirLogoAsync(System.IO.File.ReadAllBytes(dlg.FileName))))
+            Notifications.Afficher("Logo enregistré : il apparaîtra sur les confirmations d'affrètement.");
     }
 
     private async void Importer_Click(object sender, RoutedEventArgs e)

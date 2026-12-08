@@ -67,6 +67,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => EnregistrerNouveau_Click(this, new RoutedEventArgs())), Key.N, ModifierKeys.Control | ModifierKeys.Shift));
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Nouveau(ctx, Owner, apres)), Key.A, ModifierKeys.Alt));
         InputBindings.Add(new KeyBinding(new CommandeSimple(Close), Key.Escape, ModifierKeys.None));
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => Imprimer_Click(this, new RoutedEventArgs())), Key.P, ModifierKeys.Control));
         _abonnement = ctx.AbonnerTable("dossiers", async ch => await ChangementRecuAsync(ch));
         ChoixStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
     }
@@ -566,6 +567,14 @@ public partial class FenetreDossier : Window, IEnregistrable
             return false;
         }
         finally { MettreAJourEntete(); }
+    }
+
+    private async void Imprimer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        if (Modifie && !await EnregistrerAsync()) return; // on imprime ce qui est enregistré
+        if (_d.Id == 0) return;
+        FenetreImpressions.Dossier(_ctx, _d.Id, _d.Numero, this);
     }
 
     private async void Debloquer_Click(object sender, RoutedEventArgs e)

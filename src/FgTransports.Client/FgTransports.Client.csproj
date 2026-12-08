@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
+    <ProjectReference Include="..\FgTransports.Documents\FgTransports.Documents.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Ressources\fg.ico" />

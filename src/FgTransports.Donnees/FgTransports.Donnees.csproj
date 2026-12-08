@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FgTransports.Domaine\FgTransports.Domaine.csproj" />
+    <ProjectReference Include="..\FgTransports.Documents\FgTransports.Documents.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,3 @@
+Polices Liberation (Liberation Sans, Liberation Mono) — Copyright (c) Red Hat, Inc.
+Distribuées sous licence SIL Open Font License, version 1.1 (https://openfontlicense.org).
+Elles sont intégrées au logiciel pour que les documents (CMR, manifestes, étiquettes…) soient identiques sur tous les PC.

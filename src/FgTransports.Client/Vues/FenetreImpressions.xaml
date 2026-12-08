@@ -1,0 +1,30 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreImpressions"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Impressions" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1000" Height="520" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock x:Name="Titre" DockPanel.Dock="Top" Style="{StaticResource TitrePage}" Margin="0,0,0,4" />
+        <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,10" TextWrapping="Wrap"
+                   Text="Cochez ce qu'il faut imprimer, visualiser (PDF) ou envoyer par mail (brouillon Outlook avec le PDF joint). Vos réglages (imprimante, exemplaires) sont gardés pour la prochaine fois." />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <Button DockPanel.Dock="Left" Content="Historique des impressions" Tag="&#xE81C;" Click="Historique_Click" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="BoutonValider" Content="Valider" Tag="&#xE749;" Style="{StaticResource BoutonPrincipal}" Click="Valider_Click" />
+                <Button Content="Fermer" IsCancel="True" Margin="0" />
+            </StackPanel>
+        </DockPanel>
+        <DataGrid x:Name="Grille" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Document" Binding="{Binding Libelle}" IsReadOnly="True" Width="230" FontWeight="SemiBold" />
+                <DataGridCheckBoxColumn Header="Imprimer" Binding="{Binding Imprimer, UpdateSourceTrigger=PropertyChanged}" Width="70" />
+                <DataGridCheckBoxColumn Header="Visualiser" Binding="{Binding Visualiser, UpdateSourceTrigger=PropertyChanged}" Width="75" />
+                <DataGridCheckBoxColumn Header="Mail" Binding="{Binding Mail, UpdateSourceTrigger=PropertyChanged}" Width="50" />
+                <DataGridTextColumn Header="Destinataire du mail" Binding="{Binding Destinataire}" Width="190" />
+                <DataGridTextColumn Header="Exemplaires" Binding="{Binding Exemplaires}" Width="80" />
+                <DataGridComboBoxColumn x:Name="ColonneImprimante" Header="Imprimante" SelectedItemBinding="{Binding Imprimante}" Width="*" />
+                <DataGridTextColumn Header="Dernière utilisation" Binding="{Binding DerniereUtilisation}" IsReadOnly="True" Width="130" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

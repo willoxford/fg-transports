@@ -41,6 +41,7 @@
                 <Button Content="Modifier" Tag="&#xE70F;" Click="Modifier_Click" ToolTip="F2, Entrée ou double-clic" />
                 <Button x:Name="BoutonDupliquer" Content="Dupliquer" Tag="&#xE8C8;" Click="Dupliquer_Click" ToolTip="Ctrl+D" />
                 <Button x:Name="BoutonStatut" Content="Changer le statut" Tag="&#xE73E;" Click="Statut_Click" />
+                <Button Content="Imprimer…" Tag="&#xE749;" Click="Imprimer_Click" ToolTip="CMR et étiquettes des dossiers sélectionnés" />
                 <Button x:Name="BoutonExport" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
                 <Button x:Name="BoutonSupprimer" Content="Supprimer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
             </StackPanel>
