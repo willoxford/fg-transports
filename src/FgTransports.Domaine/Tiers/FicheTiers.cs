@@ -47,6 +47,7 @@ public sealed class FicheTiers
     public bool Bloque { get; set; }
     public string? MotifBlocage { get; set; }
 
+    public long? ServiceDefautId { get; set; }
     public bool FacturableDefaut { get; set; } = true;
     public string Langue { get; set; } = "FR";
     public bool RefFactureObligatoire { get; set; }

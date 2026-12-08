@@ -72,7 +72,7 @@ public sealed class DepotTiers(Base b)
         ("est_chauffeur", nameof(FicheTiers.EstChauffeur)), ("est_correspondant", nameof(FicheTiers.EstCorrespondant)),
         ("est_agence", nameof(FicheTiers.EstAgence)),
         ("actif", nameof(FicheTiers.Actif)), ("bloque", nameof(FicheTiers.Bloque)), ("motif_blocage", nameof(FicheTiers.MotifBlocage)),
-        ("facturable_defaut", nameof(FicheTiers.FacturableDefaut)), ("langue", nameof(FicheTiers.Langue)),
+        ("facturable_defaut", nameof(FicheTiers.FacturableDefaut)), ("service_defaut_id", nameof(FicheTiers.ServiceDefautId)), ("langue", nameof(FicheTiers.Langue)),
         ("ref_facture_obligatoire", nameof(FicheTiers.RefFactureObligatoire)), ("ref_facture_libelle", nameof(FicheTiers.RefFactureLibelle)),
         ("hayon_defaut", nameof(FicheTiers.HayonDefaut)), ("palettes_europe_defaut", nameof(FicheTiers.PalettesEuropeDefaut)),
         ("adr_defaut", nameof(FicheTiers.AdrDefaut)), ("cmr_jointes_facture_defaut", nameof(FicheTiers.CmrJointesFactureDefaut)),

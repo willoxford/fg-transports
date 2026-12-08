@@ -5,6 +5,18 @@ using Npgsql;
 
 namespace FgTransports.Donnees;
 
+/// <summary>Colonnes jsonb lues et écrites comme des objets.</summary>
+internal sealed class JsonTypeHandler<T> : SqlMapper.TypeHandler<T?> where T : class
+{
+    public override T? Parse(object value) => value is string s ? System.Text.Json.JsonSerializer.Deserialize<T>(s) : null;
+
+    public override void SetValue(IDbDataParameter parameter, T? value)
+    {
+        parameter.Value = value is null ? DBNull.Value : System.Text.Json.JsonSerializer.Serialize(value);
+        if (parameter is Npgsql.NpgsqlParameter p) p.NpgsqlDbType = NpgsqlTypes.NpgsqlDbType.Jsonb;
+    }
+}
+
 /// <summary>L'utilisateur connecté et ses droits.</summary>
 public sealed record SessionUtilisateur(
     Guid SessionId,
@@ -25,6 +37,7 @@ public sealed class Base : IAsyncDisposable
     static Base()
     {
         DefaultTypeMap.MatchNamesWithUnderscores = true;
+        SqlMapper.AddTypeHandler(new JsonTypeHandler<Domaine.Tiers.AdressePonctuelle>());
     }
 
     private readonly NpgsqlDataSource _source;
