@@ -177,6 +177,29 @@ public static class EssaiAutomatique
             Etape("Fenêtre de saisie d'un règlement ouverte");
             foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
 
+            // Lot 7 : facturation fournisseur.
+            var achats = await ctx.Fournisseurs.LignesAsync();
+            Etape($"Factures sous-traitants : {achats.Count(l => l.Etat == "ATTENDUE")} attendue(s), {achats.Count(l => l.Etat == "ECART")} en écart, {achats.Count(l => l.Etat == "RECUE")} reçue(s)");
+            var attendue = achats.FirstOrDefault(l => l.Etat == "ATTENDUE" && l.TiersId is not null);
+            if (attendue is not null)
+            {
+                var pdfAchat = Path.Combine(Path.GetTempPath(), "FgTransports", "facture-sous-traitant-essai.pdf");
+                Directory.CreateDirectory(Path.GetDirectoryName(pdfAchat)!);
+                await File.WriteAllTextAsync(pdfAchat, "%PDF-1.4 facture de sous-traitant (essai)");
+                var idAchat = await ctx.Fournisseurs.EnregistrerAsync(null, null, attendue.TiersId!.Value, "ESSAI-" + DateTime.Now.ToString("HHmmss"), DateTime.Today,
+                    DateTime.Today.AddDays(30), attendue.MontantAttendu, Math.Round(attendue.MontantAttendu * 0.2m, 2), null, [attendue.DossierId], pdfAchat);
+                var recue = (await ctx.Fournisseurs.LireAsync(idAchat))!;
+                Etape($"Facture sous-traitant {recue.Numero} enregistrée avec son PDF : « {recue.EtatLibelle} », écart {recue.Ecart:N2} €");
+                await ctx.Fournisseurs.ChangerEtatAsync(recue.Id, recue.Version, "VALIDEE", null);
+                var (exportAchats, idsAchats, nbAchats) = await ctx.Fournisseurs.ExportEbpAsync(DateTime.Today, DateTime.Today, true);
+                Etape($"Validée ; export EBP des achats : {idsAchats.Count} facture(s), {nbAchats} écriture(s), {exportAchats.Length} caractères");
+                var l1 = (await ctx.Fournisseurs.LignesAsync()).First(l => l.FactureFournisseurId == idAchat);
+                new FenetreFactureFournisseur(ctx, l1.TiersId!.Value, l1.TiersCode ?? "", [], null, (await ctx.Fournisseurs.LireAsync(idAchat))!) { Owner = fenetre }.Show();
+                await Task.Delay(1500);
+                Etape("Fenêtre de facture sous-traitant ouverte");
+                foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
+            }
+
             // Sauvegarde par le service du serveur.
             await ctx.Sauvegardes.DemanderMaintenantAsync();
             Etape("Sauvegarde demandée");

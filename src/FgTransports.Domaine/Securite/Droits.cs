@@ -37,6 +37,11 @@ public static class Droits
     public const string FacturesAvoir = "factures.avoir";
     public const string FacturesSuivre = "factures.suivre";
     public const string FacturesExporter = "factures.exporter";
+    public const string FournisseursConsulter = "fournisseurs.consulter";
+    public const string FournisseursSaisir = "fournisseurs.saisir";
+    public const string FournisseursValider = "fournisseurs.valider";
+    public const string FournisseursPayer = "fournisseurs.payer";
+    public const string FournisseursExporter = "fournisseurs.exporter";
     public const string ReglementsSaisir = "reglements.saisir";
 }
 

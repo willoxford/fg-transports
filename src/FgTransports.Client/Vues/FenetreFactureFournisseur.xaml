@@ -1,0 +1,61 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreFactureFournisseur"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Facture de sous-traitant" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="780" Height="640" WindowStartupLocation="CenterOwner" AllowDrop="True" DragOver="Fenetre_DragOver" Drop="Fenetre_Drop">
+    <DockPanel Margin="18">
+        <TextBlock x:Name="Titre" DockPanel.Dock="Top" Style="{StaticResource TitreSection}" Margin="0,0,0,8" TextWrapping="Wrap" />
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="120" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+            </Grid.RowDefinitions>
+            <TextBlock Text="N° de facture" VerticalAlignment="Center" />
+            <TextBox x:Name="Numero" Grid.Column="1" Margin="0,3" />
+            <TextBlock Grid.Column="2" Text="Date" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <DatePicker x:Name="DateFacture" Grid.Column="3" Margin="0,3" SelectedDateChanged="DateFacture_Changed" />
+            <TextBlock Grid.Row="1" Text="Montant HT" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                <TextBox x:Name="MontantHt" Width="110" TextChanged="Montants_Changed" />
+                <TextBlock Text=" €" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="Échéance" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <DatePicker x:Name="Echeance" Grid.Row="1" Grid.Column="3" Margin="0,3" />
+            <TextBlock Grid.Row="2" Text="TVA" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                <TextBox x:Name="MontantTva" Width="110" TextChanged="Montants_Changed" />
+                <TextBlock Text=" €" VerticalAlignment="Center" />
+                <TextBlock x:Name="TexteRegime" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="TTC" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <TextBlock x:Name="Ttc" Grid.Row="2" Grid.Column="3" FontWeight="Bold" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="3" Text="PDF" VerticalAlignment="Center" />
+            <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,3">
+                <Button DockPanel.Dock="Right" Content="Choisir…" Click="ChoisirPdf_Click" Margin="6,0,0,0" />
+                <Button x:Name="BoutonVoirPdf" DockPanel.Dock="Right" Content="Voir" Click="VoirPdf_Click" Margin="6,0,0,0" />
+                <TextBlock x:Name="TextePdf" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource TexteDiscret}" />
+            </DockPanel>
+            <TextBlock Grid.Row="4" Text="Commentaire" VerticalAlignment="Center" />
+            <TextBox x:Name="Commentaire" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,3" />
+        </Grid>
+        <TextBlock DockPanel.Dock="Top" Text="Dossiers couverts par cette facture (cochez-en plusieurs pour un relevé)" Style="{StaticResource TitreSection}" Margin="0,12,0,4" />
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="Ecart" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button Content="Enregistrer" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Enregistrer_Click" />
+                <Button Content="Annuler" IsCancel="True" Margin="0" />
+            </StackPanel>
+        </StackPanel>
+        <ListBox x:Name="Lignes">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox IsChecked="{Binding Coche}" Click="Coche_Click">
+                        <TextBlock><Run Text="{Binding Numero, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding DateEnlevement, Mode=OneWay, StringFormat=dd/MM/yyyy}" /><Run Text="   " /><Run Text="{Binding Trajet, Mode=OneWay}" /><Run Text="   attendu " Foreground="{StaticResource TexteDiscret}" /><Run Text="{Binding MontantAttendu, Mode=OneWay, StringFormat=N2}" FontWeight="SemiBold" /><Run Text=" € HT" /></TextBlock>
+                    </CheckBox>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

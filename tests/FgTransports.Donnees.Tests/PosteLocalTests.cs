@@ -74,6 +74,10 @@ public class PosteLocalTests : IDisposable
                 Assert.Equal(2, suivi.Count);
                 Assert.Contains(suivi, f => f.Reste == 0);
                 Assert.NotEmpty(await new DepotFacturation(b).RelancesAsync(DateTime.Today));
+                // Facturation fournisseur : des lignes attendues et une facture reçue en écart.
+                var achats = await new DepotFournisseurs(b).LignesAsync();
+                Assert.Contains(achats, l => l.Etat == "ATTENDUE");
+                Assert.Contains(achats, l => l.Etat == "ECART");
             }
             Assert.Throws<InvalidOperationException>(() => g.InstallerAsync(Contenu("1.0.0"), "1.0.0", null).GetAwaiter().GetResult());
 

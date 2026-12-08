@@ -204,6 +204,23 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
   fichier texte « ; » en Windows-1252 ; les factures exportées sont notées (`exportee_le`) pour ne pas les exporter deux fois.
 - Droits : `factures.consulter`, `factures.emettre`, `factures.avoir`, `factures.suivre`, `factures.exporter`, `reglements.saisir`.
 
+### Lot 7 — Facturation fournisseur (sous-traitants)
+- Attendu : vue `v_achats_attendus` = Σ arrondi(quantité × prix d'achat) par dossier et par sous-traitant. Le sous-traitant
+  est celui de la ligne de préfacturation, sinon « Livraison par » / « Enlèvement par » s'il est sous-traitant.
+- `factures_fournisseurs` (numéro du sous-traitant unique par sous-traitant, HT, TVA, TTC calculé, état enregistré
+  RECUE / VALIDEE / PAYEE / LITIGE) et `factures_fournisseurs_dossiers` (une ligne attendue n'est rattachée qu'à une facture ;
+  une facture peut couvrir plusieurs dossiers). Le PDF est un document joint (`objet_type = 'factures_fournisseurs'`).
+- État affiché (`fg.etat_affiche_fournisseur`, miroir `RegleFournisseurs.EtatAffiche`) : ATTENDUE sans facture ; ÉCART si
+  reçue et HT ≠ attendu au centime ; recalculé à chaque lecture (un prix d'achat corrigé fait disparaître l'écart).
+- Tables en lecture seule pour le logiciel : tout passe par `fg.enregistrer_facture_fournisseur`,
+  `fg.changer_etat_facture_fournisseur` (valider : droit `fournisseurs.valider`, raison obligatoire si écart ; payer : seulement
+  une facture validée ; litige : motif obligatoire ; retour en « reçue » impossible après export), `fg.supprimer_facture_fournisseur`.
+  Contrôle de version (pas d'écrasement silencieux) ; journal à chaque opération.
+- Libellés et couleurs des états : table `etats_factures_fournisseurs` (Paramètres), codes fixes.
+- Export EBP des achats : `ExportEbpAchats` — charge et TVA déductible au débit, fournisseur (TTC) au crédit ;
+  sous-traitant UE en autoliquidation : TVA déductible / TVA due au taux paramétré. Comptes en paramètres `ebp.*`.
+- Droits : `fournisseurs.consulter`, `fournisseurs.saisir`, `fournisseurs.valider`, `fournisseurs.payer`, `fournisseurs.exporter`.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

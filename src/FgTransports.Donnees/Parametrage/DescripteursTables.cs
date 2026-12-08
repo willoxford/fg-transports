@@ -198,6 +198,15 @@ public static class DescripteursTables
             Ordre, Actif,
         ], "ordre, code"),
 
+        new("etats_factures_fournisseurs", "États des factures sous-traitants", "Facturation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 100, Aide: "Fixe : ne pas modifier"),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
+            new("couleur", "Couleur (#RRVVBB)", Obligatoire: true, Largeur: 120, Aide: "Exemple : #F59E0B (orange), #16A34A (vert), #DC2626 (rouge)"),
+            Ordre,
+        ], "ordre", "Libellé et couleur de chaque état dans le tableau « Facturation fournisseur ». Les états eux-mêmes sont fixes (ils portent les règles).",
+        AjoutPermis: false, SuppressionPermise: false),
+
         new("numerotations", "Numérotations", "Facturation", Param,
         [
             new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),

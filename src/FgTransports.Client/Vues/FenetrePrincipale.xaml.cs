@@ -35,6 +35,7 @@ public partial class FenetrePrincipale : Window
     private EcranAFacturer? _aFacturer;
     private EcranSuiviFactures? _suiviFactures;
     private EcranReglements? _reglements;
+    private EcranFournisseurs? _fournisseurs;
     private EcranParametres? _parametres;
     private EcranJournal? _journal;
     private EcranAccueil? _accueil;
@@ -95,6 +96,8 @@ public partial class FenetrePrincipale : Window
         }
         if (ctx.Droits.A(Droits.FacturesConsulter) || ctx.Droits.A(Droits.ReglementsSaisir)) OngletReglements.Content = _reglements = new EcranReglements(ctx);
         else { OngletReglements.Visibility = Visibility.Collapsed; MenuReglements.Visibility = Visibility.Collapsed; }
+        if (ctx.Droits.A(Droits.FournisseursConsulter)) OngletFournisseurs.Content = _fournisseurs = new EcranFournisseurs(ctx);
+        else { OngletFournisseurs.Visibility = Visibility.Collapsed; MenuFournisseurs.Visibility = Visibility.Collapsed; }
 
         _accueil = new EcranAccueil(ctx, this);
         OngletAccueil.Content = _accueil;
@@ -212,6 +215,7 @@ public partial class FenetrePrincipale : Window
     public void OuvrirAFacturer() { if (_aFacturer is not null) Onglets.SelectedItem = OngletAFacturer; }
     private void OuvrirAFacturer_Click(object sender, RoutedEventArgs e) => OuvrirAFacturer();
     private void OuvrirSuiviFactures_Click(object sender, RoutedEventArgs e) { if (_suiviFactures is not null) Onglets.SelectedItem = OngletSuiviFactures; }
+    private void OuvrirFournisseurs_Click(object sender, RoutedEventArgs e) { if (_fournisseurs is not null) Onglets.SelectedItem = OngletFournisseurs; }
     private void OuvrirReglements_Click(object sender, RoutedEventArgs e) { if (_reglements is not null) Onglets.SelectedItem = OngletReglements; }
 
     public void OuvrirTiers()
@@ -285,6 +289,7 @@ public partial class FenetrePrincipale : Window
             case EcranAFacturer af: await af.ActualiserAsync(); break;
             case EcranSuiviFactures sf: await sf.ActualiserAsync(); break;
             case EcranReglements rg: await rg.ActualiserAsync(); break;
+            case EcranFournisseurs fo: await fo.ActualiserAsync(); break;
             case EcranJournal j: await j.ActualiserAsync(); break;
             case EcranAccueil a: await a.ActualiserAsync(); break;
         }

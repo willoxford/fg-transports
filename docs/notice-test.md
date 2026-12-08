@@ -171,6 +171,21 @@ Connectez-vous en COLINE (compta). Deux factures d'exemple existent déjà : une
   Paramètres > Société : l'IBAN et le BIC à imprimer sur les factures.
 
 
-14. VOS RETOURS
+14. LOT 7 : FACTURATION FOURNISSEUR (version 1.7.0)
+---------------------------------------------------
+Pour avoir les nouveaux exemples (factures clients et sous-traitants) : double-cliquez d'abord sur
+« Réinitialiser les données de test ». Connectez-vous ensuite en COLINE (compta), onglet « Facturation fournisseur ».
+- Les lignes sont regroupées par sous-traitant : un dossier avec un prix d'achat = une facture « Attendue ».
+  Une facture d'exemple d'ARTOIS TRACTION est déjà en « Écart » (15 € de plus que prévu).
+- Glissez un PDF (depuis l'explorateur Windows ou un mail Outlook) sur une ligne attendue : la fenêtre de saisie s'ouvre,
+  le montant attendu est proposé, la TVA aussi. Tapez le n° de facture, Enregistrer.
+- Pour un relevé de plusieurs lots : sélectionnez plusieurs lignes (Ctrl + clic) puis glissez le PDF sur l'une d'elles.
+- Tapez un montant différent : la ligne passe en « Écart ». Pour valider quand même, le logiciel demande pourquoi.
+- Boutons : Valider (bon pour paiement), Payée, Litige… (avec le motif), Remettre en « reçue », Voir le PDF.
+- « Export comptable EBP (achats)… » : le fichier des factures validées, à essayer dans EBP avec la comptable.
+- Paramètres > États des factures sous-traitants : changez une couleur, elle change dans le tableau.
+
+
+15. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

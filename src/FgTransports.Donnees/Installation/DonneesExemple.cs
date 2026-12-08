@@ -140,9 +140,10 @@ public static class DonneesExemple
                 values (@id, 1, @q, (select id from fg.emballages where code = 'PAL80120'))
                 """, new { id, q = palettes }, tx);
             await cnx.ExecuteAsync("""
-                insert into fg.dossiers_prefacturation (dossier_id, ordre, article_id, quantite, prix_vente, taux_tva_id, prix_achat)
-                select @id, 1, a.id, 1, @prix, a.taux_tva_id, @achat from fg.articles a where a.code = '301'
-                """, new { id, prix, achat = i % 4 == 3 ? Math.Round(prix * 0.8m, 0) : (decimal?)null }, tx);
+                insert into fg.dossiers_prefacturation (dossier_id, ordre, article_id, quantite, prix_vente, taux_tva_id, prix_achat, sous_traitant_id)
+                select @id, 1, a.id, 1, @prix, a.taux_tva_id, @achat, (select id from fg.tiers where code = @st) from fg.articles a where a.code = '301'
+                """, new { id, prix, achat = i % 4 == 3 || i % 5 == 1 ? Math.Round(prix * 0.8m, 0) : (decimal?)null,
+                          st = i % 4 == 3 ? "ARTOI62ARR" : i % 5 == 1 ? "ROUTE24PER" : null }, tx);
             if (statut.Length > 0)
                 await cnx.ExecuteAsync("insert into fg.dossiers_statuts (dossier_id, statut_id, origine) select @id, id, 'IMPORT' from fg.statuts where code = @statut",
                     new { id, statut }, tx);
@@ -192,6 +193,16 @@ public static class DonneesExemple
         {
             await cnx.ExecuteAsync("rollback to savepoint factures_exemple", transaction: tx); // les données d'exemple restent utilisables sans factures
         }
+
+        // Facturation fournisseur : une facture reçue d'ARTOIS TRACTION pour deux dossiers, avec 15 € d'écart.
+        var artois = (await cnx.QueryAsync<(long Dossier, decimal Montant)>(
+            "select dossier_id, montant_attendu from fg.v_achats_attendus where tiers_id = (select id from fg.tiers where code = 'ARTOI62ARR') order by dossier_id limit 2",
+            transaction: tx)).ToList();
+        if (artois.Count > 0)
+            await cnx.ExecuteAsync("""
+                select fg.enregistrer_facture_fournisseur(null, null, (select id from fg.tiers where code = 'ARTOI62ARR'), 'AT-2026-0412', current_date - 2,
+                       current_date + 28, @ht, round(@ht * 0.2, 2), null, @dossiers)
+                """, new { ht = artois.Sum(a => a.Montant) + 15m, dossiers = artois.Select(a => a.Dossier).ToArray() }, tx);
 
         // Quelques groupages : une ramasse à Mazères et une traction arrivée ce matin à Lesquin (pour les arrivages).
         var ramasses = (await cnx.QueryAsync<long>("""
