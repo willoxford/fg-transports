@@ -68,6 +68,30 @@
 
 ---
 
+## 3 bis. Phase de test : tout en local sur le PC de Ludovic (prioritaire)
+
+**Pour l'instant, rien n'est installé sur le serveur de l'entreprise.** Tant que Ludovic n'a pas donné son feu vert, le logiciel et sa base de données tournent **sur un seul PC Windows**, celui de Ludovic, pour les tests.
+
+Ce qu'il doit trouver, dans un seul dossier (par exemple `C:\FG-Transports-Test`), ce sont des **fichiers à double-cliquer**, sans aucune commande à taper :
+
+| Fichier | Ce qu'il fait |
+|---|---|
+| **Installer** | première installation : installe tout ce qu'il faut (base locale comprise), crée les données d'exemple et un raccourci « FG Transports » sur le bureau. |
+| **Lancer FG Transports** | ouvre le logiciel. |
+| **Mettre à jour** | récupère la dernière version publiée, la remplace, **met la base à jour sans perdre les données saisies**, et garde la version précédente pour revenir en arrière en cas de problème. |
+| **Revenir à la version précédente** | annule la dernière mise à jour. |
+| **Sauvegarder / Restaurer** | copie de sécurité de la base de test, et retour à une copie. |
+| **Réinitialiser les données de test** | efface tout et remet les données d'exemple, après une confirmation. |
+| **Désinstaller** | retire proprement le logiciel et la base de test. |
+
+Règles :
+- Ludovic ne doit **jamais** avoir à ouvrir une console, taper une commande ou installer un outil de développement à la main.
+- Chaque nouvelle version publiée est accompagnée d'une **courte note en français** : ce qui a changé et quoi tester.
+- **Le passage au serveur plus tard ne doit demander qu'un réglage** (où se trouve la base), pas une réécriture. Le logiciel est donc conçu dès le départ pour plusieurs utilisateurs et deux agences, même s'il tourne d'abord sur un seul PC.
+- La mise en place sur le serveur (§3) se fera **uniquement quand Ludovic le demandera**.
+
+---
+
 ## 4. Utilisateurs, droits et traçabilité
 
 - Les comptes sont **nominatifs**, avec un mot de passe chiffré.
@@ -476,11 +500,11 @@ Les en-têtes et pieds de page reprennent la société : nom, adresse, tél. 05 
 
 ## 20. Ordre de réalisation (lots)
 
-À la fin de chaque lot, livrer à Ludovic une **version installable sur un PC Windows**, avec des données d'exemple réalistes et une notice de test simple. Avancer lot par lot, sans passer au suivant avant son retour.
+À la fin de chaque lot, livrer à Ludovic une **nouvelle version qu'il installe en double-cliquant sur « Mettre à jour »** (voir §3 bis), avec des données d'exemple réalistes et une notice de test simple. **Tout tourne en local sur son PC tant qu'il n'a pas demandé le passage sur le serveur.** Avancer lot par lot, sans passer au suivant avant son retour.
 
 | Lot | Contenu |
 |---|---|
-| **1 — Socle** | base sur le serveur, logiciel Windows, connexion et droits, journal d'audit, mise à jour automatique, sauvegardes programmables non bloquantes, écran Paramètres, tiers (code automatique, adresse ponctuelle, alerte doublons, fusion), emballages, articles, véhicules. |
+| **1 — Socle** | installation locale de test avec ses fichiers à double-cliquer (§3 bis), base locale, logiciel Windows, connexion et droits, journal d'audit, mise à jour automatique, sauvegardes programmables non bloquantes, écran Paramètres, tiers (code automatique, adresse ponctuelle, alerte doublons, fusion), emballages, articles, véhicules. |
 | **2 — Dossiers** | D-ROUTE complet : saisie clavier, Alt+A, lignes de marchandise, ml auto, poids taxable, ADR, palettes consignées, ON TRUCK, transbordement, commentaires, km + CO2, préfacturation, pièces jointes, statuts automatiques, verrou après facturation. Écran principal et recherche globale. |
 | **3 — Plannings et groupages** | étapes, plannings paramétrables, clic droit, pré-planning, groupages ramasse / traction / livraison, ordres d'enlèvement et de livraison, recopie automatique de Enlèvement par / Livraison par, semis et arrivages du matin, affrètement et service AFFRÈTEMENT. |
 | **4 — Documents** | CMR, manifeste, étiquettes (dossier et groupage), confirmation d'affrètement, autres documents du groupage, gestion des impressions, brouillons Outlook. |
