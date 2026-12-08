@@ -1,0 +1,56 @@
+<Window x:Class="FgTransports.PosteWindows.FenetreAction"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FG Transports" Width="620" SizeToContent="Height" MaxHeight="760" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#F4F6F9">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Primaire}" Padding="18,12">
+            <StackPanel Orientation="Horizontal">
+                <Image Source="/fg.png" Width="34" Height="34" Margin="0,0,12,0" />
+                <TextBlock x:Name="Titre" Foreground="White" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="18,6,18,16">
+            <Button x:Name="BoutonSecondaire" Visibility="Collapsed" Click="Secondaire_Click" />
+            <Button x:Name="BoutonPrincipal" FontWeight="SemiBold" Background="{StaticResource Primaire}" Foreground="White"
+                    BorderBrush="{StaticResource Primaire}" IsDefault="True" Click="Principal_Click" />
+            <Button x:Name="BoutonFermer" Content="Annuler" Margin="0" IsCancel="True" Click="Fermer_Click" />
+        </StackPanel>
+        <StackPanel Margin="18,14,18,6">
+            <TextBlock x:Name="Explication" TextWrapping="Wrap" LineHeight="21" />
+
+            <DockPanel x:Name="PanneauDossier" Margin="0,12,0,0" Visibility="Collapsed">
+                <Button DockPanel.Dock="Right" Content="Changer…" Margin="8,0,0,0" Click="ChangerDossier_Click" />
+                <TextBox x:Name="Dossier" Padding="4,4" VerticalContentAlignment="Center" />
+            </DockPanel>
+
+            <DataGrid x:Name="ListeSauvegardes" Margin="0,12,0,0" Height="260" Visibility="Collapsed" AutoGenerateColumns="False"
+                      IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      SelectionChanged="ListeSauvegardes_SelectionChanged" MouseDoubleClick="ListeSauvegardes_MouseDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Date" Binding="{Binding Date, StringFormat=dd/MM/yyyy HH:mm}" Width="130" />
+                    <DataGridTextColumn Header="Sauvegarde" Binding="{Binding Libelle}" Width="*" />
+                    <DataGridTextColumn Header="Taille" Binding="{Binding TailleLisible}" Width="80" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <CheckBox x:Name="CaseOption" Margin="0,12,0,0" Visibility="Collapsed" IsChecked="True" />
+
+            <Border x:Name="PanneauNotes" Margin="0,12,0,0" Background="White" BorderBrush="#D5DBE3" BorderThickness="1"
+                    CornerRadius="4" Visibility="Collapsed">
+                <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="Notes" TextWrapping="Wrap" Margin="10" />
+                </ScrollViewer>
+            </Border>
+
+            <StackPanel x:Name="PanneauProgression" Margin="0,14,0,0" Visibility="Collapsed">
+                <ProgressBar x:Name="Progression" Height="8" IsIndeterminate="True" Foreground="#F2A900" />
+                <TextBlock x:Name="Etat" Margin="0,6,0,0" Foreground="{StaticResource Discret}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Border x:Name="PanneauMessage" Margin="0,14,0,0" Padding="10,8" CornerRadius="4" Visibility="Collapsed">
+                <TextBlock x:Name="Message" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+    </DockPanel>
+</Window>

@@ -4,9 +4,12 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   tests:
-    name: Tests (règles métier et base de données)
+    name: Tests (règles métier, base de données, installation locale)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -21,58 +24,134 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Outils PostgreSQL 16 (pg_dump, pg_restore)
+      - name: Programmes PostgreSQL 16 (sans base automatique)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-common
+          echo "create_main_cluster = false" | sudo tee -a /etc/postgresql-common/createcluster.conf
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y -qq postgresql-client-16
+          sudo apt-get install -y -qq postgresql-16 postgresql-client-16 postgresql-contrib-16 || sudo apt-get install -y -qq postgresql-16 postgresql-client-16
           echo "/usr/lib/postgresql/16/bin" >> $GITHUB_PATH
       - name: Tests
         env:
           FG_TEST_PG_ADMIN: Host=localhost;Username=postgres;Password=postgres
+          FG_TEST_PG_BIN: /usr/lib/postgresql/16
         run: dotnet test FgTransports.sln --logger "console;verbosity=normal"
 
   windows:
-    name: Logiciel Windows (compilation, vérification des écrans, kit d'installation)
+    name: Version de test Windows (kit, écrans, essai complet des double-clics)
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Numéro de version
+        id: version
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          "version=$v" >> $env:GITHUB_OUTPUT
       - name: Tests des règles métier sous Windows
         run: dotnet test tests/FgTransports.Domaine.Tests
       - name: Construction du kit
         shell: pwsh
-        run: ./deploiement/Construire-Kit.ps1 -Version 1.0.0
+        run: ./deploiement/Construire-Kit-Test.ps1 -Version ${{ steps.version.outputs.version }}
       - name: Vérification de tous les écrans
         shell: pwsh
         run: |
-          $exe = "artefacts/kit/Logiciel/1.0.0/FgTransports.Client.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList "--verifier-ecrans" -Wait -PassThru
-          Get-Content "artefacts/kit/Logiciel/1.0.0/verification-ecrans.txt"
-          Remove-Item "artefacts/kit/Logiciel/1.0.0/verification-ecrans.txt"
+          $dossier = "artefacts/kit-test/contenu/logiciel"
+          $p = Start-Process -FilePath "$dossier/FgTransports.Client.exe" -ArgumentList "--verifier-ecrans" -Wait -PassThru
+          Get-Content "$dossier/verification-ecrans.txt"
+          Remove-Item "$dossier/verification-ecrans.txt"
           if ($p.ExitCode -ne 0) { throw "Écrans en erreur (code $($p.ExitCode))" }
-      - name: Essai complet (installation du kit, logiciel, sauvegarde par le service)
+      - name: Essai complet, comme Ludovic (installer, lancer, sauvegarder, mettre à jour, revenir, réinitialiser, restaurer, désinstaller)
         shell: pwsh
         run: |
-          $svc = Get-Service -Name "postgresql*" | Select-Object -First 1
-          Set-Service $svc.Name -StartupType Manual
-          Start-Service $svc.Name
-          $env:FG_PG_ADMIN_MDP = "root"
-          Expand-Archive artefacts/FgTransports-1.0.0-kit.zip -DestinationPath C:\kit
-          & C:\kit\Installer-Essai.ps1
-          $env:FG_ESSAI_LOGIN = "LUDOVIC"
-          $env:FG_ESSAI_MDP = "essai2026"
-          Start-Process "$env:LOCALAPPDATA\FgTransports\lanceur\FgTransports.exe" -ArgumentList "--essai-auto" -Wait
-          Start-Sleep 3
-          Wait-Process -Name FgTransports.Client -Timeout 600 -ErrorAction SilentlyContinue
-          $resultat = Join-Path $env:TEMP "fgtransports-essai-auto.txt"
-          Get-Content $resultat
-          if ((Get-Content $resultat -First 1) -ne "RESULTAT: OK") { throw "Essai complet en échec" }
+          $v = "${{ steps.version.outputs.version }}"
+          $racine = "C:\FG-Transports-Test"
+          $resultat = Join-Path $env:TEMP "fgposte-resultat.txt"
+          function Outil([string]$exe, [string[]]$arguments) {
+            if (Test-Path $resultat) { Remove-Item $resultat }
+            Write-Host "=== $([IO.Path]::GetFileName($exe)) $($arguments -join ' ')"
+            Start-Process -FilePath $exe -ArgumentList $arguments -Wait | Out-Null
+            $r = Get-Content $resultat
+            $r | ForEach-Object { Write-Host "    $_" }
+            if ($r[0] -ne "RESULTAT: OK") { throw "Échec : $($arguments -join ' ')" }
+          }
+          function Version() { (Get-Content "$racine\systeme\config\installation.json" | ConvertFrom-Json).VersionActuelle }
+          function EssaiLogiciel() {
+            Start-Process "$racine\systeme\outils\FgPoste.exe" -ArgumentList "--planificateur", "--racine", $racine
+            Start-Sleep 2
+            $env:FG_ESSAI_LOGIN = "LUDOVIC"; $env:FG_ESSAI_MDP = "essai2026"
+            $client = "$racine\systeme\versions\$(Version)\FgTransports.Client.exe"
+            Start-Process $client -ArgumentList "--connexion", "$racine\systeme\config\connexion.json", "--essai-auto" -Wait | Out-Null
+            $r = Get-Content (Join-Path $env:TEMP "fgtransports-essai-auto.txt")
+            $r | ForEach-Object { Write-Host "    $_" }
+            if ($r[0] -ne "RESULTAT: OK") { throw "Essai du logiciel en échec" }
+          }
+
+          Expand-Archive "artefacts/FG-Transports-Test-$v.zip" -DestinationPath C:\kit
+          $kit = "C:\kit\Installer FG Transports.exe"
+          $outil = "$racine\systeme\outils\FgPoste.exe"
+
+          Outil $kit @("--silencieux", "--dossier", $racine)
+          foreach ($n in @("Lancer FG Transports", "Mettre à jour", "Revenir à la version précédente", "Sauvegarder",
+                           "Restaurer une sauvegarde", "Réinitialiser les données de test", "Désinstaller")) {
+            if (-not (Test-Path "$racine\$n.lnk")) { throw "Raccourci absent : $n" }
+          }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\FG Transports.lnk")) { throw "Raccourci du bureau absent" }
+
+          EssaiLogiciel
+          Outil $outil @("--silencieux", "--sauvegarder")
+
+          # Mise à jour vers une version fictive plus récente, construite à partir du fichier de mise à jour.
+          Expand-Archive "artefacts/FG-Transports-MiseAJour-$v.zip" -DestinationPath C:\maj
+          Set-Content -Path C:\maj\contenu\VERSION.txt -Value "99.0.0"
+          Outil "C:\maj\Installer FG Transports.exe" @("--silencieux", "--appliquer-mise-a-jour", "--racine", $racine)
+          if ((Version) -ne "99.0.0") { throw "La mise à jour n'a pas été appliquée" }
+          EssaiLogiciel
+
+          Outil $kit @("--silencieux", "--revenir", "--racine", $racine)
+          if ((Version) -ne $v) { throw "Le retour à la version précédente n'a pas été fait" }
+
+          Outil $outil @("--silencieux", "--reinitialiser")
+          Outil $outil @("--silencieux", "--restaurer")
+          EssaiLogiciel
+
+          Outil $kit @("--silencieux", "--desinstaller", "--racine", $racine)
+          if (Test-Path $racine) { throw "Le dossier n'a pas été supprimé" }
+          if (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\FG Transports.lnk") { throw "Raccourci du bureau toujours là" }
+          Write-Host "Essai complet réussi."
       - uses: actions/upload-artifact@v4
         with:
-          name: FgTransports-kit-lot-1
-          path: artefacts/FgTransports-*-kit.zip
+          name: FG-Transports-version-de-test
+          path: |
+            artefacts/FG-Transports-Test-*.zip
+            artefacts/FG-Transports-MiseAJour-*.zip
           retention-days: 30
+
+  publication:
+    name: Publication de la version (si nouvelle)
+    needs: [tests, windows]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FG-Transports-version-de-test
+          path: publication
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ needs.windows.outputs.version }}"
+          if gh release view "v$V" > /dev/null 2>&1; then
+            echo "La version $V est déjà publiée : rien à faire (changez le numéro de version pour publier)."
+            exit 0
+          fi
+          gh release create "v$V" publication/*.zip --target "$GITHUB_SHA" --title "FG Transports $V" \
+            --notes-file "deploiement/notes/$V.md" --latest

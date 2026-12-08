@@ -23,6 +23,15 @@
 - Les fichiers joints (commandes, CMR…) sont rangés dans le dossier partagé, pas dans la base : la base reste légère
   et rapide à sauvegarder ; les documents sont recopiés à chaque sauvegarde.
 
+### Phase de test (§3 bis)
+En phase de test, tout tourne sur le PC de Ludovic : un PostgreSQL 16 privé (binaires EDB allégés, fournis dans le kit)
+est lancé par l'utilisateur avec `pg_ctl`, n'écoute que `localhost`, et contient exactement la même base que le futur
+serveur. Le logiciel ne voit aucune différence : seule `connexion.json` change au passage au serveur.
+Les raccourcis du dossier de test appellent `FgPoste.exe` (projet `FgTransports.PosteWindows`), qui s'appuie sur
+`FgTransports.Poste` (installation, mises à jour avec sauvegarde préalable et retour arrière, sauvegardes, réinitialisation,
+désinstallation — testé de bout en bout avec un vrai PostgreSQL). Les versions sont publiées automatiquement sur la page
+*Releases* du projet par l'intégration continue, après un essai complet des double-clics sur une machine Windows.
+
 ## 2. Organisation du code
 
 | Projet | Rôle |
@@ -33,6 +42,8 @@
 | `FgTransports.Lanceur` | `FgTransports.exe` sur chaque poste : mise à jour puis lancement. |
 | `FgTransports.MiseAJour` | Publication, activation, retour arrière et copie vérifiée des versions. |
 | `FgTransports.Sauvegarde` | Service Windows (ou systemd) de sauvegarde à chaud, et restauration. |
+| `FgTransports.Poste` | Installation de test locale : base privée, mises à jour, retour arrière, sauvegardes, réinitialisation, désinstallation. |
+| `FgTransports.PosteWindows` | `FgPoste.exe` / « Installer FG Transports.exe » : les fenêtres des fichiers à double-cliquer. |
 | `FgTransports.Outils` | `FgOutils.exe` : installation, migrations, publication, restauration, données d'exemple. |
 | `tests/…Domaine.Tests` | Tests des règles métier. |
 | `tests/…Donnees.Tests` | Tests sur une vraie base PostgreSQL créée pour l'occasion (droits, journal, conflits, numérotation simultanée, sauvegarde/restauration, mise à jour). |

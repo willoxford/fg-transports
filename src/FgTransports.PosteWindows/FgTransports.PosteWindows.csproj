@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>FgTransports.PosteWindows</RootNamespace>
+    <AssemblyName>FgPoste</AssemblyName>
+    <ApplicationIcon>..\FgTransports.Client\Ressources\fg.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FgTransports.Poste\FgTransports.Poste.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="..\FgTransports.Client\Ressources\fg.png" Link="fg.png" />
+  </ItemGroup>
+</Project>

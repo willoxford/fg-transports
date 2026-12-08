@@ -1,0 +1,443 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using FgTransports.Poste;
+using Microsoft.Win32;
+
+namespace FgTransports.PosteWindows;
+
+/// <summary>Une seule fenêtre, qui s'adapte à l'action demandée : explication, choix éventuel, progression, résultat.</summary>
+public partial class FenetreAction : Window
+{
+    private readonly ModeAction _mode;
+    private readonly InstallationLocale? _inst = App.Installation;
+    private bool _termine;
+    private bool _enCours;
+    private Func<Task>? _actionPrincipale;
+    private Action? _actionSecondaire;
+    private VersionPubliee? _enLigne;
+    private string? _fichierLocal;
+
+    public FenetreAction(ModeAction mode)
+    {
+        _mode = mode;
+        InitializeComponent();
+        Loaded += async (_, _) => await PreparerAsync();
+    }
+
+    // ------------------------------------------------------------------ présentation de chaque action
+
+    private async Task PreparerAsync()
+    {
+        try
+        {
+            if (_mode != ModeAction.Installer && _inst is not { EstInstallee: true })
+            {
+                Configurer("FG Transports", "FG Transports n'est pas installé sur ce PC (ou le dossier a été déplacé).", null);
+                return;
+            }
+            switch (_mode)
+            {
+                case ModeAction.Installer: PreparerInstallation(); break;
+                case ModeAction.MettreAJour: await PreparerMiseAJourAsync(); break;
+                case ModeAction.AppliquerMiseAJour: PreparerApplication(); break;
+                case ModeAction.Revenir: PreparerRetour(); break;
+                case ModeAction.Sauvegarder: PreparerSauvegarde(); break;
+                case ModeAction.Restaurer: PreparerRestauration(); break;
+                case ModeAction.Reinitialiser: PreparerReinitialisation(); break;
+                case ModeAction.Desinstaller: PreparerDesinstallation(); break;
+                default: Configurer("FG Transports", "Utilisez le raccourci « Lancer FG Transports ».", null); break;
+            }
+        }
+        catch (Exception ex) { Erreur(ex.Message); }
+    }
+
+    private void Configurer(string titre, string explication, string? boutonPrincipal, Func<Task>? action = null)
+    {
+        Titre.Text = titre;
+        Title = "FG Transports — " + titre;
+        Explication.Text = explication;
+        BoutonPrincipal.Content = boutonPrincipal;
+        BoutonPrincipal.Visibility = boutonPrincipal is null ? Visibility.Collapsed : Visibility.Visible;
+        BoutonFermer.Content = boutonPrincipal is null ? "Fermer" : "Annuler";
+        _actionPrincipale = action;
+    }
+
+    private void PreparerInstallation()
+    {
+        var version = Operations.VersionDuKit;
+        Configurer($"Installer FG Transports {version}",
+            "Ce programme installe FG Transports pour les essais, sur ce PC uniquement :\n" +
+            "• le logiciel et sa base de données (rien à installer d'autre) ;\n" +
+            "• des données d'exemple (tiers, véhicules, utilisateurs) ;\n" +
+            "• un raccourci « FG Transports » sur le bureau ;\n" +
+            "• dans le dossier ci-dessous, les fichiers à double-cliquer : mettre à jour, sauvegarder, restaurer, réinitialiser, désinstaller.\n\n" +
+            "Rien n'est installé sur le serveur de l'entreprise.",
+            "Installer", InstallerAsync);
+        PanneauDossier.Visibility = Visibility.Visible;
+        Dossier.Text = OutilsWindows.DossierParDefaut();
+    }
+
+    private void ChangerDossier_Click(object sender, RoutedEventArgs e)
+    {
+        var d = new OpenFolderDialog { Title = "Dossier d'installation de FG Transports" };
+        if (d.ShowDialog(this) == true) Dossier.Text = Path.Combine(d.FolderName, "FG-Transports-Test");
+    }
+
+    private async Task PreparerMiseAJourAsync()
+    {
+        var installee = _inst!.LireEtat().VersionActuelle;
+        Configurer("Mettre à jour", $"Version installée : {installee}.\nRecherche d'une nouvelle version…", null);
+        DebutProgression("Recherche en cours…");
+        string? erreurReseau = null;
+        try { _enLigne = await new MisesAJourEnLigne().DerniereEnLigneAsync(); }
+        catch (Exception ex) { erreurReseau = ex.Message; }
+        var local = MisesAJourEnLigne.DansDossier(OutilsWindows.Telechargements);
+        FinProgression();
+
+        var enLigneOk = _enLigne is not null && (_enLigne.UrlMiseAJour ?? _enLigne.UrlComplet) is not null
+                        && MisesAJourEnLigne.EstPlusRecente(_enLigne.Version, installee);
+        var localOk = local is { } l && MisesAJourEnLigne.EstPlusRecente(l.Version, installee)
+                      && (!enLigneOk || MisesAJourEnLigne.EstPlusRecente(l.Version, _enLigne!.Version) || l.Version == _enLigne!.Version);
+        if (localOk) _fichierLocal = local!.Value.Fichier;
+
+        if (enLigneOk || localOk)
+        {
+            var version = localOk ? local!.Value.Version : _enLigne!.Version;
+            Configurer($"Mettre à jour vers {version}",
+                $"Version installée : {installee}.\nNouvelle version : {version}.\n\n" +
+                "Avant la mise à jour, vos données sont sauvegardées. Elles sont conservées par la mise à jour, " +
+                "et vous pourrez revenir à la version actuelle avec « Revenir à la version précédente ».",
+                "Mettre à jour", MettreAJourAsync);
+            if (_enLigne is not null && !string.IsNullOrWhiteSpace(_enLigne.Notes) && (!localOk || _enLigne.Version == version))
+            {
+                Notes.Text = _enLigne.Notes.Replace("\r", "");
+                PanneauNotes.Visibility = Visibility.Visible;
+            }
+        }
+        else
+        {
+            Configurer("Mettre à jour",
+                erreurReseau is null && _enLigne is not null
+                    ? $"Vous avez déjà la dernière version ({installee})."
+                    : $"Version installée : {installee}.\n\nImpossible de consulter la liste des versions sur internet" +
+                      (erreurReseau is null ? "." : $" ({erreurReseau}).") +
+                      "\nVous pouvez télécharger le fichier « FG-Transports-MiseAJour-….zip » depuis la page des versions, " +
+                      "le laisser dans le dossier Téléchargements, puis relancer « Mettre à jour ».",
+                null);
+            Secondaire("Ouvrir la page des versions", () => Process.Start(new ProcessStartInfo(
+                $"https://github.com/{MisesAJourEnLigne.Depot}/releases") { UseShellExecute = true }));
+        }
+    }
+
+    private void PreparerApplication()
+    {
+        var version = Operations.VersionDuKit;
+        Configurer($"Installation de la version {version}", "Mise à jour en cours. Ne fermez pas cette fenêtre.", null);
+        Dispatcher.BeginInvoke(async () => await Executer(async p =>
+        {
+            await Operations.AppliquerMiseAJourAsync(_inst!, p);
+            return $"FG Transports est à jour (version {version}). Vos données sont conservées.";
+        }, () => Notes.Text = Operations.NotesDuKit, lancerApres: true));
+    }
+
+    private void PreparerRetour()
+    {
+        var g = new GestionnaireLocal(_inst!);
+        var etat = _inst!.LireEtat();
+        if (g.RetourPossible() is not { } r)
+        {
+            Configurer("Revenir à la version précédente",
+                $"Version installée : {etat.VersionActuelle}.\n\nIl n'y a pas de version précédente à remettre " +
+                "(aucune mise à jour depuis l'installation, ou retour déjà fait).", null);
+            return;
+        }
+        Configurer($"Revenir à la version {r.Version}",
+            $"Version installée : {etat.VersionActuelle}, mise en place le {r.Depuis:dd/MM/yyyy à HH:mm}.\n\n" +
+            $"Le logiciel et les données vont revenir à leur état du {r.Depuis:dd/MM/yyyy à HH:mm}, juste avant la mise à jour.\n" +
+            "Les saisies faites depuis ne seront plus visibles, mais elles ne sont pas perdues : une copie de sécurité de l'état " +
+            "actuel est faite avant, que vous pourrez retrouver avec « Restaurer une sauvegarde ».",
+            $"Revenir à la version {r.Version}", async () => await Executer(async p =>
+            {
+                await Operations.RevenirAsync(_inst!, p);
+                return $"La version {r.Version} est remise, avec les données d'avant la mise à jour.";
+            }, fermerLogiciel: true, lancerApres: true));
+    }
+
+    private void PreparerSauvegarde()
+    {
+        Configurer("Sauvegarder",
+            "Fait une copie de sécurité de la base de test, dans le dossier « Sauvegardes ».\n" +
+            "Vous pouvez continuer à travailler dans FG Transports pendant ce temps.\n\n" +
+            "Rappel : des sauvegardes sont aussi faites automatiquement aux heures réglées dans FG Transports " +
+            "(Paramètres > Sauvegardes), tant que le PC est allumé.",
+            "Sauvegarder maintenant", async () => await Executer(async p =>
+            {
+                p.Report("Sauvegarde en cours…");
+                var f = await new GestionnaireLocal(_inst!).SauvegarderAsync("manuelle");
+                return $"Sauvegarde faite : {Path.GetFileName(f)}.";
+            }));
+        Secondaire("Ouvrir le dossier des sauvegardes", () => OutilsWindows.OuvrirDossier(_inst!.DossierSauvegardes));
+    }
+
+    private void PreparerRestauration()
+    {
+        var liste = new GestionnaireLocal(_inst!).ListerSauvegardes();
+        if (liste.Count == 0)
+        {
+            Configurer("Restaurer une sauvegarde", "Il n'y a encore aucune sauvegarde.", null);
+            return;
+        }
+        Configurer("Restaurer une sauvegarde",
+            "Choisissez la sauvegarde à remettre. Les données actuelles seront remplacées par celles de cette sauvegarde.\n" +
+            "Une copie de l'état actuel est faite avant, au cas où.",
+            "Restaurer", RestaurerAsync);
+        ListeSauvegardes.ItemsSource = liste;
+        ListeSauvegardes.Visibility = Visibility.Visible;
+        ListeSauvegardes.SelectedIndex = 0;
+    }
+
+    private void ListeSauvegardes_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        => BoutonPrincipal.IsEnabled = ListeSauvegardes.SelectedItem is not null && !_enCours;
+
+    private async void ListeSauvegardes_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (!_enCours && !_termine && ListeSauvegardes.SelectedItem is not null) await RestaurerAsync();
+    }
+
+    private async Task RestaurerAsync()
+    {
+        if (ListeSauvegardes.SelectedItem is not SauvegardeLocale s) return;
+        if (MessageBox.Show(this, $"Remettre les données du {s.Date:dd/MM/yyyy à HH:mm} ({s.Libelle}) ?\n\n" +
+                                  "Les données actuelles seront remplacées (une copie en est faite avant).",
+                "Restaurer", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        await Executer(async p =>
+        {
+            await new GestionnaireLocal(_inst!).RestaurerAsync(s.Fichier, p);
+            return $"Les données du {s.Date:dd/MM/yyyy à HH:mm} sont remises.";
+        }, fermerLogiciel: true, lancerApres: true);
+    }
+
+    private void PreparerReinitialisation()
+    {
+        Configurer("Réinitialiser les données de test",
+            "Efface TOUTES les données de test (tiers créés, paramètres modifiés, journal…) et remet les données d'exemple " +
+            "du départ, avec les comptes d'essai.\n\nUne copie de sécurité des données actuelles est faite avant : " +
+            "vous pourrez la retrouver avec « Restaurer une sauvegarde ».",
+            "Tout effacer et remettre les données d'exemple", async () =>
+            {
+                if (MessageBox.Show(this, "Confirmez-vous l'effacement de toutes les données de test ?", "Réinitialiser",
+                        MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                await Executer(async p =>
+                {
+                    await new GestionnaireLocal(_inst!).ReinitialiserAsync(p);
+                    return "Les données de test sont remises à neuf.";
+                }, fermerLogiciel: true, lancerApres: true);
+            });
+    }
+
+    private void PreparerDesinstallation()
+    {
+        Configurer("Désinstaller FG Transports",
+            $"Retire de ce PC le logiciel, sa base de test et le dossier {_inst!.Racine} (sauvegardes comprises), " +
+            "ainsi que le raccourci du bureau.",
+            "Désinstaller", async () =>
+            {
+                if (MessageBox.Show(this, "Désinstaller FG Transports de ce PC ?", "Désinstaller",
+                        MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                var garder = CaseOption.IsChecked == true;
+                await Executer(async p =>
+                {
+                    var copie = await Operations.DesinstallerAsync(_inst!, garder, p);
+                    return "FG Transports est désinstallé." + (copie is null ? "" : $"\nVos données de test sont gardées dans :\n{copie}");
+                }, fermerLogiciel: true);
+            });
+        CaseOption.Content = "Garder une copie de mes données de test dans « Documents »";
+        CaseOption.Visibility = Visibility.Visible;
+    }
+
+    // ------------------------------------------------------------------ installation et mise à jour
+
+    private async Task InstallerAsync()
+    {
+        var dossier = Dossier.Text.Trim();
+        if (dossier.Length == 0) return;
+        if (new InstallationLocale(dossier).EstInstallee)
+        {
+            Erreur($"FG Transports est déjà installé dans {dossier}. Pour une nouvelle version, double-cliquez sur « Mettre à jour » dans ce dossier.");
+            Secondaire("Ouvrir le dossier", () => OutilsWindows.OuvrirDossier(dossier));
+            return;
+        }
+        PanneauDossier.IsEnabled = false;
+        await Executer(async p =>
+        {
+            var inst = await Operations.InstallerAsync(dossier, p);
+            return "FG Transports est installé.\n\n" +
+                   "• Pour l'ouvrir : raccourci « FG Transports » sur le bureau.\n" +
+                   $"• Les autres actions (mettre à jour, sauvegarder…) sont dans le dossier {inst.Racine}.\n" +
+                   "• Comptes d'essai : LUDOVIC (administrateur), COLINE (compta), FREDDY (secrétariat), JORDAN et FLORIAN (exploitation).\n" +
+                   "• Mot de passe pour tous : essai2026\n" +
+                   "• La notice de test est dans le dossier (« Notice de test.txt »).";
+        }, lancerApres: true, installationApres: () => new InstallationLocale(dossier), ouvrirDossierApres: dossier);
+    }
+
+    private async Task MettreAJourAsync()
+    {
+        if (!DemanderFermetureLogiciel()) return;
+        BoutonPrincipal.IsEnabled = false;
+        BoutonFermer.IsEnabled = false;
+        _enCours = true;
+        try
+        {
+            var zip = _fichierLocal;
+            if (zip is null)
+            {
+                var url = _enLigne!.UrlMiseAJour ?? _enLigne.UrlComplet!;
+                zip = Path.Combine(Path.GetTempPath(), Path.GetFileName(new Uri(url).LocalPath));
+                DebutProgression("Téléchargement de la nouvelle version…", indetermine: false);
+                await new MisesAJourEnLigne().TelechargerAsync(url, zip,
+                    new Progress<double>(x => { Progression.Value = x * 100; Etat.Text = $"Téléchargement… {x:P0}"; }));
+            }
+            DebutProgression("Préparation…");
+            var dossier = await Task.Run(() => MisesAJourEnLigne.Decompresser(zip));
+            var installateur = Directory.GetFiles(dossier, "*.exe").FirstOrDefault()
+                               ?? throw new InvalidDataException("Programme d'installation absent de la nouvelle version.");
+            OutilsWindows.RetirerMarqueInternet(dossier);
+            var psi = new ProcessStartInfo(installateur) { UseShellExecute = false, WorkingDirectory = dossier };
+            psi.ArgumentList.Add("--appliquer-mise-a-jour");
+            psi.ArgumentList.Add("--racine");
+            psi.ArgumentList.Add(_inst!.Racine);
+            Process.Start(psi);
+            _termine = true;
+            Application.Current.Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            _enCours = false;
+            FinProgression();
+            BoutonFermer.IsEnabled = true;
+            Erreur("La mise à jour n'a pas pu être téléchargée : " + ex.Message);
+        }
+    }
+
+    // ------------------------------------------------------------------ exécution commune
+
+    private bool DemanderFermetureLogiciel()
+    {
+        if (OutilsWindows.LogicielsOuverts().Count == 0) return true;
+        if (MessageBox.Show(this, "FG Transports est ouvert sur ce PC. Il doit être fermé pour continuer.\n\n" +
+                                  "Enregistrez votre travail en cours, puis cliquez sur Oui pour le fermer.",
+                "FG Transports est ouvert", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return false;
+        OutilsWindows.FermerLogiciels();
+        return true;
+    }
+
+    private async Task Executer(Func<IProgress<string>, Task<string>> travail, Action? apres = null, bool fermerLogiciel = false,
+        bool lancerApres = false, Func<InstallationLocale>? installationApres = null, string? ouvrirDossierApres = null)
+    {
+        if (fermerLogiciel && !DemanderFermetureLogiciel()) return;
+        _enCours = true;
+        BoutonPrincipal.IsEnabled = false;
+        BoutonFermer.IsEnabled = false;
+        ListeSauvegardes.IsEnabled = false;
+        CaseOption.IsEnabled = false;
+        PanneauMessage.Visibility = Visibility.Collapsed;
+        DebutProgression("En cours…");
+        var p = new Progress<string>(m => Etat.Text = m);
+        try
+        {
+            var message = await Task.Run(() => travail(p));
+            FinProgression();
+            Succes(message);
+            apres?.Invoke();
+            if (!string.IsNullOrWhiteSpace(Notes.Text)) PanneauNotes.Visibility = Visibility.Visible;
+            _termine = true;
+            BoutonFermer.Content = "Fermer";
+            BoutonPrincipal.Visibility = Visibility.Collapsed;
+            var inst = installationApres?.Invoke() ?? _inst;
+            if (lancerApres && inst is { EstInstallee: true })
+            {
+                BoutonPrincipal.Content = "Lancer FG Transports";
+                BoutonPrincipal.Visibility = Visibility.Visible;
+                BoutonPrincipal.IsEnabled = true;
+                _actionPrincipale = () =>
+                {
+                    var outil = Path.Combine(inst.DossierOutils, GestionnaireLocal.NomOutils);
+                    Process.Start(new ProcessStartInfo(outil, "--lancer") { UseShellExecute = false, WorkingDirectory = inst.Racine });
+                    Application.Current.Shutdown(0);
+                    return Task.CompletedTask;
+                };
+            }
+            if (ouvrirDossierApres is not null) Secondaire("Ouvrir le dossier", () => OutilsWindows.OuvrirDossier(ouvrirDossierApres));
+        }
+        catch (Exception ex)
+        {
+            FinProgression();
+            (_inst ?? installationApres?.Invoke())?.Noter("Échec : " + ex);
+            Erreur(ex.Message);
+            BoutonPrincipal.IsEnabled = true;
+        }
+        finally
+        {
+            _enCours = false;
+            BoutonFermer.IsEnabled = true;
+        }
+    }
+
+    private void DebutProgression(string texte, bool indetermine = true)
+    {
+        PanneauProgression.Visibility = Visibility.Visible;
+        Progression.IsIndeterminate = indetermine;
+        Progression.Value = 0;
+        Etat.Text = texte;
+    }
+
+    private void FinProgression() => PanneauProgression.Visibility = Visibility.Collapsed;
+
+    private void Succes(string message)
+    {
+        PanneauMessage.Background = new SolidColorBrush(Color.FromRgb(0xE7, 0xF5, 0xEA));
+        Message.Foreground = new SolidColorBrush(Color.FromRgb(0x1E, 0x7B, 0x34));
+        Message.Text = message;
+        PanneauMessage.Visibility = Visibility.Visible;
+    }
+
+    private void Erreur(string message)
+    {
+        PanneauMessage.Background = new SolidColorBrush(Color.FromRgb(0xFD, 0xEC, 0xEA));
+        Message.Foreground = new SolidColorBrush(Color.FromRgb(0xB4, 0x23, 0x18));
+        Message.Text = message;
+        PanneauMessage.Visibility = Visibility.Visible;
+    }
+
+    private void Secondaire(string texte, Action action)
+    {
+        BoutonSecondaire.Content = texte;
+        BoutonSecondaire.Visibility = Visibility.Visible;
+        _actionSecondaire = action;
+    }
+
+    private async void Principal_Click(object sender, RoutedEventArgs e)
+    {
+        if (_actionPrincipale is not null && !_enCours) await _actionPrincipale();
+    }
+
+    private void Secondaire_Click(object sender, RoutedEventArgs e) => _actionSecondaire?.Invoke();
+
+    private void Fermer_Click(object sender, RoutedEventArgs e) => Close();
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_enCours) { e.Cancel = true; return; }
+        base.OnClosing(e);
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        Application.Current.Shutdown(0);
+    }
+}

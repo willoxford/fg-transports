@@ -2,7 +2,7 @@
 # Résultat : artefacts\FgTransports-<version>-kit.zip
 param([string]$Version = "1.0.0")
 $ErrorActionPreference = "Stop"
-$racine = Split-Path -Parent $PSScriptRoot
+$racine = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $sortie = Join-Path $racine "artefacts\kit"
 if (Test-Path $sortie) { Remove-Item $sortie -Recurse -Force }
 New-Item -ItemType Directory -Path $sortie | Out-Null
@@ -22,7 +22,6 @@ Copy-Item (Join-Path $PSScriptRoot "*.ps1") $sortie -Exclude "Construire-Kit.ps1
 Copy-Item (Join-Path $PSScriptRoot "*.cmd") $sortie
 New-Item -ItemType Directory -Path (Join-Path $sortie "Documentation") | Out-Null
 Copy-Item (Join-Path $racine "docs\exploitation.md") (Join-Path $sortie "Documentation")
-Copy-Item (Join-Path $racine "docs\notice-test-lot-1.md") (Join-Path $sortie "Documentation")
 Set-Content -Path (Join-Path $sortie "VERSION.txt") -Value $Version
 
 $zip = Join-Path $racine "artefacts\FgTransports-$Version-kit.zip"
