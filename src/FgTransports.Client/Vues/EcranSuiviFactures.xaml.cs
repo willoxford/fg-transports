@@ -1,0 +1,155 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using FgTransports.Client.Services;
+using FgTransports.Domaine.Securite;
+using FgTransports.Donnees.Depots;
+using Microsoft.Win32;
+
+namespace FgTransports.Client.Vues;
+
+/// <summary>
+/// Suivi des factures (§15) : état en couleur (à échéance, en retard, relancée, réglée…), PDF tel qu'émis,
+/// mails, avoirs, relances et export comptable EBP.
+/// </summary>
+public partial class EcranSuiviFactures : UserControl
+{
+    private readonly Contexte? _ctx;
+    private bool _pret;
+    private IReadOnlyList<LigneSuiviFacture> _factures = [];
+
+    private EcranSuiviFactures() { InitializeComponent(); }
+
+    public EcranSuiviFactures(Contexte ctx) : this()
+    {
+        _ctx = ctx;
+        Grille.Contexte = ctx;
+        Du.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-3);
+        BoutonMail.IsEnabled = BoutonEnvoyee.IsEnabled = BoutonRelances.IsEnabled = ctx.Droits.A(Droits.FacturesSuivre);
+        BoutonAvoir.IsEnabled = ctx.Droits.A(Droits.FacturesAvoir);
+        BoutonExport.IsEnabled = ctx.Droits.A(Droits.FacturesExporter);
+        foreach (var t in new[] { "factures", "reglements_affectations" })
+            ctx.AbonnerTable(t, ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
+        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
+        Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
+    }
+
+    public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
+    {
+        if (_ctx is null) return;
+        _factures = await _ctx.Facturation.SuiviAsync(Du.SelectedDate, Au.SelectedDate, null, NonReglees.IsChecked == true);
+        Filtrer();
+    });
+
+    private void Filtrer()
+    {
+        var f = Filtre.Text.Trim();
+        var liste = f == "" ? _factures
+            : _factures.Where(x => $"{x.Numero} {x.TiersCode} {x.TiersNom}".Contains(f, StringComparison.OrdinalIgnoreCase)).ToList();
+        Grille.ItemsSource = liste;
+        var factures = liste.Where(x => !x.EstAvoir).ToList();
+        Resume.Text = $"{factures.Count} facture(s), {liste.Count - factures.Count} avoir(s)   ·   Total TTC {liste.Sum(x => x.TotalTtc):N2} €"
+                      + $"   ·   Reste dû {liste.Sum(x => x.Reste):N2} €"
+                      + $"   ·   En retard : {factures.Count(x => x.Reste > 0 && x.DateEcheance < DateTime.Today)}";
+    }
+
+    private void Filtre_Changed(object sender, EventArgs e) { if (_pret) _ = ActualiserAsync(); }
+    private void FiltreTexte_Changed(object sender, TextChangedEventArgs e) { if (_pret) Filtrer(); }
+
+    private List<LigneSuiviFacture> Selection => Grille.SelectedItems.OfType<LigneSuiviFacture>().ToList();
+
+    private LigneSuiviFacture? Une()
+    {
+        if (Grille.SelectedItem is LigneSuiviFacture f) return f;
+        Dialogues.Info("Choisissez une facture dans la liste.");
+        return null;
+    }
+
+    private async void Visualiser_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Une() is not { } f) return;
+        await Dialogues.EssayerAsync(() => EnvoiFactures.VisualiserAsync(_ctx, f));
+    }
+
+    private async void Grille_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_ctx is not null && Grille.SelectedItem is LigneSuiviFacture f) await Dialogues.EssayerAsync(() => EnvoiFactures.VisualiserAsync(_ctx, f));
+    }
+
+    private async void Mail_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var sel = Selection;
+        if (sel.Count == 0) { Dialogues.Info("Choisissez la ou les factures à envoyer."); return; }
+        var deja = sel.Count(f => f.EnvoyeeLe is not null);
+        if (deja > 0 && !Dialogues.Confirmer($"{deja} facture(s) ont déjà été envoyée(s). Préparer quand même le mail ?")) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var n = await EnvoiFactures.PreparerMailsAsync(_ctx, sel);
+            Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
+            await ActualiserAsync();
+        });
+    }
+
+    private async void MarquerEnvoyee_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var sel = Selection;
+        if (sel.Count == 0) { Dialogues.Info("Choisissez la ou les factures envoyées autrement (courrier…)."); return; }
+        if (await Dialogues.EssayerAsync(async () => { await _ctx.Facturation.NoterSuiviAsync(sel.Select(f => f.Id).ToList(), "ENVOI"); await ActualiserAsync(); }))
+            Notifications.Afficher($"{sel.Count} facture(s) marquée(s) envoyée(s).");
+    }
+
+    private async void Avoir_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Une() is not { } f) return;
+        if (f.EstAvoir) { Dialogues.Info("On ne fait pas d'avoir sur un avoir."); return; }
+        var fen = new FenetreAvoir(_ctx, f) { Owner = Window.GetWindow(this) };
+        if (fen.ShowDialog() == true)
+        {
+            await ActualiserAsync();
+            Notifications.Afficher($"Avoir {fen.NumeroAvoir} émis. Les dossiers concernés sont de nouveau « à facturer ».");
+        }
+    }
+
+    private void Relances_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        new FenetreRelances(_ctx) { Owner = Window.GetWindow(this) }.ShowDialog();
+        _ = ActualiserAsync();
+    }
+
+    private async void ExportEbp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var debut = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1);
+        var du = Du.SelectedDate ?? debut;
+        var au = Au.SelectedDate ?? DateTime.Today;
+        var choix = Dialogues.Choisir($"Exporter vers EBP les factures du {du:dd/MM/yyyy} au {au:dd/MM/yyyy} (période des filtres ci-dessus) ?\n\n"
+                                      + "Oui : seulement celles qui n'ont pas encore été exportées.\nNon : toutes, y compris celles déjà exportées (pour refaire un fichier).",
+            "Export comptable");
+        if (choix is null) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var (contenu, ids, nb) = await _ctx.Facturation.ExportEbpAsync(du, au, choix == false);
+            if (ids.Count == 0) { Dialogues.Info("Aucune facture à exporter sur cette période."); return; }
+            var dlg = new SaveFileDialog
+            {
+                Title = "Enregistrer le fichier pour EBP",
+                FileName = $"Ventes {du:yyyy-MM-dd} au {au:yyyy-MM-dd}.csv",
+                Filter = "Fichier CSV (*.csv)|*.csv",
+            };
+            if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            await File.WriteAllTextAsync(dlg.FileName, contenu, Encoding.GetEncoding(1252)); // encodage Windows attendu par EBP
+            await _ctx.Facturation.NoterSuiviAsync(ids, "EXPORT");
+            await ActualiserAsync();
+            Dialogues.Info($"{ids.Count} facture(s) exportée(s) ({nb} écritures) dans :\n{dlg.FileName}\n\nÀ importer dans EBP (journal des ventes).");
+        });
+    }
+
+    private async void Actualiser_Click(object sender, RoutedEventArgs e) => await ActualiserAsync();
+    private async void Export_Click(object sender, RoutedEventArgs e) => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
+}

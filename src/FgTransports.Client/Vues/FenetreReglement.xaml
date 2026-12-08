@@ -1,0 +1,56 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreReglement"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Saisir un règlement client" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="760" Height="600" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="18">
+        <Grid DockPanel.Dock="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="100" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Client" VerticalAlignment="Center" />
+            <ComboBox x:Name="Client" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,3" IsEditable="True" IsTextSearchEnabled="True" SelectionChanged="Client_Changed" />
+            <TextBlock Grid.Row="1" Text="Date" VerticalAlignment="Center" />
+            <DatePicker x:Name="DateReglement" Grid.Row="1" Grid.Column="1" Width="130" HorizontalAlignment="Left" Margin="0,3" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="Mode" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <ComboBox x:Name="Mode" Grid.Row="1" Grid.Column="3" Margin="0,3" />
+            <TextBlock Grid.Row="2" Text="Montant reçu" VerticalAlignment="Center" />
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                <TextBox x:Name="Montant" Width="110" TextChanged="Montant_Changed" />
+                <TextBlock Text=" €" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="Référence" VerticalAlignment="Center" Margin="10,0,0,0" />
+            <TextBox x:Name="Reference" Grid.Row="2" Grid.Column="3" Margin="0,3" ToolTip="N° de chèque, libellé du virement…" />
+            <TextBlock Grid.Row="3" Text="Commentaire" VerticalAlignment="Center" />
+            <TextBox x:Name="Commentaire" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,3" />
+        </Grid>
+        <DockPanel DockPanel.Dock="Top" Margin="0,12,0,4">
+            <Button DockPanel.Dock="Right" Content="Répartir sur les plus anciennes" Tag="&#xE8CB;" Click="Repartir_Click" />
+            <TextBlock Text="Factures réglées (colonne « Affecté » modifiable)" Style="{StaticResource TitreSection}" VerticalAlignment="Center" />
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock x:Name="Ecart" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button Content="Enregistrer" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Enregistrer_Click" />
+                <Button Content="Annuler" IsCancel="True" Margin="0" />
+            </StackPanel>
+        </StackPanel>
+        <DataGrid x:Name="Pointage" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column"
+                  CellEditEnding="Pointage_CellEditEnding">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Facture" Binding="{Binding Numero}" IsReadOnly="True" Width="90" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Date" Binding="{Binding DateFacture, StringFormat=dd/MM/yyyy}" IsReadOnly="True" Width="85" />
+                <DataGridTextColumn Header="Échéance" Binding="{Binding Echeance}" IsReadOnly="True" Width="85" />
+                <DataGridTextColumn Header="TTC" Binding="{Binding Ttc, StringFormat=N2}" IsReadOnly="True" Width="90" />
+                <DataGridTextColumn Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" IsReadOnly="True" Width="90" />
+                <DataGridTextColumn Header="Affecté" Binding="{Binding Affecte, StringFormat=N2, UpdateSourceTrigger=LostFocus}" Width="*" FontWeight="Bold" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

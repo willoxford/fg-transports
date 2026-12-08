@@ -1,0 +1,32 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreAvoir"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Faire un avoir" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="Titre" Style="{StaticResource TitreSection}" TextWrapping="Wrap" />
+        <TextBlock Foreground="{StaticResource TexteDiscret}" TextWrapping="Wrap" Margin="0,4,0,10"
+                   Text="La facture n'est jamais modifiée : l'avoir l'annule en tout ou en partie. Les dossiers cochés reviennent « à facturer » pour être corrigés puis refacturés." />
+        <TextBlock Text="Dossiers annulés par l'avoir" FontWeight="SemiBold" Margin="0,0,0,4" />
+        <ListBox x:Name="Dossiers" MaxHeight="220">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <CheckBox IsChecked="{Binding Coche}" Click="Coche_Click">
+                        <TextBlock><Run Text="{Binding Numero, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding MontantHt, Mode=OneWay, StringFormat=N2}" /><Run Text=" € HT" /></TextBlock>
+                    </CheckBox>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock x:Name="Total" FontWeight="SemiBold" Margin="0,6,0,0" />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock Text="Date de l'avoir" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker x:Name="DateAvoir" Width="125" />
+        </StackPanel>
+        <TextBlock Text="Motif (imprimé sur l'avoir)" FontWeight="SemiBold" Margin="0,10,0,4" />
+        <TextBox x:Name="Motif" Height="60" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Émettre l'avoir" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Ok_Click" />
+            <Button Content="Annuler" IsCancel="True" Margin="0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -12,7 +12,7 @@ public partial class EcranAccueil : UserControl
 {
     private readonly Contexte? _ctx;
     private readonly FenetrePrincipale? _principale;
-    private TextBlock? _valeurTiers, _valeurSauvegarde, _valeurDossiers;
+    private TextBlock? _valeurTiers, _valeurSauvegarde, _valeurDossiers, _valeurAFacturer;
 
     private EcranAccueil() { InitializeComponent(); }
 
@@ -29,9 +29,12 @@ public partial class EcranAccueil : UserControl
             _valeurTiers = Tuile("", "Tiers", "…", "Clients, sous-traitants, chauffeurs", principale.OuvrirTiers);
         if (ctx.Droits.A(Droits.TiersCreer))
             Tuile("", "Nouveau tiers", "", "Créer une fiche (touche Inser)", principale.NouveauTiers);
-        Tuile("", "Dossiers", "Lot 2", "Saisie des lots (Alt+A)", null);
-        Tuile("", "Plannings", "Lot 3", "Ramasses, tractions, livraisons", null);
-        Tuile("", "Statistiques", "Lot 2", "Lots, métrages, CA", null);
+        if (ctx.Droits.A(Droits.DossiersConsulter))
+            _valeurDossiers = Tuile("\uE8A5", "Dossiers du jour", "…", "D-ROUTE : saisie des lots (Alt+A)", principale.OuvrirDossiers);
+        if (ctx.Droits.A(Droits.PlanningsConsulter))
+            Tuile("\uE787", "Plannings", "", "Ramasses, tractions, livraisons", principale.OuvrirPlannings);
+        if (ctx.Droits.A(Droits.FacturesConsulter))
+            _valeurAFacturer = Tuile("\uE8C7", "À facturer", "…", "Dossiers livrés à facturer", principale.OuvrirAFacturer);
         if (ctx.Droits.A(Droits.SauvegardesGerer))
             _valeurSauvegarde = Tuile("", "Sauvegardes", "…", "Voir et régler les sauvegardes", () => principale.OuvrirParametre("sauvegardes"));
         if (ctx.Droits.A(Droits.UtilisateursGerer))
@@ -90,6 +93,7 @@ public partial class EcranAccueil : UserControl
         {
             if (_valeurDossiers is not null)
                 _valeurDossiers.Text = (await _ctx.Dossiers.ListerAsync(new Donnees.Depots.FiltreDossiers(DateTime.Today, DateTime.Today))).Count.ToString(CultureInfo.CurrentCulture);
+            if (_valeurAFacturer is not null) _valeurAFacturer.Text = (await _ctx.Facturation.AFacturerAsync()).Count.ToString("N0", CultureInfo.CurrentCulture);
             if (_valeurTiers is not null) _valeurTiers.Text = (await _ctx.Tiers.ListerAsync()).Count.ToString("N0", CultureInfo.CurrentCulture);
             if (_valeurSauvegarde is not null)
             {

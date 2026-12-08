@@ -181,6 +181,29 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
   Pas de chevauchement de deux hausses actives pour un même client (refus). Journal : APPLICATION, MODIFICATION, ANNULATION.
 - Droits : `palettes.consulter`, `palettes.saisir`, `gasoil.consulter`, `gasoil.appliquer`.
 
+### Lot 6 — Facturation client
+- `factures` (nature FACTURE ou AVOIR) + `factures_lignes` + `factures_fichiers` (le PDF Factur-X tel qu'émis, avec son empreinte SHA-256).
+  Le client est copié dans la facture (`client` jsonb : adresse, SIREN, TVA, compte) : la facture ne change pas si la fiche change.
+- Émission par `fg.emettre_facture(client, dossiers, date, cmr_jointes)` : contrôle des anomalies (`v_a_facturer`), numéro pris
+  dans la série « FACTURE » (`fg.prochain_numero`, verrou de ligne, sans trou), date jamais antérieure à la dernière facture
+  (`fg.exiger_date_chronologique`), lignes reprises de la préfacturation, dossiers verrouillés et passés au statut FACTURÉ.
+  Le PDF est produit et enregistré **dans la même transaction** : si le PDF échoue, rien n'est émis, aucun numéro n'est perdu.
+- Immuabilité : déclencheurs `facture_immuable` / `ligne_facture_immuable` ; seules les colonnes de suivi (envoi, relances,
+  export) peuvent changer. Une erreur se corrige par `fg.emettre_avoir` (lignes négatives, rattaché à la facture d'origine,
+  dossiers remis « à facturer »), jamais en modifiant la facture.
+- TVA : `fg.regime_tva_tiers` (fiche : Automatique / France / UE / Hors UE ; automatique = pays + n° de TVA). France : taux de
+  l'article ; UE avec n° de TVA : 0 % + mention d'autoliquidation ; hors UE : 0 % + mention. Mentions et conditions de paiement
+  en paramètres (`facture.*`). TVA arrondie au centime par taux sur la somme des bases (`RegleFacturation.Tva`).
+- Factur-X : `FacturX.Produire` — XML CII profil EN 16931 embarqué dans un PDF/A-3B (fichier `factur-x.xml`, relation Data,
+  profil de couleur sRVB, métadonnées XMP). Le branchement à la plateforme agréée viendra plus tard (module).
+- Suivi : vue `v_factures_suivi` (réglé, reste dû) ; état et couleur calculés par `RegleFacturation.Etat` ; relances aux
+  délais `relance.jours` (7;15;30;45 après l'échéance), lettres `GabaritRelance` (la 4ᵉ = mise en demeure).
+- Règlements : `reglements` + `reglements_affectations` (pointage sur les factures, contrôle de dépassement) ; répartition
+  proposée sur les plus anciennes.
+- Export EBP : `ExportEbp` — journal des ventes (client au débit, ventes par compte et TVA au crédit ; inversé pour un avoir),
+  fichier texte « ; » en Windows-1252 ; les factures exportées sont notées (`exportee_le`) pour ne pas les exporter deux fois.
+- Droits : `factures.consulter`, `factures.emettre`, `factures.avoir`, `factures.suivre`, `factures.exporter`, `reglements.saisir`.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

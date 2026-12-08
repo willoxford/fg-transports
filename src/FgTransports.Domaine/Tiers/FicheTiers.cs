@@ -57,7 +57,9 @@ public sealed class FicheTiers
     public bool AdrDefaut { get; set; }
     public bool CmrJointesFactureDefaut { get; set; } = true;
 
-    public int DelaiPaiementJours { get; set; } = 30;
+    public int DelaiPaiementJours { get; set; } = 0;   // 0 = paiement à réception de facture
+    /// <summary>Régime de TVA : vide = déduit du pays et du n° de TVA ; sinon FRANCE, UE ou HORS_UE.</summary>
+    public string? RegimeTva { get; set; }
     public bool FinDeMois { get; set; }
     public long? ModeReglementId { get; set; }
     public string? CompteGeneralClient { get; set; }

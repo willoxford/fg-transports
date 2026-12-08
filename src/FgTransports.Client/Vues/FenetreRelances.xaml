@@ -1,0 +1,27 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreRelances"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Relances clients" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="980" Height="560" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8" x:Name="Explication" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Visualiser la lettre" Tag="&#xE890;" Click="Visualiser_Click" />
+            <Button Content="Imprimer" Tag="&#xE749;" Margin="6,0" Click="Imprimer_Click" />
+            <Button Content="Préparer les mails" Tag="&#xE715;" Style="{StaticResource BoutonPrincipal}" Click="Mail_Click" />
+            <Button Content="Noter comme faite" Tag="&#xE73E;" Margin="6,0" Click="Noter_Click" />
+            <Button Content="Fermer" IsCancel="True" Margin="0" />
+        </StackPanel>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="factures.relances" TitreExport="Relances" SelectionMode="Extended">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="200" />
+                <DataGridTextColumn Header="Relance" Binding="{Binding Niveau}" SortMemberPath="Niveau" Width="60" FontWeight="Bold" />
+                <DataGridTextColumn Header="Factures" Binding="{Binding Liste}" Width="*" />
+                <DataGridTextColumn Header="Reste dû" Binding="{Binding Total, StringFormat=N2}" SortMemberPath="Total" Width="90" FontWeight="Bold" />
+                <DataGridTextColumn Header="E-mail" Binding="{Binding Email}" Width="180" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</Window>

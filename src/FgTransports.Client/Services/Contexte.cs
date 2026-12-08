@@ -26,6 +26,7 @@ public sealed class Contexte : IAsyncDisposable
     public DepotGroupages Groupages { get; }
     public DepotPalettes Palettes { get; }
     public DepotGasoil Gasoil { get; }
+    public DepotFacturation Facturation { get; }
     public static string VersionLogiciel => typeof(Contexte).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
     private readonly EcouteurChangements _ecouteur;
@@ -55,6 +56,7 @@ public sealed class Contexte : IAsyncDisposable
         Groupages = new DepotGroupages(b);
         Palettes = new DepotPalettes(b);
         Gasoil = new DepotGasoil(b);
+        Facturation = new DepotFacturation(b);
         _ecouteur = new EcouteurChangements(b);
         _ecouteur.ChangementRecu += c => Application.Current?.Dispatcher.BeginInvoke(() => Distribuer(c));
         _ecouteur.EtatLiaison += ok => Application.Current?.Dispatcher.BeginInvoke(() => LiaisonTempsReel?.Invoke(ok));

@@ -67,6 +67,14 @@ public class PosteLocalTests : IDisposable
             Assert.Equal("client 1.0.0", File.ReadAllText(await g.PreparerLancementAsync()));
             var exemple = await Codes(g);
             Assert.Contains("ATLAN33MER", exemple);
+            await using (var b = await Connecter(g))
+            {
+                // Données d'exemple de la facturation : une facture en retard (à relancer) et une réglée.
+                var suivi = await new DepotFacturation(b).SuiviAsync();
+                Assert.Equal(2, suivi.Count);
+                Assert.Contains(suivi, f => f.Reste == 0);
+                Assert.NotEmpty(await new DepotFacturation(b).RelancesAsync(DateTime.Today));
+            }
             Assert.Throws<InvalidOperationException>(() => g.InstallerAsync(Contenu("1.0.0"), "1.0.0", null).GetAwaiter().GetResult());
 
             // Saisie, puis sauvegarde

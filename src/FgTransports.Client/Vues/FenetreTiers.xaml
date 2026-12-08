@@ -218,6 +218,15 @@
                         <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal">
                             <TextBox Width="60" Text="{Binding DelaiPaiementJours, UpdateSourceTrigger=LostFocus}" />
                             <CheckBox Content="fin de mois" IsChecked="{Binding FinDeMois}" />
+                            <TextBlock Text="(0 = à réception)" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="4,0,10,0" />
+                            <TextBlock Text="TVA" Style="{StaticResource Libelle}" />
+                            <ComboBox Width="190" SelectedValue="{Binding RegimeTva}" SelectedValuePath="Tag"
+                                      ToolTip="Automatique : France = TVA ; client professionnel UE avec n° de TVA = autoliquidation ; hors UE = sans TVA">
+                                <ComboBoxItem Content="Automatique (pays + n° TVA)" Tag="{x:Null}" />
+                                <ComboBoxItem Content="France (TVA)" Tag="FRANCE" />
+                                <ComboBoxItem Content="UE — autoliquidation" Tag="UE" />
+                                <ComboBoxItem Content="Hors UE — sans TVA" Tag="HORS_UE" />
+                            </ComboBox>
                         </StackPanel>
                         <TextBlock Grid.Row="5" Grid.Column="2" Text="Mode de règlement" Style="{StaticResource Libelle}" />
                         <ComboBox x:Name="ChampModeReglement" Grid.Row="5" Grid.Column="3" SelectedValuePath="Id" SelectedValue="{Binding ModeReglementId}" />

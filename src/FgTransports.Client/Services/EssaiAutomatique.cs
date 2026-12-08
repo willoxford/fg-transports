@@ -141,6 +141,42 @@ public static class EssaiAutomatique
                 Etape($"Hausse gasoil (aperçu seulement) : {apercu.Count(a => a.Montant != 0)} dossier(s), {apercu.Sum(a => a.Montant):N2} €");
             }
 
+            // Lot 6 : facturation client (sur la base d'essai uniquement).
+            var aFacturer = await ctx.Facturation.AFacturerAsync();
+            Etape($"À facturer : {aFacturer.Count} dossier(s), dont {aFacturer.Count(l => l.EnAnomalie)} en anomalie");
+            var client = aFacturer.Where(l => !l.EnAnomalie && l.TiersId is not null).GroupBy(l => l.TiersId!.Value).FirstOrDefault();
+            if (client is not null)
+            {
+                var ids = client.Select(l => l.DossierId).ToList();
+                var apercuFacture = await ctx.Facturation.ApercuAsync(client.Key, ids, DateTime.Today);
+                var pdfApercu = Impression.EnregistrerPdf(new Documents.GabaritFacture(apercuFacture));
+                Etape($"Aperçu facture {client.First().TiersCode} : {apercuFacture.Lignes.Count} ligne(s), {apercuFacture.TotalTtc:N2} € TTC, PDF {new FileInfo(pdfApercu).Length / 1024} Ko");
+                var idFacture = await ctx.Facturation.EmettreAsync(client.Key, ids, DateTime.Today, true);
+                var emise = (await ctx.Facturation.SuiviAsync(DateTime.Today, DateTime.Today)).First(f => f.Id == idFacture);
+                var pdfFacture = await EnvoiFactures.PdfAsync(ctx, emise.Id, emise.Numero, false);
+                Etape($"Facture émise {emise.Numero} : {emise.TotalTtc:N2} € TTC, Factur-X {new FileInfo(pdfFacture).Length / 1024} Ko, état « {emise.Etat} »");
+                var acompte = Math.Round(emise.TotalTtc / 2, 2);
+                await ctx.Facturation.EnregistrerReglementAsync(emise.TiersId, DateTime.Today, null, acompte, "ESSAI", null, [(emise.Id, acompte)]);
+                var apres = (await ctx.Facturation.SuiviAsync(DateTime.Today, DateTime.Today)).First(f => f.Id == idFacture);
+                Etape($"Règlement de {acompte:N2} € pointé : reste dû {apres.Reste:N2} €, état « {apres.Etat} »");
+                var (export, exportees, nbEcritures) = await ctx.Facturation.ExportEbpAsync(DateTime.Today, DateTime.Today, true);
+                Etape($"Export EBP : {exportees.Count} facture(s), {nbEcritures} écriture(s), {export.Length} caractères");
+            }
+            var relances = await ctx.Facturation.RelancesAsync(DateTime.Today.AddDays(60));
+            Etape($"Relances proposées dans 60 jours : {relances.Count}");
+            if (relances.Count > 0)
+            {
+                var lettre = Impression.EnregistrerPdf(new Documents.GabaritRelance(await ctx.Facturation.LettreRelanceAsync(relances[0], DateTime.Today)));
+                Etape($"Lettre de relance {relances[0].Niveau} pour {relances[0].TiersCode} : PDF {new FileInfo(lettre).Length / 1024} Ko");
+            }
+            new FenetreRelances(ctx) { Owner = fenetre }.Show();
+            await Task.Delay(1500);
+            Etape("Fenêtre des relances ouverte");
+            new FenetreReglement(ctx) { Owner = fenetre }.Show();
+            await Task.Delay(1500);
+            Etape("Fenêtre de saisie d'un règlement ouverte");
+            foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
+
             // Sauvegarde par le service du serveur.
             await ctx.Sauvegardes.DemanderMaintenantAsync();
             Etape("Sauvegarde demandée");

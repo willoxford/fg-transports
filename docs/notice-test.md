@@ -152,6 +152,25 @@ Hausse gasoil (en LUDOVIC) :
 - Relancez la même hausse : c'est refusé (pas de doublon). « Modifier le %… » puis « Annuler la hausse » dans la liste.
 
 
-13. VOS RETOURS
+13. LOT 6 : FACTURATION CLIENT (version 1.6.0)
+----------------------------------------------
+Connectez-vous en COLINE (compta). Deux factures d'exemple existent déjà : une en retard, une réglée.
+- Onglet « À facturer » : les dossiers livrés, regroupés par client ; ceux en anomalie sont en rouge, en haut
+  (référence manquante, prix à 0…) : double-clic pour les corriger.
+- « Quinzaine : tout sélectionner », puis « Aperçu » : la facture s'ouvre en PDF, marquée APERÇU.
+- « Générer les factures » : une facture par client. Le logiciel propose ensuite de préparer les mails dans Outlook
+  (facture + CMR signées si la case est cochée). Sans Outlook sur le PC, un message le dit, rien n'est perdu.
+- Onglet « Suivi des factures » : l'état en couleur (À échoir, Échue, Relance 1…, Réglée). Double-clic : le PDF tel
+  qu'il a été émis. « Faire un avoir… » : choisissez les dossiers et le motif ; ils reviennent dans « À facturer ».
+- « Relances… » : les relances du jour (la facture d'exemple en retard doit y être). Visualisez la lettre, préparez le mail.
+- « Export comptable EBP… » : enregistre un fichier à donner à la comptable pour l'essayer dans EBP.
+- Onglet « Règlements clients » > « Saisir un règlement… » : choisissez le client, tapez le montant, il se répartit
+  tout seul sur les factures les plus anciennes (modifiable).
+- Essayez d'ouvrir un dossier facturé : il est verrouillé. Essayez de dater une facture avant la précédente : c'est refusé.
+- Avant de facturer pour de vrai : Paramètres > Numérotations, mettez le prochain numéro de facture à la suite de Winfret ;
+  Paramètres > Société : l'IBAN et le BIC à imprimer sur les factures.
+
+
+14. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

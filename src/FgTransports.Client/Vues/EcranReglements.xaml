@@ -1,0 +1,34 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranReglements"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <DockPanel Margin="8">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Padding="10,8" Margin="0,0,0,8">
+            <StackPanel>
+                <WrapPanel>
+                    <Button x:Name="BoutonNouveau" Content="Saisir un règlement…" Tag="&#xE710;" Style="{StaticResource BoutonPrincipal}" Click="Nouveau_Click" />
+                    <TextBlock Text="Depuis le" VerticalAlignment="Center" Margin="14,0,6,0" />
+                    <DatePicker x:Name="Du" Width="125" SelectedDateChanged="Du_Changed" />
+                    <TextBlock Text="Client" VerticalAlignment="Center" Margin="12,0,6,0" />
+                    <TextBox x:Name="Filtre" Width="160" TextChanged="Filtre_Changed" />
+                    <Button Content="Actualiser" Tag="&#xE72C;" Margin="6,0" Click="Actualiser_Click" />
+                    <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                </WrapPanel>
+                <TextBlock x:Name="Resume" Margin="0,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="reglements.liste" TitreExport="Règlements clients">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Date" Binding="{Binding DateReglement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateReglement" Width="85" />
+                <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="200" />
+                <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" SortMemberPath="Mode" Width="100" />
+                <DataGridTextColumn Header="Montant" Binding="{Binding Montant, StringFormat=N2}" SortMemberPath="Montant" Width="90" FontWeight="Bold" />
+                <DataGridTextColumn Header="Non affecté" Binding="{Binding NonAffecte, StringFormat=N2}" SortMemberPath="NonAffecte" Width="85" />
+                <DataGridTextColumn Header="Factures réglées" Binding="{Binding Factures}" Width="*" />
+                <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="120" />
+                <DataGridTextColumn Header="Commentaire" Binding="{Binding Commentaire}" Width="160" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</UserControl>

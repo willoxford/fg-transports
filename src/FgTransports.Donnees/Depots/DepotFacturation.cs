@@ -1,0 +1,402 @@
+using System.Text.Json;
+using Dapper;
+using FgTransports.Documents;
+using FgTransports.Domaine.Facturation;
+using Npgsql;
+
+namespace FgTransports.Donnees.Depots;
+
+public sealed class LigneAFacturer
+{
+    public long DossierId { get; set; }
+    public string Numero { get; set; } = "";
+    public DateTime? DateEnlevement { get; set; }
+    public DateTime? DateLivraison { get; set; }
+    public DateTime? LivreLe { get; set; }
+    public string? RefEnlevement { get; set; }
+    public long? TiersId { get; set; }
+    public string? TiersCode { get; set; }
+    public string? TiersNom { get; set; }
+    public bool CmrJointesFactureDefaut { get; set; }
+    public string? ExpVille { get; set; }
+    public string? DesVille { get; set; }
+    public string? DesNom { get; set; }
+    public decimal Quantite { get; set; }
+    public decimal? PoidsKg { get; set; }
+    public decimal TotalVente { get; set; }
+    public decimal TotalAchat { get; set; }
+    public string Anomalies { get; set; } = "";
+    public bool EnAnomalie => Anomalies.Length > 0;
+    public DateTime? LivreLeLocal => LivreLe?.ToLocalTime();
+    public string Groupe => TiersId is null ? "Sans donneur d'ordre" : $"{TiersCode} — {TiersNom}";
+    /// <summary>Tri : anomalies en tête.</summary>
+    public int Rang => EnAnomalie ? 0 : 1;
+}
+
+public sealed class LigneSuiviFacture
+{
+    public long Id { get; set; }
+    public string Numero { get; set; } = "";
+    public string Nature { get; set; } = "";
+    public long TiersId { get; set; }
+    public string TiersCode { get; set; } = "";
+    public string? TiersNom { get; set; }
+    public string? Email { get; set; }
+    public DateTime DateFacture { get; set; }
+    public DateTime DateEcheance { get; set; }
+    public decimal TotalHt { get; set; }
+    public decimal TotalTva { get; set; }
+    public decimal TotalTtc { get; set; }
+    public string RegimeTva { get; set; } = "";
+    public bool CmrJointes { get; set; }
+    public DateTime? EnvoyeeLe { get; set; }
+    public DateTime? Relance1Le { get; set; }
+    public DateTime? Relance2Le { get; set; }
+    public DateTime? Relance3Le { get; set; }
+    public DateTime? Relance4Le { get; set; }
+    public DateTime? ExporteeLe { get; set; }
+    public long? FactureOrigineId { get; set; }
+    public string? FactureOrigine { get; set; }
+    public decimal Regle { get; set; }
+    public decimal Reste { get; set; }
+    public DateTime? DernierReglement { get; set; }
+    public int NbDossiers { get; set; }
+    public bool EstAvoir => Nature == "AVOIR";
+    public int Relances => new[] { Relance1Le, Relance2Le, Relance3Le, Relance4Le }.TakeWhile(r => r is not null).Count();
+    public string Etat => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today).Etat;
+    public string Couleur => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today).Couleur;
+    public string EcheanceTexte => DateEcheance <= DateFacture ? "À réception" : DateEcheance.ToString("dd/MM/yyyy");
+    public DateTime? EnvoyeeLeLocal => EnvoyeeLe?.ToLocalTime();
+}
+
+public sealed class LigneReglement
+{
+    public long Id { get; set; }
+    public long TiersId { get; set; }
+    public string TiersCode { get; set; } = "";
+    public string TiersNom { get; set; } = "";
+    public DateTime DateReglement { get; set; }
+    public string? Mode { get; set; }
+    public decimal Montant { get; set; }
+    public string? Reference { get; set; }
+    public string? Commentaire { get; set; }
+    public decimal Affecte { get; set; }
+    public string? Factures { get; set; }
+    public decimal NonAffecte => Montant - Affecte;
+}
+
+/// <summary>Relance proposée : un client, un niveau (1 à 4), ses factures concernées.</summary>
+public sealed record RelanceProposee(long TiersId, string TiersCode, string? TiersNom, string? Email, int Niveau, IReadOnlyList<LigneSuiviFacture> Factures)
+{
+    public decimal Total => Factures.Sum(f => f.Reste);
+    public string Liste => string.Join(", ", Factures.Select(f => f.Numero));
+}
+
+/// <summary>Facturation client (§15) : à facturer, émission (Factur-X), avoirs, suivi, relances, règlements, export EBP.</summary>
+public sealed class DossierFacture
+{
+    public long DossierId { get; set; }
+    public string Numero { get; set; } = "";
+    public decimal MontantHt { get; set; }
+    public bool Coche { get; set; } = true;
+}
+
+public sealed class DepotFacturation(Base b)
+{
+    public async Task<IReadOnlyList<LigneAFacturer>> AFacturerAsync()
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAFacturer>(
+            "select * from fg.v_a_facturer order by (anomalies = '') , tiers_code, date_enlevement, numero"))).AsList();
+
+    // ------------------------------------------------------------------ émission
+
+    /// <summary>
+    /// Émet la facture d'un client et enregistre son PDF Factur-X, dans une seule transaction :
+    /// si le PDF ne peut pas être produit, rien n'est émis et aucun numéro n'est consommé.
+    /// </summary>
+    public Task<long> EmettreAsync(long tiersId, IReadOnlyCollection<long> dossiers, DateTime date, bool cmrJointes)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            var id = await c.ExecuteScalarAsync<long>("select fg.emettre_facture(@tiersId, @dossiers, @date::date, @cmrJointes)",
+                new { tiersId, dossiers = dossiers.ToArray(), date, cmrJointes }, tx);
+            await EnregistrerPdfAsync(c, tx, id);
+            return id;
+        });
+
+    /// <summary>Avoir sur une facture (tous ses dossiers si <paramref name="dossiers"/> est vide) ; les dossiers reviennent « à facturer ».</summary>
+    public Task<long> AvoirAsync(long factureId, IReadOnlyCollection<long>? dossiers, DateTime date, string motif)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            var id = await c.ExecuteScalarAsync<long>("select fg.emettre_avoir(@factureId, @dossiers, @date::date, @motif)",
+                new { factureId, dossiers = dossiers is { Count: > 0 } ? dossiers.ToArray() : null, date, motif }, tx);
+            await EnregistrerPdfAsync(c, tx, id);
+            return id;
+        });
+
+    private async Task EnregistrerPdfAsync(NpgsqlConnection c, NpgsqlTransaction tx, long id)
+    {
+        var doc = await DocumentAsync(c, tx, id);
+        await c.ExecuteAsync("select fg.enregistrer_pdf_facture(@id, @pdf)", new { id, pdf = FacturX.Produire(doc) }, tx);
+    }
+
+    /// <summary>Aperçu (non émis, sans numéro) de la facture d'un client pour ces dossiers.</summary>
+    public async Task<FactureDoc> ApercuAsync(long tiersId, IReadOnlyCollection<long> dossiers, DateTime date)
+    {
+        var t = await new DepotTiers(b).LireAsync(tiersId) ?? throw new ErreurMetier("Client introuvable.");
+        var lignes = await b.AvecConnexionAsync(c => c.QueryAsync<LigneSql>(
+            """
+            select d.numero as dossier_numero,
+                   concat_ws(' — ', to_char(d.date_enlevement, 'DD/MM/YYYY'), case when nullif(trim(d.ref_enlevement), '') is not null then 'Réf. ' || d.ref_enlevement end,
+                             concat_ws(' → ', coalesce(e.ville, d.expediteur_ponctuel->>'Ville'), coalesce(x.raison_sociale, d.destinataire_ponctuel->>'Nom'))) as detail,
+                   a.code as article_code, coalesce(nullif(trim(p.libelle), ''), a.libelle) as libelle, p.quantite, p.prix_vente as prix_unitaire,
+                   round(p.quantite * p.prix_vente, 2) as montant_ht,
+                   case when fg.regime_tva_tiers(d.donneur_ordre_id) = 'FRANCE' then coalesce(tp.taux, ta.taux, 20) else 0 end as taux_tva
+            from fg.dossiers d join fg.dossiers_prefacturation p on p.dossier_id = d.id join fg.articles a on a.id = p.article_id
+            left join fg.taux_tva tp on tp.id = p.taux_tva_id left join fg.taux_tva ta on ta.id = a.taux_tva_id
+            left join fg.tiers e on e.id = d.expediteur_id left join fg.tiers x on x.id = d.destinataire_id
+            where d.id = any(@dossiers) and coalesce(p.prix_vente, 0) * p.quantite <> 0
+            order by d.date_enlevement nulls last, d.numero, p.ordre, p.id
+            """, new { dossiers = dossiers.ToArray() }));
+        var regime = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>("select fg.regime_tva_tiers(@tiersId)", new { tiersId })) ?? "FRANCE";
+        var docLignes = lignes.Select(l => l.Doc()).ToList();
+        var tva = RegleFacturation.Tva(docLignes.Select(l => (l.MontantHt, l.TauxTva))).Select(x => new TvaFactureDoc(x.Taux, x.Base, x.Montant)).ToList();
+        var ht = docLignes.Sum(l => l.MontantHt);
+        var tvaTotal = tva.Sum(x => x.Montant);
+        var (soc, iban, bic) = await SocieteAsync();
+        var mention = await MentionAsync(regime, t.TvaIntra);
+        return new FactureDoc("(aperçu)", false, date, RegleFacturation.Echeance(date, t.DelaiPaiementJours, t.FinDeMois),
+            new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, t.RefFactureLibelle),
+            docLignes, tva, ht, tvaTotal, ht + tvaTotal, regime, mention, await new DepotImpressions(b).ParametreAsync("facture.conditions"),
+            null, null, null, soc, iban, bic, Apercu: true);
+    }
+
+    private async Task<string> MentionAsync(string regime, string? tva)
+    {
+        var imp = new DepotImpressions(b);
+        return regime switch
+        {
+            "UE" => await imp.ParametreAsync("facture.mention_ue") + " N° TVA du client : " + tva,
+            "HORS_UE" => await imp.ParametreAsync("facture.mention_hors_ue"),
+            _ => await imp.ParametreAsync("facture.mention_france"),
+        };
+    }
+
+    private async Task<(SocieteDoc, string?, string?)> SocieteAsync()
+    {
+        var soc = await new DepotImpressions(b).SocieteAsync();
+        var (iban, bic) = await b.AvecConnexionAsync(c => c.QueryFirstAsync<(string?, string?)>("select iban, bic from fg.societes order by par_defaut desc, id limit 1"));
+        return (soc, iban, bic);
+    }
+
+    private sealed class LigneSql
+    {
+        public string? DossierNumero { get; set; }
+        public string? Detail { get; set; }
+        public string? ArticleCode { get; set; }
+        public string Libelle { get; set; } = "";
+        public decimal Quantite { get; set; }
+        public decimal PrixUnitaire { get; set; }
+        public decimal MontantHt { get; set; }
+        public decimal TauxTva { get; set; }
+        public string? CompteVente { get; set; }
+        public LigneFactureDoc Doc() => new(DossierNumero, Detail, ArticleCode, Libelle, Quantite, PrixUnitaire, MontantHt, TauxTva);
+    }
+
+    private sealed class EnteteSql
+    {
+        public string Numero { get; set; } = "";
+        public string Nature { get; set; } = "";
+        public DateTime DateFacture { get; set; }
+        public DateTime DateEcheance { get; set; }
+        public string Client { get; set; } = "{}";
+        public string RegimeTva { get; set; } = "";
+        public string? MentionTva { get; set; }
+        public decimal TotalHt { get; set; }
+        public decimal TotalTva { get; set; }
+        public decimal TotalTtc { get; set; }
+        public string? Origine { get; set; }
+        public DateTime? DateOrigine { get; set; }
+        public string? Motif { get; set; }
+    }
+
+    /// <summary>Les données figées d'une facture émise, prêtes à imprimer.</summary>
+    public Task<FactureDoc> DocumentAsync(long id) => b.AvecConnexionAsync(c => DocumentAsync(c, null, id));
+
+    private async Task<FactureDoc> DocumentAsync(NpgsqlConnection c, NpgsqlTransaction? tx, long id)
+    {
+        var e = await c.QuerySingleAsync<EnteteSql>(
+            """
+            select f.numero, f.nature, f.date_facture, f.date_echeance, f.client::text as client, f.regime_tva, f.mention_tva,
+                   f.total_ht, f.total_tva, f.total_ttc, o.numero as origine, o.date_facture as date_origine, f.motif
+            from fg.factures f left join fg.factures o on o.id = f.facture_origine_id where f.id = @id
+            """, new { id }, tx);
+        var lignes = (await c.QueryAsync<LigneSql>("select * from fg.factures_lignes where facture_id = @id order by ordre, id", new { id }, tx))
+            .Select(l => l.Doc()).ToList();
+        var cl = JsonDocument.Parse(e.Client).RootElement;
+        string? S(string k) => cl.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var adresse = new AdresseDoc(S("nom"), new[] { S("adresse1"), S("adresse2"), S("adresse3") }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList(),
+            S("code_postal"), S("ville"), S("pays"));
+        var tva = RegleFacturation.Tva(lignes.Select(l => (l.MontantHt, l.TauxTva))).Select(x => new TvaFactureDoc(x.Taux, x.Base, x.Montant)).ToList();
+        var soc = await c.QueryFirstAsync<SocieteSql>("select * from fg.societes order by par_defaut desc, id limit 1", transaction: tx);
+        var conditions = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'facture.conditions'", transaction: tx);
+        return new FactureDoc(e.Numero, e.Nature == "AVOIR", e.DateFacture, e.DateEcheance,
+            new ClientFactureDoc(S("code") ?? "", adresse, S("siren"), S("tva"), S("reference_libelle")),
+            lignes, tva, e.TotalHt, e.TotalTva, e.TotalTtc, e.RegimeTva, e.MentionTva, conditions, e.Origine, e.DateOrigine, e.Motif,
+            soc.Doc(), soc.Iban, soc.Bic);
+    }
+
+    private sealed class SocieteSql
+    {
+        public string RaisonSociale { get; set; } = "";
+        public string? FormeJuridique { get; set; }
+        public string? Adresse1 { get; set; }
+        public string? CodePostal { get; set; }
+        public string? Ville { get; set; }
+        public string? PaysCode { get; set; }
+        public string? Telephone { get; set; }
+        public string? Email { get; set; }
+        public string? Capital { get; set; }
+        public string? Ape { get; set; }
+        public string? TvaIntra { get; set; }
+        public string? Siret { get; set; }
+        public byte[]? Logo { get; set; }
+        public string? Iban { get; set; }
+        public string? Bic { get; set; }
+        public SocieteDoc Doc() => new(RaisonSociale, FormeJuridique, Adresse1, CodePostal, Ville, PaysCode, Telephone, Email, Capital, Ape, TvaIntra, Siret, Logo);
+    }
+
+    /// <summary>Le PDF Factur-X tel qu'il a été émis.</summary>
+    public async Task<byte[]> PdfAsync(long id)
+        => await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<byte[]?>("select pdf from fg.factures_fichiers where facture_id = @id", new { id }))
+           ?? FacturX.Produire(await DocumentAsync(id));
+
+    /// <summary>Les CMR signées des dossiers d'une facture (pour les joindre au mail).</summary>
+    public async Task<IReadOnlyList<DocumentJoint>> CmrSigneesAsync(long factureId)
+    {
+        var dossiers = await b.AvecConnexionAsync(c => c.QueryAsync<long>(
+            "select distinct dossier_id from fg.factures_lignes where facture_id = @factureId and dossier_id is not null", new { factureId }));
+        var cmr = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long?>(
+            "select categorie_document_id from fg.statuts where marque_livre and actif and categorie_document_id is not null order by ordre limit 1"));
+        var docs = new DepotDocuments(b);
+        var liste = new List<DocumentJoint>();
+        foreach (var d in dossiers) liste.AddRange((await docs.ListerAsync("dossiers", d)).Where(x => x.CategorieId == cmr));
+        return liste;
+    }
+
+    /// <summary>Les dossiers d'une facture, avec leur montant HT (pour un avoir partiel).</summary>
+    public async Task<IReadOnlyList<DossierFacture>> DossiersAsync(long factureId)
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<DossierFacture>(
+            """
+            select dossier_id, dossier_numero as numero, sum(montant_ht) as montant_ht
+            from fg.factures_lignes where facture_id = @factureId and dossier_id is not null
+            group by dossier_id, dossier_numero order by dossier_numero
+            """, new { factureId }))).AsList();
+
+    // ------------------------------------------------------------------ suivi et relances
+
+    public async Task<IReadOnlyList<LigneSuiviFacture>> SuiviAsync(DateTime? du = null, DateTime? au = null, long? tiersId = null, bool seulementNonReglees = false)
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneSuiviFacture>(
+            """
+            select * from fg.v_factures_suivi
+            where (@du::date is null or date_facture >= @du::date) and (@au::date is null or date_facture <= @au::date)
+              and (@tiersId::bigint is null or tiers_id = @tiersId) and (not @seulementNonReglees or reste <> 0)
+            order by date_facture desc, numero desc
+            """, new { du, au, tiersId, seulementNonReglees }))).AsList();
+
+    public Task NoterSuiviAsync(IReadOnlyCollection<long> factures, string quoi, DateTime? quand = null)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.noter_suivi_facture(@factures, @quoi, coalesce(@quand, now()))",
+            new { factures = factures.ToArray(), quoi, quand = quand is { } q ? new DateTimeOffset(q) : (DateTimeOffset?)null }));
+
+    /// <summary>Relances à faire à la date donnée, regroupées par client et par niveau.</summary>
+    public async Task<IReadOnlyList<RelanceProposee>> RelancesAsync(DateTime aujourdhui)
+    {
+        var delais = RegleFacturation.DelaisRelances(await new DepotImpressions(b).ParametreAsync("relance.jours", "7;15;30;45"));
+        var ouvertes = (await SuiviAsync(seulementNonReglees: true)).Where(f => !f.EstAvoir && f.Reste > 0);
+        return ouvertes
+            .Select(f => (f, n: RegleFacturation.RelanceDue(f.DateEcheance, f.Reste, [f.Relance1Le, f.Relance2Le, f.Relance3Le, f.Relance4Le], delais, aujourdhui)))
+            .Where(x => x.n > 0)
+            .GroupBy(x => (x.f.TiersId, x.n))
+            .Select(g => new RelanceProposee(g.Key.TiersId, g.First().f.TiersCode, g.First().f.TiersNom, g.First().f.Email, g.Key.n,
+                g.Select(x => x.f).OrderBy(f => f.DateFacture).ToList()))
+            .OrderBy(r => r.TiersCode).ThenBy(r => r.Niveau).ToList();
+    }
+
+    public async Task<RelanceDoc> LettreRelanceAsync(RelanceProposee r, DateTime date)
+    {
+        var t = await new DepotTiers(b).LireAsync(r.TiersId) ?? throw new ErreurMetier("Client introuvable.");
+        var imp = new DepotImpressions(b);
+        var (soc, iban, bic) = await SocieteAsync();
+        return new RelanceDoc(r.Niveau, new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, null), date,
+            await imp.ParametreAsync($"relance.texte{r.Niveau}"),
+            r.Factures.Select(f => new LigneRelanceDoc(f.Numero, f.DateFacture, f.DateEcheance, f.TotalTtc, f.Reste)).ToList(),
+            await imp.ParametreAsync("facture.conditions"), soc, iban, bic);
+    }
+
+    // ------------------------------------------------------------------ règlements
+
+    public async Task<IReadOnlyList<LigneReglement>> ReglementsAsync(DateTime? du = null)
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneReglement>(
+            "select * from fg.v_reglements where (@du::date is null or date_reglement >= @du::date) order by date_reglement desc, id desc", new { du }))).AsList();
+
+    public Task<long> EnregistrerReglementAsync(long tiersId, DateTime date, long? modeId, decimal montant, string? reference, string? commentaire,
+                                               IReadOnlyCollection<(long FactureId, decimal Montant)> affectations)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>(
+            "select fg.enregistrer_reglement(@tiersId, @date::date, @modeId, @montant, @reference, @commentaire, @aff::jsonb)",
+            new { tiersId, date, modeId, montant, reference, commentaire,
+                  aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant })) }));
+
+    /// <summary>Pointage proposé : le montant est réparti sur les factures les plus anciennes d'abord.</summary>
+    public static IReadOnlyList<(long FactureId, decimal Montant)> RepartirSurLesPlusAnciennes(decimal montant, IEnumerable<LigneSuiviFacture> ouvertes)
+    {
+        var r = new List<(long, decimal)>();
+        var reste = montant;
+        foreach (var f in ouvertes.Where(f => f.Reste > 0).OrderBy(f => f.DateFacture).ThenBy(f => f.Numero))
+        {
+            if (reste <= 0) break;
+            var m = Math.Min(reste, f.Reste);
+            r.Add((f.Id, m));
+            reste -= m;
+        }
+        return r;
+    }
+
+    // ------------------------------------------------------------------ export comptable
+
+    private sealed class ExportSql
+    {
+        public long Id { get; set; }
+        public string Numero { get; set; } = "";
+        public string Nature { get; set; } = "";
+        public DateTime DateFacture { get; set; }
+        public DateTime DateEcheance { get; set; }
+        public string Code { get; set; } = "";
+        public string Nom { get; set; } = "";
+        public string Compte { get; set; } = "";
+        public decimal TotalTva { get; set; }
+        public decimal TotalTtc { get; set; }
+    }
+
+    /// <summary>Prépare le fichier d'export EBP des factures de la période (non encore exportées, sauf demande).</summary>
+    public async Task<(string Contenu, IReadOnlyList<long> Factures, int NbEcritures)> ExportEbpAsync(DateTime du, DateTime au, bool dejaExportees)
+    {
+        var imp = new DepotImpressions(b);
+        var journal = await imp.ParametreAsync("ebp.journal", "VE");
+        var compteVente = await imp.ParametreAsync("ebp.compte_vente", "706000");
+        var compteTva = await imp.ParametreAsync("ebp.compte_tva", "445710");
+        var collectif = await imp.ParametreAsync("ebp.compte_client", "411000");
+        var factures = (await b.AvecConnexionAsync(c => c.QueryAsync<ExportSql>(
+            """
+            select f.id, f.numero, f.nature, f.date_facture, f.date_echeance, f.client->>'code' as code, f.client->>'nom' as nom,
+                   coalesce(f.client->>'compte', '411' || (f.client->>'code')) as compte, f.total_tva, f.total_ttc
+            from fg.factures f where f.date_facture between @du::date and @au::date and (@dejaExportees or f.exportee_le is null)
+            order by f.numero
+            """, new { du, au, dejaExportees }))).AsList();
+        var ventes = (await b.AvecConnexionAsync(c => c.QueryAsync<(long, string?, decimal)>(
+            "select facture_id, compte_vente, sum(montant_ht) from fg.factures_lignes where facture_id = any(@ids) group by facture_id, compte_vente",
+            new { ids = factures.Select(f => f.Id).ToArray() }))).ToLookup(v => v.Item1);
+        var aExporter = factures.Select(f => new FactureAExporter(f.Numero, f.Nature == "AVOIR", f.DateFacture, f.DateEcheance, f.Code, f.Nom, f.Compte,
+            ventes[f.Id].Select(v => (string.IsNullOrWhiteSpace(v.Item2) ? compteVente : v.Item2!, v.Item3)).ToList(), f.TotalTva, f.TotalTtc)).ToList();
+        var ecritures = ExportEbp.Ecritures(aExporter, journal, collectif, compteTva);
+        if (!ExportEbp.Equilibre(ecritures)) throw new ErreurMetier("Export impossible : une facture n'est pas équilibrée. Prévenez l'administrateur.");
+        return (ExportEbp.Fichier(ecritures), factures.Select(f => f.Id).ToList(), ecritures.Count);
+    }
+}

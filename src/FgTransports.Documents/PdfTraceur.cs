@@ -18,11 +18,14 @@ public sealed class PdfTraceur : ITraceur, IDisposable
         _doc.Info.Creator = "FG Transports";
     }
 
-    public static byte[] Produire(IGabarit gabarit)
+    public static byte[] Produire(IGabarit gabarit) => Produire(gabarit, null);
+
+    /// <summary>Produit le PDF ; <paramref name="finaliser"/> peut compléter le document avant l'enregistrement (Factur-X).</summary>
+    public static byte[] Produire(IGabarit gabarit, Action<PdfDocument>? finaliser)
     {
         using var t = new PdfTraceur(gabarit.Titre);
         gabarit.Dessiner(t);
-        return t.Terminer();
+        return t.Terminer(finaliser);
     }
 
     public void NouvellePage(double largeurMm, double hauteurMm)
@@ -92,10 +95,11 @@ public sealed class PdfTraceur : ITraceur, IDisposable
         }
     }
 
-    public byte[] Terminer()
+    public byte[] Terminer(Action<PdfDocument>? finaliser = null)
     {
         _g?.Dispose();
         _g = null;
+        finaliser?.Invoke(_doc);
         using var m = new MemoryStream();
         _doc.Save(m, false);
         return m.ToArray();

@@ -119,6 +119,24 @@ public static class Impression
         return chemin;
     }
 
+    /// <summary>Enregistre un PDF déjà produit (facture émise…) dans le dossier temporaire et retourne son chemin.</summary>
+    public static string EnregistrerOctets(string nom, byte[] contenu)
+    {
+        Directory.CreateDirectory(DossierPdf);
+        nom = string.Concat(nom.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+        var chemin = Path.Combine(DossierPdf, $"{nom}.pdf");
+        try { File.WriteAllBytes(chemin, contenu); }
+        catch (IOException)
+        {
+            chemin = Path.Combine(DossierPdf, $"{nom} {DateTime.Now:HHmmss}.pdf");
+            File.WriteAllBytes(chemin, contenu);
+        }
+        return chemin;
+    }
+
+    /// <summary>Ouvre un fichier avec le programme du PC.</summary>
+    public static void Ouvrir(string chemin) => Process.Start(new ProcessStartInfo(chemin) { UseShellExecute = true });
+
     /// <summary>Visualiser : ouvre le PDF avec le lecteur du PC.</summary>
     public static void Apercu(IGabarit g) => Process.Start(new ProcessStartInfo(EnregistrerPdf(g)) { UseShellExecute = true });
 

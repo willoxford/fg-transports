@@ -80,10 +80,9 @@
                 <MenuItem x:Name="MenuFusion" Header="Fusionner deux tiers…" Click="Fusion_Click" />
             </MenuItem>
             <MenuItem Header="F_acturation">
-                <MenuItem Header="À facturer" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
-                <MenuItem Header="Suivi des factures" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
-                <MenuItem Header="Règlements clients" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
-                <MenuItem Header="Export comptable (EBP)" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+                <MenuItem x:Name="MenuAFacturer" Header="À facturer" Click="OuvrirAFacturer_Click" />
+                <MenuItem x:Name="MenuSuiviFactures" Header="Suivi des factures, relances et export EBP" Click="OuvrirSuiviFactures_Click" />
+                <MenuItem x:Name="MenuReglements" Header="Règlements clients" Click="OuvrirReglements_Click" />
                 <MenuItem Header="Facturation fournisseur" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 7" />
             </MenuItem>
             <MenuItem Header="_Statistiques">
@@ -154,10 +153,10 @@
             <TabItem x:Name="OngletGroupages" Header="G-ROUTE" />
             <TabItem x:Name="OngletPlannings" Header="Plannings" />
             <TabItem x:Name="OngletArrivages" Header="Arrivages" />
-            <TabItem Header="À facturer" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
-            <TabItem Header="Suivi des factures" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+            <TabItem x:Name="OngletAFacturer" Header="À facturer" />
+            <TabItem x:Name="OngletSuiviFactures" Header="Suivi des factures" />
             <TabItem Header="Facturation fournisseur" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 7" />
-            <TabItem Header="Règlements clients" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+            <TabItem x:Name="OngletReglements" Header="Règlements clients" />
             <TabItem x:Name="OngletPalettes" Header="Palettes Europe" />
             <TabItem x:Name="OngletGasoil" Header="Hausse gasoil" />
             <TabItem x:Name="OngletTiers" Header="Tiers" />

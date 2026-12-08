@@ -164,6 +164,35 @@ public static class DonneesExemple
             """, transaction: tx);
         await cnx.ExecuteAsync("update fg.tiers set soumis_hausse_gasoil = true where est_donneur_ordre and code not like 'MAZZA%'", transaction: tx);
 
+        // Facturation : deux factures d'exemple sur des dossiers livrés (une en retard à relancer, une réglée).
+        await cnx.ExecuteAsync("savepoint factures_exemple", transaction: tx);
+        try
+        {
+            var aFacturer = (await cnx.QueryAsync<(long Dossier, long Tiers)>(
+                "select dossier_id, tiers_id from fg.v_a_facturer where anomalies = '' and tiers_id is not null order by tiers_code, numero",
+                transaction: tx)).GroupBy(x => x.Tiers).Take(2).ToList();
+            var jours = new[] { 35, 20 };
+            for (var k = 0; k < aFacturer.Count; k++)
+            {
+                await cnx.ExecuteAsync("update fg.dossiers set date_enlevement = current_date - @j - 2, date_livraison = current_date - @j - 1 where id = @id",
+                    new { id = aFacturer[k].First().Dossier, j = jours[k] }, tx);
+                var fid = await cnx.ExecuteScalarAsync<long>("select fg.emettre_facture(@t, @d, current_date - @j, true)",
+                    new { t = aFacturer[k].Key, d = new[] { aFacturer[k].First().Dossier }, j = jours[k] }, tx);
+                await cnx.ExecuteAsync("select fg.noter_suivi_facture(array[@fid], 'ENVOI', now() - make_interval(days => @j))", new { fid, j = jours[k] }, tx);
+                if (k == 1)
+                    await cnx.ExecuteAsync("""
+                        select fg.enregistrer_reglement(f.tiers_id, current_date - 5, (select id from fg.modes_reglement where actif order by ordre limit 1),
+                                                        f.total_ttc, 'VIR EXEMPLE', null, jsonb_build_array(jsonb_build_object('facture_id', f.id, 'montant', f.total_ttc)))
+                        from fg.factures f where f.id = @fid
+                        """, new { fid }, tx);
+            }
+            await cnx.ExecuteAsync("release savepoint factures_exemple", transaction: tx);
+        }
+        catch (PostgresException)
+        {
+            await cnx.ExecuteAsync("rollback to savepoint factures_exemple", transaction: tx); // les données d'exemple restent utilisables sans factures
+        }
+
         // Quelques groupages : une ramasse à Mazères et une traction arrivée ce matin à Lesquin (pour les arrivages).
         var ramasses = (await cnx.QueryAsync<long>("""
             select e.id from fg.etapes e join fg.dossiers d on d.id = e.dossier_id join fg.sens s on s.id = d.sens_id

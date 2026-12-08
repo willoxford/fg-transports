@@ -32,6 +32,12 @@ public static class Droits
     public const string PalettesSaisir = "palettes.saisir";
     public const string GasoilConsulter = "gasoil.consulter";
     public const string GasoilAppliquer = "gasoil.appliquer";
+    public const string FacturesConsulter = "factures.consulter";
+    public const string FacturesEmettre = "factures.emettre";
+    public const string FacturesAvoir = "factures.avoir";
+    public const string FacturesSuivre = "factures.suivre";
+    public const string FacturesExporter = "factures.exporter";
+    public const string ReglementsSaisir = "reglements.saisir";
 }
 
 /// <summary>Les droits d'un utilisateur connecté.</summary>

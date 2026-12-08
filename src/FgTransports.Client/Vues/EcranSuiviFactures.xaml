@@ -1,0 +1,60 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranSuiviFactures"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <DockPanel Margin="8">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Padding="10,8" Margin="0,0,0,8">
+            <StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="Factures du" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <DatePicker x:Name="Du" Width="125" SelectedDateChanged="Filtre_Changed" />
+                    <TextBlock Text="au" VerticalAlignment="Center" Margin="8,0,6,0" />
+                    <DatePicker x:Name="Au" Width="125" SelectedDateChanged="Filtre_Changed" />
+                    <TextBlock Text="Client" VerticalAlignment="Center" Margin="12,0,6,0" />
+                    <TextBox x:Name="Filtre" Width="160" TextChanged="FiltreTexte_Changed" ToolTip="Code, nom ou numéro de facture" />
+                    <CheckBox x:Name="NonReglees" Content="Non réglées seulement" VerticalAlignment="Center" Margin="12,0" Click="Filtre_Changed" />
+                    <Button Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" />
+                </WrapPanel>
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="Visualiser" Tag="&#xE890;" Click="Visualiser_Click" />
+                    <Button x:Name="BoutonMail" Content="Préparer le mail" Tag="&#xE715;" Margin="6,0" Click="Mail_Click" />
+                    <Button x:Name="BoutonEnvoyee" Content="Marquer envoyée" Tag="&#xE73E;" Click="MarquerEnvoyee_Click" />
+                    <Button x:Name="BoutonAvoir" Content="Faire un avoir…" Tag="&#xE7A7;" Margin="6,0" Click="Avoir_Click" />
+                    <Button x:Name="BoutonRelances" Content="Relances…" Tag="&#xEA8F;" Click="Relances_Click" />
+                    <Button x:Name="BoutonExport" Content="Export comptable EBP…" Tag="&#xE8B5;" Margin="6,0" Click="ExportEbp_Click" />
+                    <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                </WrapPanel>
+                <TextBlock x:Name="Resume" Margin="0,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="factures.suivi" TitreExport="Suivi des factures" SelectionMode="Extended" MouseDoubleClick="Grille_DoubleClick">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="N°" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
+                <DataGridTemplateColumn Header="État" SortMemberPath="Etat" Width="150">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding Couleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="9" Padding="8,1" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding Etat}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding Couleur, Converter={StaticResource CouleurVersTexte}}" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Nature" Binding="{Binding Nature}" SortMemberPath="Nature" Width="65" />
+                <DataGridTextColumn Header="Date" Binding="{Binding DateFacture, StringFormat=dd/MM/yyyy}" SortMemberPath="DateFacture" Width="80" />
+                <DataGridTextColumn Header="Échéance" Binding="{Binding EcheanceTexte}" SortMemberPath="DateEcheance" Width="80" />
+                <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
+                <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" MinWidth="150" />
+                <DataGridTextColumn Header="Dossiers" Binding="{Binding NbDossiers}" SortMemberPath="NbDossiers" Width="60" />
+                <DataGridTextColumn Header="HT" Binding="{Binding TotalHt, StringFormat=N2}" SortMemberPath="TotalHt" Width="85" />
+                <DataGridTextColumn Header="TTC" Binding="{Binding TotalTtc, StringFormat=N2}" SortMemberPath="TotalTtc" Width="85" FontWeight="Bold" />
+                <DataGridTextColumn Header="Réglé" Binding="{Binding Regle, StringFormat=N2}" SortMemberPath="Regle" Width="80" />
+                <DataGridTextColumn Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" SortMemberPath="Reste" Width="85" FontWeight="Bold" />
+                <DataGridTextColumn Header="Envoyée le" Binding="{Binding EnvoyeeLeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="EnvoyeeLe" Width="80" />
+                <DataGridTextColumn Header="Relances" Binding="{Binding Relances}" SortMemberPath="Relances" Width="62" />
+                <DataGridTextColumn Header="Exportée" Binding="{Binding ExporteeLe, StringFormat=dd/MM/yyyy}" SortMemberPath="ExporteeLe" Width="80" />
+                <DataGridTextColumn Header="TVA" Binding="{Binding RegimeTva}" SortMemberPath="RegimeTva" Width="65" />
+                <DataGridTextColumn Header="Origine" Binding="{Binding FactureOrigine}" SortMemberPath="FactureOrigine" Width="80" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</UserControl>

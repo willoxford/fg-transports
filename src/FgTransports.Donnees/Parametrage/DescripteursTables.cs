@@ -56,6 +56,8 @@ public static class DescripteursTables
             new("siret", "SIRET", Largeur: 120),
             new("tva_intra", "N° TVA", Largeur: 120),
             new("rcs", "RCS", Largeur: 120),
+            new("iban", "IBAN (factures)", Largeur: 230),
+            new("bic", "BIC", Largeur: 100),
             new("par_defaut", "Société émettrice", TypeColonne.Booleen, Largeur: 110),
         ], "id", "Informations imprimées en en-tête et en pied de page des documents (CMR, factures…). Une seule société émet les factures aujourd'hui.",
         SuppressionPermise: false),
