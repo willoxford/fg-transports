@@ -190,6 +190,9 @@ public sealed class DepotDossiers(Base b)
         public string? Des { get; set; }
     }
 
+    public Task<long?> IdParNumeroAsync(string numero)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long?>("select id from fg.dossiers where numero = @numero", new { numero }));
+
     public async Task<FicheDossier?> LireAsync(long id)
     {
         return await b.AvecConnexionAsync(async c =>

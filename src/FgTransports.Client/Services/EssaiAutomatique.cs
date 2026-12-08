@@ -125,6 +125,22 @@ public static class EssaiAutomatique
             }
             foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
 
+            // Lot 5 : palettes Europe et hausse gasoil.
+            var soldes = await ctx.Palettes.SoldesAsync();
+            Etape($"Palettes Europe : {soldes.Count} donneur(s) d'ordre suivi(s), {(await ctx.Palettes.NonApureesAsync()).Count} dossier(s) non apuré(s)");
+            if (soldes.Count > 0)
+            {
+                var (recap, _) = await ctx.Palettes.RecapAsync(soldes[0].TiersId, DateTime.Today.AddMonths(-3), DateTime.Today);
+                var pdfRecap = Impression.EnregistrerPdf(new Documents.GabaritRecapPalettes(recap));
+                Etape($"Récapitulatif palettes {soldes[0].Code} : {recap.Lignes.Count} ligne(s), solde {recap.SoldeFinal}, PDF {new FileInfo(pdfRecap).Length / 1024} Ko");
+            }
+            var donneursGasoil = (await ctx.Gasoil.DonneursOrdreAsync()).Where(t => t.SoumisHausseGasoil).Select(t => t.Id).ToList();
+            if (await ctx.Gasoil.ArticleAsync("gasoil.article_base", "301") is { } art301 && donneursGasoil.Count > 0)
+            {
+                var apercu = await ctx.Gasoil.ApercuAsync(donneursGasoil, DateTime.Today.AddDays(-30), DateTime.Today.AddDays(30), 3.5m, art301);
+                Etape($"Hausse gasoil (aperçu seulement) : {apercu.Count(a => a.Montant != 0)} dossier(s), {apercu.Sum(a => a.Montant):N2} €");
+            }
+
             // Sauvegarde par le service du serveur.
             await ctx.Sauvegardes.DemanderMaintenantAsync();
             Etape("Sauvegarde demandée");

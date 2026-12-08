@@ -149,6 +149,21 @@ public static class DonneesExemple
             _ = poids;
         }
 
+        // Palettes Europe : grilles remplies pour les dossiers consignés déjà livrés (un sur deux avec une palette non rendue),
+        // un solde repris de Winfret, et les clients soumis à la hausse gasoil.
+        await cnx.ExecuteAsync("""
+            insert into fg.palettes_mouvements (tiers_id, dossier_id, date_mouvement, chargees, rendues, livrees, recues)
+            select d.donneur_ordre_id, d.id, coalesce(d.date_livraison, d.date_enlevement, current_date), d.palettes_nombre,
+                   case when row_number() over (order by d.numero) % 2 = 0 then d.palettes_nombre else greatest(d.palettes_nombre - 1, 0) end,
+                   d.palettes_nombre, d.palettes_nombre
+              from fg.dossiers d where d.palettes_consignees and d.livre_le is not null and d.donneur_ordre_id is not null
+            """, transaction: tx);
+        await cnx.ExecuteAsync("""
+            insert into fg.palettes_mouvements (tiers_id, date_mouvement, chargees, rendues, commentaire)
+            select id, current_date - 40, 12, 0, 'Solde repris de Winfret' from fg.tiers where code = 'ATLAN33MER'
+            """, transaction: tx);
+        await cnx.ExecuteAsync("update fg.tiers set soumis_hausse_gasoil = true where est_donneur_ordre and code not like 'MAZZA%'", transaction: tx);
+
         // Quelques groupages : une ramasse à Mazères et une traction arrivée ce matin à Lesquin (pour les arrivages).
         var ramasses = (await cnx.QueryAsync<long>("""
             select e.id from fg.etapes e join fg.dossiers d on d.id = e.dossier_id join fg.sens s on s.id = d.sens_id

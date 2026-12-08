@@ -96,6 +96,9 @@ public sealed class PrefacturationDossier
     public long? TauxTvaId { get; set; }
     public decimal? PrixAchat { get; set; }
     public long? SousTraitantId { get; set; }
+    /// <summary>Ligne ajoutée par une hausse gasoil : calculée par le logiciel, pas à saisir à la main.</summary>
+    public long? HausseGasoilId { get; set; }
+    public bool EstHausseGasoil => HausseGasoilId is not null;
     public decimal Vente => Math.Round(Quantite * (PrixVente ?? 0m), 2, MidpointRounding.AwayFromZero);
     public decimal Achat => Math.Round(Quantite * (PrixAchat ?? 0m), 2, MidpointRounding.AwayFromZero);
 }

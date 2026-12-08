@@ -28,6 +28,10 @@ public static class Droits
     public const string GroupagesCreer = "groupages.creer";
     public const string GroupagesModifier = "groupages.modifier";
     public const string GroupagesSupprimer = "groupages.supprimer";
+    public const string PalettesConsulter = "palettes.consulter";
+    public const string PalettesSaisir = "palettes.saisir";
+    public const string GasoilConsulter = "gasoil.consulter";
+    public const string GasoilAppliquer = "gasoil.appliquer";
 }
 
 /// <summary>Les droits d'un utilisateur connecté.</summary>

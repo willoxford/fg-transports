@@ -30,6 +30,8 @@ public partial class FenetrePrincipale : Window
     private ListeGroupages? _groupages;
     private EcranPlannings? _plannings;
     private EcranArrivages? _arrivages;
+    private EcranPalettes? _palettes;
+    private EcranGasoil? _gasoil;
     private EcranParametres? _parametres;
     private EcranJournal? _journal;
     private EcranAccueil? _accueil;
@@ -73,6 +75,11 @@ public partial class FenetrePrincipale : Window
             foreach (var o in new[] { OngletGroupages, OngletPlannings, OngletArrivages }) o.Visibility = Visibility.Collapsed;
             foreach (var m in new[] { MenuGroupages, MenuPlannings, MenuArrivages }) m.Visibility = Visibility.Collapsed;
         }
+
+        if (ctx.Droits.A(Droits.PalettesConsulter)) OngletPalettes.Content = _palettes = new EcranPalettes(ctx);
+        else { OngletPalettes.Visibility = Visibility.Collapsed; MenuPalettes.Visibility = Visibility.Collapsed; }
+        if (ctx.Droits.A(Droits.GasoilConsulter) || ctx.Droits.A(Droits.GasoilAppliquer)) OngletGasoil.Content = _gasoil = new EcranGasoil(ctx);
+        else { OngletGasoil.Visibility = Visibility.Collapsed; MenuGasoil.Visibility = Visibility.Collapsed; }
 
         _accueil = new EcranAccueil(ctx, this);
         OngletAccueil.Content = _accueil;
@@ -185,6 +192,8 @@ public partial class FenetrePrincipale : Window
     private void OuvrirGroupages_Click(object sender, RoutedEventArgs e) { if (_groupages is not null) Onglets.SelectedItem = OngletGroupages; }
     private void OuvrirPlannings_Click(object sender, RoutedEventArgs e) => OuvrirPlannings();
     private void OuvrirArrivages_Click(object sender, RoutedEventArgs e) { if (_arrivages is not null) Onglets.SelectedItem = OngletArrivages; }
+    private void OuvrirPalettes_Click(object sender, RoutedEventArgs e) { if (_palettes is not null) Onglets.SelectedItem = OngletPalettes; }
+    private void OuvrirGasoil_Click(object sender, RoutedEventArgs e) { if (_gasoil is not null) Onglets.SelectedItem = OngletGasoil; }
 
     public void OuvrirTiers()
     {
@@ -252,6 +261,8 @@ public partial class FenetrePrincipale : Window
             case ListeGroupages g: await g.ActualiserAsync(); break;
             case EcranPlannings p: await p.ChargerAsync(); break;
             case EcranArrivages a2: await a2.ChargerAsync(); break;
+            case EcranPalettes pe: await pe.ActualiserAsync(); break;
+            case EcranGasoil ga: await ga.ActualiserAsync(); break;
             case EcranJournal j: await j.ActualiserAsync(); break;
             case EcranAccueil a: await a.ActualiserAsync(); break;
         }

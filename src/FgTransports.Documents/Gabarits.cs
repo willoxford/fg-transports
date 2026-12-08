@@ -299,3 +299,67 @@ public sealed class GabaritConfirmation(ConfirmationDoc d) : IGabarit
         t.Texte(10, 281, 190, 9, d.Societe.PiedDePage, Police.Sans(6.8), Alignement.Centre);
     }
 }
+
+/// <summary>Récapitulatif palettes Europe : A4 portrait, liste des dossiers de la période et solde final.</summary>
+public sealed class GabaritRecapPalettes(RecapPalettesDoc d) : IGabarit
+{
+    public string Titre => $"Récapitulatif palettes Europe {d.CodeTiers}";
+
+    public void Dessiner(ITraceur t)
+    {
+        const int parPage = 32;
+        var pages = Math.Max(1, (int)Math.Ceiling(d.Lignes.Count / (double)parPage));
+        var cumul = d.SoldeInitial;
+        string[] entetes = ["Date", "Dossier", "Expéditeur → destinataire", "Réf.", "Chargées", "Rendues", "Livrées", "Reçues", "Solde"];
+        double[] xs = [12, 30, 50, 112, 136, 151, 166, 180, 194];
+        double[] ls = [18, 20, 62, 24, 14, 14, 14, 14, 10];
+        for (var p = 0; p < pages; p++)
+        {
+            t.NouvellePage(210, 297);
+            if (d.Societe.Logo is { Length: > 0 } logo) t.Image(12, 10, 50, 20, logo);
+            else t.Texte(12, 12, 100, 8, d.Societe.NomComplet, Police.Sans(15, true));
+            t.Texte(12, 31, 90, 12, $"{d.Societe.Adresse1}\n{d.Societe.CodePostal} {d.Societe.Ville}\nTél. : {d.Societe.Telephone}", Police.Sans(8));
+            t.Texte(115, 34, 83, 30, Fmt.Adresse(d.DonneurOrdre), Police.Sans(9));
+            t.Texte(12, 66, 186, 8, "RÉCAPITULATIF PALETTES EUROPE", Police.Sans(14, true), Alignement.Centre);
+            t.Texte(12, 74, 186, 5, $"Période du {d.Du:dd/MM/yyyy} au {d.Au:dd/MM/yyyy} — compte {d.CodeTiers}", Police.Sans(9), Alignement.Centre);
+
+            var y = 84.0;
+            t.Cadre(12, y, 186, 6, remplissage: "#D9D9D9", trait: null);
+            for (var i = 0; i < entetes.Length; i++)
+                t.Texte(xs[i] + 0.5, y + 1, ls[i] - 1, 4, entetes[i], Police.Sans(7, true), i >= 4 ? Alignement.Droite : Alignement.Gauche);
+            y += 7;
+            if (p == 0)
+            {
+                t.Texte(xs[2], y, 80, 4, $"Solde au {d.Du:dd/MM/yyyy}", Police.Sans(7.5, false, true));
+                t.Texte(xs[8], y, ls[8], 4, d.SoldeInitial.ToString(Fmt.Fr), Police.Sans(7.5, true), Alignement.Droite);
+                y += 5;
+            }
+            foreach (var l in d.Lignes.Skip(p * parPage).Take(parPage))
+            {
+                cumul += l.Solde;
+                string[] v = [l.Date.ToString("dd/MM/yyyy"), l.Dossier, l.Libelle ?? "", l.Reference ?? "",
+                    $"{l.Chargees}", $"{l.Rendues}", $"{l.Livrees}", $"{l.Recues}", $"{cumul}"];
+                for (var i = 0; i < v.Length; i++)
+                    t.Texte(xs[i] + 0.5, y, ls[i] - 1, 4, v[i], Police.Sans(7, i == 8), i >= 4 ? Alignement.Droite : Alignement.Gauche);
+                t.Ligne(12, y + 5, 198, y + 5, 0.1);
+                y += 5.6;
+            }
+            if (p == pages - 1)
+            {
+                y += 3;
+                t.Ligne(12, y, 198, y, 0.4);
+                t.Texte(xs[2], y + 1.5, 80, 4, "Totaux de la période", Police.Sans(7.5, true));
+                int[] tot = [d.Lignes.Sum(l => l.Chargees), d.Lignes.Sum(l => l.Rendues), d.Lignes.Sum(l => l.Livrees), d.Lignes.Sum(l => l.Recues)];
+                for (var i = 0; i < 4; i++) t.Texte(xs[4 + i] + 0.5, y + 1.5, ls[4 + i] - 1, 4, $"{tot[i]}", Police.Sans(7.5, true), Alignement.Droite);
+                y += 9;
+                t.Cadre(100, y, 98, 14, 0.4, "#F2F2F2");
+                t.Texte(102, y + 1.5, 94, 5, $"SOLDE AU {d.Au:dd/MM/yyyy} : {d.SoldeFinal}", Police.Sans(11, true), Alignement.Centre);
+                t.Texte(102, y + 7.5, 94, 5, RecapPalettesDoc.Sens(d.SoldeFinal), Police.Sans(9), Alignement.Centre);
+                t.Texte(12, y + 18, 186, 8, "Solde = palettes chargées chez l'expéditeur − palettes rendues à l'expéditeur. " +
+                    "Les palettes livrées et reçues du destinataire sont indiquées pour information.", Police.Sans(7, false, true));
+            }
+            t.Texte(12, 280, 186, 8, d.Societe.PiedDePage, Police.Sans(7), Alignement.Centre);
+            if (pages > 1) t.Texte(165, 289, 33, 4, $"Page {p + 1} / {pages}", Police.Sans(7), Alignement.Droite);
+        }
+    }
+}

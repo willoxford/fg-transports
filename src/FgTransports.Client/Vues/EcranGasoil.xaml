@@ -1,0 +1,103 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranGasoil"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="5*" />
+            <ColumnDefinition Width="10" />
+            <ColumnDefinition Width="6*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ======================= Assistant ======================= -->
+        <Border x:Name="Assistant" Style="{StaticResource Carte}" Padding="14,10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Nouvelle hausse gasoil" Style="{StaticResource TitrePage}" Margin="0,0,0,8" />
+
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button x:Name="BoutonApercu" Content="4. Aperçu" Tag="&#xE890;" Click="Apercu_Click" />
+                    <Button x:Name="BoutonValider" Content="5. Valider et appliquer" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="6,0,0,0" IsEnabled="False" Click="Valider_Click" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="2. Période (sur la date d'enlèvement des dossiers)" Style="{StaticResource TitreSection}" Margin="0,4,0,4" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="du" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <DatePicker x:Name="Du" Width="125" SelectedDateChanged="Saisie_Changed" />
+                        <TextBlock Text="au" VerticalAlignment="Center" Margin="10,0,6,0" />
+                        <DatePicker x:Name="Au" Width="125" SelectedDateChanged="Saisie_Changed" />
+                    </StackPanel>
+                    <TextBlock Text="3. Pourcentage du mois et article de base" Style="{StaticResource TitreSection}" Margin="0,10,0,4" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox x:Name="Pourcentage" Width="70" TextChanged="Saisie_Changed" />
+                        <TextBlock Text="%   de l'article" VerticalAlignment="Center" Margin="6,0" />
+                        <ComboBox x:Name="ArticleBase" Width="240" SelectionChanged="Saisie_Changed" />
+                    </StackPanel>
+                    <TextBlock x:Name="TexteArticleHausse" Foreground="{StaticResource TexteDiscret}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="1. Clients soumis à la hausse" Style="{StaticResource TitreSection}" Margin="0,10,0,4" />
+                    <DockPanel Margin="0,0,0,4">
+                        <Button DockPanel.Dock="Right" Content="Aucun" Click="Aucun_Click" Margin="4,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Tous" Click="Tous_Click" Margin="4,0,0,0" />
+                        <TextBox x:Name="Filtre" TextChanged="Filtre_Changed" ToolTip="Filtrer par code, nom ou ville" />
+                    </DockPanel>
+                </StackPanel>
+
+                <ListBox x:Name="ListeClients" MinHeight="140">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding Coche}" Click="Saisie_Changed">
+                                <TextBlock><Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Nom, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Ville, Mode=OneWay}" Foreground="{StaticResource TexteDiscret}" /></TextBlock>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- ======================= Aperçu et historique ======================= -->
+        <Grid Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="10" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel>
+                <TextBlock x:Name="TitreApercu" DockPanel.Dock="Top" Text="Aperçu : dossiers concernés" Style="{StaticResource TitreSection}" Margin="0,0,0,4" />
+                <TextBlock x:Name="TotauxApercu" DockPanel.Dock="Bottom" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" />
+                <c:GrilleTableur x:Name="GrilleApercu" NomDisposition="gasoil.apercu" TitreExport="Aperçu hausse gasoil" MouseDoubleClick="Dossier_DoubleClick">
+                    <c:GrilleTableur.Columns>
+                        <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
+                        <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateEnlevement" Width="85" />
+                        <DataGridTextColumn Header="Article de base" Binding="{Binding Base, StringFormat=N2}" SortMemberPath="Base" Width="100" />
+                        <DataGridTextColumn Header="Hausse" Binding="{Binding Montant, StringFormat=N2}" SortMemberPath="Montant" Width="80" FontWeight="Bold" />
+                        <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" />
+                    </c:GrilleTableur.Columns>
+                </c:GrilleTableur>
+            </DockPanel>
+            <DockPanel Grid.Row="2">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Voir les dossiers" Tag="&#xE8A5;" Click="VoirDossiers_Click" />
+                        <Button x:Name="BoutonModifier" Content="Modifier le %…" Tag="&#xE70F;" Margin="6,0" Click="Modifier_Click" />
+                        <Button x:Name="BoutonAnnuler" Content="Annuler la hausse" Tag="&#xE7A7;" Style="{StaticResource BoutonDanger}" Click="Annuler_Click" />
+                    </StackPanel>
+                    <TextBlock Text="Hausses appliquées" Style="{StaticResource TitreSection}" VerticalAlignment="Center" />
+                </DockPanel>
+                <c:GrilleTableur x:Name="GrilleHausses" NomDisposition="gasoil.hausses" TitreExport="Hausses gasoil">
+                    <c:GrilleTableur.Columns>
+                        <DataGridTextColumn Header="Période" Binding="{Binding Periode}" SortMemberPath="PeriodeDebut" Width="170" />
+                        <DataGridTextColumn Header="%" Binding="{Binding Pourcentage, StringFormat=0.###}" SortMemberPath="Pourcentage" Width="50" FontWeight="Bold" />
+                        <DataGridTextColumn Header="Dossiers" Binding="{Binding NbDossiers}" SortMemberPath="NbDossiers" Width="62" />
+                        <DataGridTextColumn Header="Montant" Binding="{Binding MontantTotal, StringFormat=N2}" SortMemberPath="MontantTotal" Width="85" />
+                        <DataGridTextColumn Header="État" Binding="{Binding Etat}" SortMemberPath="Annulee" Width="150" />
+                        <DataGridTextColumn Header="Par" Binding="{Binding Par}" SortMemberPath="Par" Width="70" />
+                        <DataGridTextColumn Header="Le" Binding="{Binding CreeLe, StringFormat=dd/MM/yyyy HH:mm}" SortMemberPath="CreeLe" Width="110" />
+                        <DataGridTextColumn Header="Article de base" Binding="{Binding ArticleBase}" Width="130" />
+                        <DataGridTextColumn Header="Clients" Binding="{Binding Clients}" Width="*" />
+                    </c:GrilleTableur.Columns>
+                </c:GrilleTableur>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</UserControl>

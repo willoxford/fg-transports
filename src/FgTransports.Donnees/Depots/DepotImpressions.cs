@@ -56,7 +56,7 @@ public sealed class DepotImpressions(Base b)
         return new FormatsDoc(Lire(await ParametreAsync("etiquette.largeur_mm"), 100), Lire(await ParametreAsync("etiquette.hauteur_mm"), 150));
     }
 
-    private static AdresseDoc Adresse(FicheTiers? t, AdressePonctuelle? p)
+    internal static AdresseDoc Adresse(FicheTiers? t, AdressePonctuelle? p)
     {
         if (p is not null)
             return new AdresseDoc(p.Nom, new[] { p.Adresse1, p.Adresse2, p.Adresse3 }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList(),
@@ -97,13 +97,13 @@ public sealed class DepotImpressions(Base b)
         var d = await new DepotDossiers(b).LireAsync(dossierId) ?? throw new ErreurMetier("Ce dossier n'existe plus.");
         var emb = await EmballagesAsync();
         var donneur = await Tiers(d.DonneurOrdreId);
-        (int?, int?, int?, int?)? palettes = null; // mouvements de palettes Europe : lot 5
+        var m = await new DepotPalettes(b).DuDossierAsync(dossierId);
         return new CmrDoc(d.Numero, donneur?.RaisonSociale, Adresse(await Tiers(d.ExpediteurId), d.ExpediteurPonctuel),
             Adresse(await Tiers(d.DestinataireId), d.DestinatairePonctuel), d.DateEnlevement, d.DateLivraison, d.RefEnlevement, d.RefLivraison,
             d.Marchandises.Where(m => m.Quantite != 0 || m.EmballageId is not null)
                 .Select(m => new LigneColisDoc(m.Quantite, m.EmballageId is { } e ? emb.GetValueOrDefault(e) ?? "" : "colis", m.Description)).ToList(),
             d.Quantite, d.PoidsKg, d.VolumeM3, d.Ml, Instructions(d), d.PalettesConsignees,
-            palettes is { } p ? new PalettesEuropeDoc(p.Item1, p.Item2, p.Item3, p.Item4) : null,
+            m is not null ? new PalettesEuropeDoc(m.Chargees, m.Rendues, m.Livrees, m.Recues) : null,
             d.Adr ? new AdrDoc(d.AdrOnu, d.AdrClasse, d.AdrGroupe, d.AdrDesignation, d.AdrQuantite) : null,
             await SocieteAsync());
     }

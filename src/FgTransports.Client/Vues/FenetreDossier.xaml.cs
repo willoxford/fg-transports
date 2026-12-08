@@ -207,6 +207,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         OngletHistorique.IsEnabled = existe;
         if (!existe) { GrilleDocuments.ItemsSource = null; return; }
         GrilleDocuments.ItemsSource = await _ctx.Documents.ListerAsync("dossiers", _d.Id);
+        await AfficherSoldePalettesAsync();
         GrilleStatuts.ItemsSource = await _ctx.Dossiers.HistoriqueStatutsAsync(_d.Id);
         if (_ctx.Droits.A(Droits.JournalConsulter))
             GrilleJournal.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "dossiers", _d.Id, null, 300));
@@ -399,7 +400,50 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     private void RetirerPrefact_Click(object sender, RoutedEventArgs e)
     {
-        if (GrillePrefact.SelectedItem is PrefacturationDossier l) { _prefact.Remove(l); Recalculer(sender, e); }
+        if (GrillePrefact.SelectedItem is not PrefacturationDossier l) return;
+        if (l.EstHausseGasoil)
+        {
+            Dialogues.Info("Cette ligne vient de la hausse gasoil : elle est recalculée automatiquement.\nPour la retirer, annulez la hausse dans l'onglet « Hausse gasoil », ou rendez le dossier non facturable.");
+            return;
+        }
+        _prefact.Remove(l); Recalculer(sender, e);
+    }
+
+    private void GrillePrefact_BeginningEdit(object? sender, DataGridBeginningEditEventArgs e)
+    {
+        if (e.Row.Item is PrefacturationDossier { EstHausseGasoil: true })
+        {
+            e.Cancel = true;
+            Notifications.Afficher("Ligne de hausse gasoil : calculée automatiquement (% × article de base), elle ne se modifie pas à la main.");
+        }
+    }
+
+    // ------------------------------------------------------------------ palettes Europe
+
+    private async void Palettes_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        if (_d.Id == 0 || Modifie)
+        {
+            if (!await EnregistrerAsync()) return;
+        }
+        if (await FenetrePalettes.DossierAsync(_ctx, _d.Id, _d.Numero, this)) await AfficherSoldePalettesAsync();
+    }
+
+    private async Task AfficherSoldePalettesAsync()
+    {
+        if (_ctx is null) return;
+        TexteSoldePalettes.Text = "";
+        if (!_ctx.Droits.A(Droits.PalettesConsulter) || _d.DonneurOrdreId is not { } donneur) return;
+        try
+        {
+            var m = _d.Id == 0 ? null : await _ctx.Palettes.DuDossierAsync(_d.Id);
+            var solde = await _ctx.Palettes.SoldeAsync(donneur);
+            if (m is null && !_d.PalettesConsignees && solde == 0) return;
+            TexteSoldePalettes.Text = (m is null ? (_d.PalettesConsignees ? "Grille non remplie" : "") : $"Ce dossier : {m.Chargees} ch. / {m.Rendues} rend. / {m.Livrees} liv. / {m.Recues} reç.")
+                + $"   ·   Solde client : {solde}";
+        }
+        catch { /* information seulement */ }
     }
 
     private void TransformerExp_Click(object sender, RoutedEventArgs e) => Transformer(ChampExpediteur);
@@ -464,6 +508,12 @@ public partial class FenetreDossier : Window, IEnregistrable
         MettreAJourEntete();
         if (!modifie) PrendreInstantane();
         Notifications.Afficher($"{fichiers.Count} document(s) joint(s) au dossier {_d.Numero}.");
+        // CMR signée d'un dossier « palettes consignées » : la grille palettes s'ouvre d'elle-même.
+        if (_d.PalettesConsignees && _ctx.Droits.A(Droits.PalettesSaisir) && await _ctx.Palettes.OuvrirGrilleApresJointAsync(categorie)
+            && await _ctx.Palettes.DuDossierAsync(_d.Id) is null)
+        {
+            if (await FenetrePalettes.DossierAsync(_ctx, _d.Id, _d.Numero, this)) await AfficherSoldePalettesAsync();
+        }
     }
 
     private async void OuvrirDocument_Click(object sender, RoutedEventArgs e)

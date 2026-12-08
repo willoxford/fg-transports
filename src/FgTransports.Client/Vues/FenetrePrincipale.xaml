@@ -70,8 +70,8 @@
                 <MenuItem x:Name="MenuGroupages" Header="G-ROUTE — Groupages" Click="OuvrirGroupages_Click" />
                 <MenuItem x:Name="MenuPlannings" Header="Plannings" Click="OuvrirPlannings_Click" />
                 <MenuItem x:Name="MenuArrivages" Header="Arrivages du matin" Click="OuvrirArrivages_Click" />
-                <MenuItem Header="Palettes Europe" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
-                <MenuItem Header="Hausse gasoil" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
+                <MenuItem x:Name="MenuPalettes" Header="Palettes Europe" Click="OuvrirPalettes_Click" />
+                <MenuItem x:Name="MenuGasoil" Header="Hausse gasoil" Click="OuvrirGasoil_Click" />
             </MenuItem>
             <MenuItem x:Name="MenuTiers" Header="_Tiers">
                 <MenuItem Header="Liste des tiers" Click="OuvrirTiers_Click" />
@@ -158,8 +158,8 @@
             <TabItem Header="Suivi des factures" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
             <TabItem Header="Facturation fournisseur" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 7" />
             <TabItem Header="Règlements clients" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
-            <TabItem Header="Palettes Europe" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
-            <TabItem Header="Hausse gasoil" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
+            <TabItem x:Name="OngletPalettes" Header="Palettes Europe" />
+            <TabItem x:Name="OngletGasoil" Header="Hausse gasoil" />
             <TabItem x:Name="OngletTiers" Header="Tiers" />
             <TabItem x:Name="OngletParametres" Header="Paramètres" />
             <TabItem x:Name="OngletJournal" Header="Journal" />

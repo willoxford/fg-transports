@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lots 1 à 4, version 1.4.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 à 5, version 1.5.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -137,6 +137,21 @@ Pour avoir des exemples : « Réinitialiser les données de test ».
   Paramètres divers : taille des étiquettes, textes des conditions générales et du mail.
 
 
-12. VOS RETOURS
+12. LOT 5 : PALETTES EUROPE ET HAUSSE GASOIL (version 1.5.0)
+------------------------------------------------------------
+Palettes (connectez-vous en COLINE, secrétariat / compta, ou en LUDOVIC) :
+- Ouvrez un dossier avec « Palettes consignées » coché, onglet Pièces jointes : type « CMR signée », joignez un fichier.
+  La grille palettes s'ouvre : tapez chargées / rendues / livrées / reçues, Enregistrer.
+- Onglet « Palettes Europe » : le solde de chaque client (positif = nous lui devons des palettes), l'historique,
+  « Régularisation… » pour des palettes rendues plus tard, l'onglet « Palettes non apurées ».
+- « Récapitulatif… » : choisissez le client et la période > Visualiser, Imprimer ou Mail.
+Hausse gasoil (en LUDOVIC) :
+- Onglet « Hausse gasoil » : cochez les clients, la période (le mois dernier par défaut), tapez le % (ex. 3,5),
+  « 4. Aperçu » puis « 5. Valider ». Ouvrez un dossier de la période : la ligne 999 HAUSSE GASOIL est ajoutée (en italique).
+- Changez le prix du 301 dans ce dossier et enregistrez : la ligne 999 se recalcule.
+- Relancez la même hausse : c'est refusé (pas de doublon). « Modifier le %… » puis « Annuler la hausse » dans la liste.
+
+
+13. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

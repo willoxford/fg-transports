@@ -155,6 +155,9 @@
                                         <CheckBox x:Name="CasePalettes" Content="Palettes consignées (Europe)" IsChecked="{Binding PalettesConsignees}" Click="Recalculer" />
                                         <TextBlock Text="Nombre" Style="{StaticResource Libelle}" />
                                         <TextBox Width="50" Text="{Binding PalettesNombre, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
+                                        <Button x:Name="BoutonPalettes" Content="Grille palettes…" Tag="&#xE8FD;" Margin="6,0,0,0" Click="Palettes_Click"
+                                                ToolTip="Palettes Europe chargées, rendues, livrées, reçues (retour de la CMR signée)" />
+                                        <TextBlock x:Name="TexteSoldePalettes" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="8,0,10,0" />
                                         <CheckBox x:Name="CaseAdr" Content="Matières dangereuses (ADR)" IsChecked="{Binding Adr}" Click="Recalculer" Margin="10,3,14,3" />
                                     </WrapPanel>
                                     <Grid x:Name="PanneauAdr" Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=CaseAdr, Converter={StaticResource BoolVersVisibilite}}">
@@ -264,7 +267,17 @@
                             <Button Content="Retirer la ligne" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerPrefact_Click" />
                         </StackPanel>
                     </DockPanel>
-                    <DataGrid x:Name="GrillePrefact" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" CellEditEnding="Grille_CellEditEnding">
+                    <DataGrid x:Name="GrillePrefact" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" CellEditEnding="Grille_CellEditEnding" BeginningEdit="GrillePrefact_BeginningEdit">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EstHausseGasoil}" Value="True">
+                                        <Setter Property="FontStyle" Value="Italic" />
+                                        <Setter Property="ToolTip" Value="Ligne calculée par la hausse gasoil (onglet Hausse gasoil) : elle se met à jour toute seule." />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridComboBoxColumn x:Name="ColonneArticle" Header="Article" Width="230" SelectedValueBinding="{Binding ArticleId}" SelectedValuePath="Id" DisplayMemberPath="Affichage" />
                             <DataGridTextColumn Header="Libellé (si différent)" Binding="{Binding Libelle}" Width="*" />

@@ -54,3 +54,23 @@ public sealed record ConfirmationDoc(
 
 /// <summary>Formats réglables (Paramètres) : étiquettes notamment.</summary>
 public sealed record FormatsDoc(double EtiquetteLargeurMm = 100, double EtiquetteHauteurMm = 150);
+
+public sealed record LigneRecapPalettesDoc(DateTime Date, string Dossier, string? Libelle, string? Reference,
+    int Chargees, int Rendues, int Livrees, int Recues)
+{
+    public int Solde => Chargees - Rendues;
+}
+
+/// <summary>Récapitulatif palettes Europe d'un donneur d'ordre sur une période. Solde = chargées − rendues à l'expéditeur.</summary>
+public sealed record RecapPalettesDoc(AdresseDoc DonneurOrdre, string CodeTiers, DateTime Du, DateTime Au, int SoldeInitial,
+    IReadOnlyList<LigneRecapPalettesDoc> Lignes, SocieteDoc Societe)
+{
+    public int SoldeFinal => SoldeInitial + Lignes.Sum(l => l.Solde);
+
+    public static string Sens(int solde) => solde switch
+    {
+        > 0 => $"{solde} palette(s) Europe à vous rendre",
+        < 0 => $"{-solde} palette(s) Europe à nous rendre",
+        _ => "compte soldé",
+    };
+}

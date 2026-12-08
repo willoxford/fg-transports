@@ -170,6 +170,17 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
   (table `impressions`, affichée dans l'historique). Textes et formats dans `parametres` (groupe Documents), logo dans `societes`.
 - Mail : brouillon Outlook par automatisation (`Outlook.Application`), pièce jointe PDF, l'utilisateur envoie.
 
+### Lot 5 — Palettes Europe et hausse gasoil
+- `palettes_mouvements` : un mouvement par dossier (grille saisie au retour de la CMR, `dossier_id` unique) ou une
+  régularisation sans dossier. Le donneur d'ordre suit celui du dossier (déclencheurs). Solde = Σ (chargées − rendues).
+  Vues `v_palettes_soldes` et `v_palettes_non_apurees`. Récapitulatif : gabarit `GabaritRecapPalettes`.
+- `hausses_gasoil` (+ `hausses_gasoil_tiers`) : une opération par période ; `dossiers_prefacturation.hausse_gasoil_id`
+  marque la ligne ajoutée. Toute la règle est dans la base (`fg.gasoil_recalculer_dossier`), appelée à l'application,
+  à la modification du %, à l'annulation, et par déclencheurs quand un dossier ou sa préfacturation change :
+  dossier facturable, non facturé, donneur d'ordre soumis, date d'enlèvement dans la période ; montant = arrondi(base × % / 100, 2).
+  Pas de chevauchement de deux hausses actives pour un même client (refus). Journal : APPLICATION, MODIFICATION, ANNULATION.
+- Droits : `palettes.consulter`, `palettes.saisir`, `gasoil.consulter`, `gasoil.appliquer`.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

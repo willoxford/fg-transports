@@ -1,0 +1,32 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreRecapPalettes"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Récapitulatif palettes Europe" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20">
+        <TextBlock Text="Récapitulatif palettes Europe" Style="{StaticResource TitreSection}" Margin="0,0,0,4" />
+        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,12"
+                   Text="Pour un donneur d'ordre et une période : la liste des dossiers (chargées, rendues, livrées, reçues) puis le solde final. Gardé en interne ou envoyé au client sur demande." />
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="130" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+            <TextBlock Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
+            <ComboBox Grid.Column="1" x:Name="Donneur" Margin="0,3" IsEditable="True" IsTextSearchEnabled="True" TextSearch.TextPath="Code" />
+            <TextBlock Grid.Row="1" Text="Période" Style="{StaticResource LibelleObligatoire}" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
+                <TextBlock Text="du" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <DatePicker x:Name="Du" Width="125" />
+                <TextBlock Text="au" VerticalAlignment="Center" Margin="10,0,6,0" />
+                <DatePicker x:Name="Au" Width="125" />
+            </StackPanel>
+            <TextBlock Grid.Row="2" Text="Imprimante" Style="{StaticResource Libelle}" />
+            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="Imprimante" Margin="0,3" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Visualiser" Tag="&#xE890;" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Visualiser_Click" />
+            <Button Content="Imprimer" Tag="&#xE749;" Click="Imprimer_Click" />
+            <Button Content="Mail…" Tag="&#xE715;" Click="Mail_Click" />
+            <Button Content="Fermer" IsCancel="True" Margin="0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

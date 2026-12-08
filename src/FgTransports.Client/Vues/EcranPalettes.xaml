@@ -1,0 +1,73 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranPalettes"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <DockPanel Margin="8">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Padding="10,8" Margin="0,0,0,8">
+            <WrapPanel>
+                <Button x:Name="BoutonSaisir" Content="Saisir les palettes d'un dossier…" Tag="&#xE70F;" Style="{StaticResource BoutonPrincipal}" Click="SaisirDossier_Click" />
+                <Button x:Name="BoutonRegul" Content="Régularisation…" Tag="&#xE710;" Margin="6,0" Click="Regularisation_Click" />
+                <Button Content="Récapitulatif…" Tag="&#xE749;" Click="Recap_Click" />
+                <Button Content="Actualiser" Tag="&#xE72C;" Margin="6,0" Click="Actualiser_Click" />
+                <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                <TextBlock Foreground="{StaticResource TexteDiscret}" Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                           Text="Solde = palettes chargées − palettes rendues à l'expéditeur. Positif : nous devons des palettes au client. Négatif : il nous en doit." />
+            </WrapPanel>
+        </Border>
+        <TabControl x:Name="Vues" SelectionChanged="Vues_SelectionChanged">
+            <TabItem Header="Soldes par donneur d'ordre">
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="5*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="6*" />
+                    </Grid.ColumnDefinitions>
+                    <c:GrilleTableur x:Name="GrilleSoldes" NomDisposition="palettes.soldes" TitreExport="Soldes palettes Europe" SelectionChanged="Soldes_SelectionChanged">
+                        <c:GrilleTableur.Columns>
+                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" SortMemberPath="Code" Width="100" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Donneur d'ordre" Binding="{Binding RaisonSociale}" SortMemberPath="RaisonSociale" Width="*" />
+                            <DataGridTextColumn Header="Solde" Binding="{Binding Solde}" SortMemberPath="Solde" Width="60" FontWeight="Bold" />
+                            <DataGridTextColumn Header="Situation" Binding="{Binding SoldeTexte}" SortMemberPath="Solde" Width="130" />
+                            <DataGridTextColumn Header="Dernier mvt" Binding="{Binding DernierMouvement, StringFormat=dd/MM/yyyy}" SortMemberPath="DernierMouvement" Width="85" />
+                        </c:GrilleTableur.Columns>
+                    </c:GrilleTableur>
+                    <DockPanel Grid.Column="2">
+                        <TextBlock x:Name="TitreHistorique" DockPanel.Dock="Top" Style="{StaticResource TitreSection}" Margin="0,0,0,6" Text="Historique des mouvements" />
+                        <c:GrilleTableur x:Name="GrilleHistorique" NomDisposition="palettes.historique" TitreExport="Mouvements palettes Europe" MouseDoubleClick="Historique_DoubleClick">
+                            <c:GrilleTableur.Columns>
+                                <DataGridTextColumn Header="Date" Binding="{Binding DateMouvement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateMouvement" Width="80" />
+                                <DataGridTextColumn Header="Mouvement" Binding="{Binding Libelle}" SortMemberPath="Libelle" Width="*" />
+                                <DataGridTextColumn Header="Chargées" Binding="{Binding Chargees}" Width="62" />
+                                <DataGridTextColumn Header="Rendues" Binding="{Binding Rendues}" Width="62" />
+                                <DataGridTextColumn Header="Livrées" Binding="{Binding Livrees}" Width="58" />
+                                <DataGridTextColumn Header="Reçues" Binding="{Binding Recues}" Width="58" />
+                                <DataGridTextColumn Header="Solde" Binding="{Binding SoldeCumule}" Width="55" FontWeight="Bold" />
+                            </c:GrilleTableur.Columns>
+                        </c:GrilleTableur>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Palettes non apurées">
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,6"
+                               Text="Dossiers « palettes consignées » dont le solde n'est pas à zéro, ou livrés sans que la grille palettes ait été remplie. Double-clic : ouvrir la grille." />
+                    <c:GrilleTableur x:Name="GrilleNonApurees" NomDisposition="palettes.nonapurees" TitreExport="Palettes non apurées" MouseDoubleClick="NonApurees_DoubleClick">
+                        <c:GrilleTableur.Columns>
+                            <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateEnlevement" Width="85" />
+                            <DataGridTextColumn Header="Client" Binding="{Binding DonneurCode}" SortMemberPath="DonneurCode" Width="100" />
+                            <DataGridTextColumn Header="Nom" Binding="{Binding DonneurNom}" SortMemberPath="DonneurNom" Width="*" />
+                            <DataGridTextColumn Header="Consignées" Binding="{Binding PalettesNombre}" Width="75" />
+                            <DataGridTextColumn Header="Chargées" Binding="{Binding Chargees}" Width="62" />
+                            <DataGridTextColumn Header="Rendues" Binding="{Binding Rendues}" Width="62" />
+                            <DataGridTextColumn Header="Livrées" Binding="{Binding Livrees}" Width="58" />
+                            <DataGridTextColumn Header="Reçues" Binding="{Binding Recues}" Width="58" />
+                            <DataGridTextColumn Header="Solde" Binding="{Binding Solde}" Width="55" FontWeight="Bold" />
+                            <DataGridTextColumn Header="Motif" Binding="{Binding Motif}" SortMemberPath="Motif" Width="140" />
+                        </c:GrilleTableur.Columns>
+                    </c:GrilleTableur>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>
