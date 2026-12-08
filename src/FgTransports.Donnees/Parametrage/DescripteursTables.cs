@@ -126,6 +126,24 @@ public static class DescripteursTables
             Ordre, Actif,
         ], "ordre", "Couleur, libellé et déclencheur de chaque statut. Un document joint peut poser un statut (commande du client → OTCLIENT, CMR signée → LIVRÉ)."),
 
+        new("types_planning", "Plannings", "Exploitation", Param,
+        [
+            new("code", "N°", Obligatoire: true, Largeur: 50),
+            new("libelle", "Planning", Obligatoire: true, Largeur: 260),
+            new("agence_id", "Agence", TypeColonne.Reference, TableReference: "agences", ColonneReference: "nom", Largeur: 180),
+            new("affretement", "Planning de l'affréteur", TypeColonne.Booleen, Largeur: 150, Aide: "Les lots en sortent dès que le chargeur et le livreur sont attribués"),
+            Ordre, Actif,
+        ], "ordre, code", "Les plannings sont des vues sur les étapes des dossiers. Les étapes de chaque sens et service se règlent dans « Étapes par sens et service »."),
+
+        new("regles_etapes", "Étapes par sens et service", "Exploitation", Param,
+        [
+            new("sens_id", "Sens (vide = tous)", TypeColonne.Reference, TableReference: "sens", ColonneReference: "code", Largeur: 140),
+            new("service_id", "Service", TypeColonne.Reference, Obligatoire: true, TableReference: "services", ColonneReference: "code", Largeur: 140),
+            new("ordre", "Ordre", TypeColonne.Entier, Obligatoire: true, Largeur: 60),
+            new("nature", "Étape (RAMASSE, TRACTION, LIVRAISON, AFFRETEMENT)", Obligatoire: true, Largeur: 300, Majuscules: true),
+            new("type_planning_id", "Planning", TypeColonne.Reference, Obligatoire: true, TableReference: "types_planning", ColonneReference: "libelle", Largeur: 240),
+        ], "service_id, sens_id, ordre", "Pour chaque sens et service : les étapes suivies par le dossier et le planning de chacune. On ajoute une traction quand on change de région. Les nouveaux dossiers suivent ces règles ; un dossier existant est mis à jour quand on change son sens ou son service."),
+
         new("trajets", "Trajets mémorisés (km)", "Exploitation", Param,
         [
             new("pays_depart", "Pays dép.", Obligatoire: true, Largeur: 70, Majuscules: true),

@@ -148,6 +148,34 @@ public static class DonneesExemple
                     new { id, statut }, tx);
             _ = poids;
         }
+
+        // Quelques groupages : une ramasse à Mazères et une traction arrivée ce matin à Lesquin (pour les arrivages).
+        var ramasses = (await cnx.QueryAsync<long>("""
+            select e.id from fg.etapes e join fg.dossiers d on d.id = e.dossier_id join fg.sens s on s.id = d.sens_id
+             where e.nature = 'RAMASSE' and s.code = 'LILLE_LIV' order by d.numero limit 6
+            """, transaction: tx)).ToArray();
+        if (ramasses.Length >= 4)
+        {
+            var g1 = await cnx.ExecuteScalarAsync<long>("""
+                insert into fg.groupages (numero, nature, agence_id, sens_id, chauffeur_id, date_depart, destinataire_id)
+                values (fg.prochain_numero('GROUPAGE'), 'RAMASSE', (select id from fg.agences where code = 'SUD'), (select id from fg.sens where code = 'LILLE_LIV'),
+                        (select id from fg.tiers where code = 'CHRIS33CAZ'), now() - interval '1 day', (select id from fg.tiers where code = 'MAZZA33CAZ'))
+                returning id
+                """, transaction: tx);
+            await cnx.ExecuteAsync("select fg.grouper(@g1, @e)", new { g1, e = ramasses[..4] }, tx);
+            var tractions = (await cnx.QueryAsync<long>("select id from fg.etapes where nature = 'TRACTION' and dossier_id in (select dossier_id from fg.etapes where id = any(@e))",
+                new { e = ramasses[..4] }, tx)).ToArray();
+            var g2 = await cnx.ExecuteScalarAsync<long>("""
+                insert into fg.groupages (numero, nature, agence_id, sens_id, chauffeur_id, tracteur_id, remorque_id, date_depart, date_arrivee,
+                                          expediteur_id, destinataire_id, correspondant_id)
+                values (fg.prochain_numero('GROUPAGE'), 'TRACTION', (select id from fg.agences where code = 'SUD'), (select id from fg.sens where code = 'LILLE_LIV'),
+                        (select id from fg.tiers where code = 'DAVID33LAN'), (select id from fg.vehicules where immatriculation = 'AA-123-AA'),
+                        (select id from fg.vehicules where immatriculation = 'SR-001-AA'), current_date - interval '4 hours', current_date + interval '5 hours',
+                        (select id from fg.tiers where code = 'MAZZA33CAZ'), (select id from fg.tiers where code = 'MAZZA59VIL'), (select id from fg.tiers where code = 'RELAI45ORL'))
+                returning id
+                """, transaction: tx);
+            await cnx.ExecuteAsync("select fg.grouper(@g2, @tractions)", new { g2, tractions }, tx);
+        }
     }
 
     private static object T(string code, string nom, string? adr, string cp, string ville, string pays = "FR", string? tel = null,

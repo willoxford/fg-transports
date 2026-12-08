@@ -67,8 +67,9 @@
                 <MenuItem x:Name="MenuDroute" Header="D-ROUTE — Dossiers" Click="OuvrirDossiers_Click" />
                 <MenuItem x:Name="MenuDrouteNouveau" Header="Nouveau dossier" InputGestureText="Alt+A" Click="NouveauDossier_Click" />
                 <Separator />
-                <MenuItem Header="G-ROUTE — Groupages" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
-                <MenuItem Header="Plannings" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
+                <MenuItem x:Name="MenuGroupages" Header="G-ROUTE — Groupages" Click="OuvrirGroupages_Click" />
+                <MenuItem x:Name="MenuPlannings" Header="Plannings" Click="OuvrirPlannings_Click" />
+                <MenuItem x:Name="MenuArrivages" Header="Arrivages du matin" Click="OuvrirArrivages_Click" />
                 <MenuItem Header="Palettes Europe" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
                 <MenuItem Header="Hausse gasoil" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
             </MenuItem>
@@ -150,8 +151,9 @@
         <TabControl x:Name="Onglets" Margin="12,8,12,10" SelectionChanged="Onglets_SelectionChanged">
             <TabItem x:Name="OngletAccueil" Header="Accueil" />
             <TabItem x:Name="OngletDossiers" Header="D-ROUTE" />
-            <TabItem Header="G-ROUTE" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Groupages : disponible au lot 3" />
-            <TabItem Header="Plannings" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
+            <TabItem x:Name="OngletGroupages" Header="G-ROUTE" />
+            <TabItem x:Name="OngletPlannings" Header="Plannings" />
+            <TabItem x:Name="OngletArrivages" Header="Arrivages" />
             <TabItem Header="À facturer" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
             <TabItem Header="Suivi des factures" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
             <TabItem Header="Facturation fournisseur" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 7" />

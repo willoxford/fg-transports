@@ -24,6 +24,10 @@ public static class Droits
     public const string DossiersSupprimer = "dossiers.supprimer";
     public const string DossiersStatut = "dossiers.statut";
     public const string DossiersFactures = "dossiers.factures";
+    public const string PlanningsConsulter = "plannings.consulter";
+    public const string GroupagesCreer = "groupages.creer";
+    public const string GroupagesModifier = "groupages.modifier";
+    public const string GroupagesSupprimer = "groupages.supprimer";
 }
 
 /// <summary>Les droits d'un utilisateur connecté.</summary>

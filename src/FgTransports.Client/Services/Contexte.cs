@@ -22,6 +22,8 @@ public sealed class Contexte : IAsyncDisposable
     public DepotDocuments Documents { get; }
     public DepotListes Listes { get; }
     public DepotDossiers Dossiers { get; }
+    public DepotPlannings Plannings { get; }
+    public DepotGroupages Groupages { get; }
     public static string VersionLogiciel => typeof(Contexte).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
     private readonly EcouteurChangements _ecouteur;
@@ -47,6 +49,8 @@ public sealed class Contexte : IAsyncDisposable
         Documents = new DepotDocuments(b);
         Listes = new DepotListes(b);
         Dossiers = new DepotDossiers(b);
+        Plannings = new DepotPlannings(b);
+        Groupages = new DepotGroupages(b);
         _ecouteur = new EcouteurChangements(b);
         _ecouteur.ChangementRecu += c => Application.Current?.Dispatcher.BeginInvoke(() => Distribuer(c));
         _ecouteur.EtatLiaison += ok => Application.Current?.Dispatcher.BeginInvoke(() => LiaisonTempsReel?.Invoke(ok));

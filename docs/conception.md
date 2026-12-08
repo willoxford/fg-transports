@@ -148,6 +148,20 @@ déclencheur sur `documents` (le type du document joint pose le statut), verrou 
 totaux recalculés à chaque ligne de préfacturation. Calculs (ml, poids taxable, CO2 = km × indice × t / 1 000, marge, alertes)
 dans `Domaine.Dossiers`, testés. Le poids taxable est une information : le prix est saisi d'après la commande.
 
+### Lot 3 — Plannings et groupages
+| Table / vue | Contenu |
+|---|---|
+| `types_planning` | plannings paramétrables (agence, planning de l'affréteur) |
+| `regles_etapes` | sens (ou tous) + service → étapes (RAMASSE, TRACTION, LIVRAISON, AFFRETEMENT) → planning |
+| `etapes` | une étape d'un dossier : planning, statut propre (À CHARGER…), groupage, ordres d'enlèvement / de livraison, affectation (traction) |
+| `groupages` | voyages : nature, chauffeur, tracteur, semi, relais, ETD / ETA, clôture |
+| `v_etapes`, `v_planning` | toutes les étapes / celles affichées dans les plannings (règles du §10 et du §12) |
+
+Règles dans la base : étapes générées à la création du dossier et quand son sens ou son service change (les étapes groupées
+sont conservées) ; `fg.grouper` / `fg.degrouper` ; le chauffeur du groupage est recopié dans « Enlèvement par » (ramasse)
+ou « Livraison par » (livraison), aussi quand il change ; statut d'étape (`fg.poser_statut_etapes`, un statut « livré »
+s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît qu'une fois la traction groupée.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

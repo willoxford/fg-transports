@@ -141,6 +141,23 @@ public sealed class DepotGroupages(Base b)
             "select * from fg.v_etapes where groupage_id = @groupageId order by coalesce(ordre_enlevement, ordre_livraison), numero",
             new { groupageId })).AsList());
 
+    public Task<IReadOnlyList<ElementCode>> VehiculesAsync(bool remorques)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<ElementCode>)(await c.QueryAsync<ElementCode>(
+            """
+            select v.id, v.immatriculation as code, v.immatriculation || coalesce(' — ' || v.libelle, '') as libelle
+              from fg.vehicules v join fg.types_vehicule t on t.id = v.type_vehicule_id
+             where v.actif and t.est_remorque = @remorques order by v.immatriculation
+            """, new { remorques })).AsList());
+
+    /// <summary>Étapes pas encore groupées d'un dossier (par n° ou référence d'enlèvement), du type du groupage.</summary>
+    public Task<IReadOnlyList<LignePlanning>> EtapesAGrouperAsync(string texte, string natureGroupage)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<LignePlanning>)(await c.QueryAsync<LignePlanning>(
+            """
+            select * from fg.v_planning
+             where groupage_id is null and (numero = @t or ref_enlevement ilike @t)
+               and (nature = @n or (@n = 'DISTRIBUTION' and nature in ('RAMASSE', 'LIVRAISON')))
+            """, new { t = texte.Trim(), n = natureGroupage })).AsList());
+
     /// <summary>Crée un groupage et y met les étapes choisies. Le chauffeur s'inscrit dans « Enlèvement / Livraison par ».</summary>
     public async Task<FicheGroupage> CreerAsync(FicheGroupage g, IReadOnlyCollection<long> etapes)
     {
@@ -184,7 +201,7 @@ public sealed class DepotGroupages(Base b)
         => b.EnTransactionAsync(async (c, tx) =>
         {
             for (var i = 0; i < etapesDansLOrdre.Count; i++)
-                await c.ExecuteAsync(livraison ? "update fg.etapes set ordre_livraison = @o where id = @id" : "update fg.etapes set ordre_enlevement = @o where id = @id",
+                await c.ExecuteAsync(livraison ? "update fg.etapes set ordre_livraison = @o where id = @id" : "update fg.etapes set ordre_enlevement = @o, ordre_livraison = coalesce(ordre_livraison, @o) where id = @id",
                     new { o = i + 1, id = etapesDansLOrdre[i] }, tx);
         });
 

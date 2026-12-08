@@ -1,0 +1,122 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreGroupage"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:FgTransports.Client.Services"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Groupage" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1150" Height="820" MinWidth="880" MinHeight="560" WindowStartupLocation="CenterOwner"
+        s:Clavier.EntreeCommeTab="True">
+    <Window.Resources>
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
+    </Window.Resources>
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,0,0,1" Padding="16,10">
+            <DockPanel>
+                <TextBlock x:Name="Totaux" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <TextBlock x:Name="TitreFiche" Style="{StaticResource TitrePage}" />
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="16,8">
+            <DockPanel>
+                <Button x:Name="BoutonSupprimer" DockPanel.Dock="Left" Content="Supprimer le groupage" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Margin="0" Click="Supprimer_Click" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
+                    <Button Content="Fermer (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Top" Margin="16,8,16,0">
+            <Border x:Name="BandeauSemi" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
+                <TextBlock Text="Rappel : la semi n'est pas renseignée. Elle permet au quai d'arrivée de savoir, le matin, dans quelle semi se trouve chaque lot." TextWrapping="Wrap" />
+            </Border>
+            <Border x:Name="BandeauCloture" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
+                <TextBlock Text="Groupage clôturé : on ne peut plus y mettre ni en retirer de lots (décochez « Clôturé » pour le rouvrir)." TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <Grid Margin="16,8,16,8">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+            <Border Style="{StaticResource Carte}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" /><ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                    <TextBlock Text="Type" Style="{StaticResource LibelleObligatoire}" />
+                    <ComboBox x:Name="ChampNature" Grid.Column="1" SelectedValuePath="Tag" SelectedValue="{Binding Nature}">
+                        <ComboBoxItem Content="Ramasse" Tag="RAMASSE" />
+                        <ComboBoxItem Content="Traction" Tag="TRACTION" />
+                        <ComboBoxItem Content="Livraison" Tag="LIVRAISON" />
+                        <ComboBoxItem Content="Distribution (ramasse + livraison)" Tag="DISTRIBUTION" />
+                    </ComboBox>
+                    <TextBlock Grid.Column="2" Text="Chauffeur" Style="{StaticResource LibelleObligatoire}" />
+                    <c:SelecteurTiers x:Name="ChampChauffeur" Grid.Column="3" Grid.ColumnSpan="3" Margin="0,2" />
+                    <TextBlock Grid.Row="1" Text="Sens" Style="{StaticResource Libelle}" />
+                    <ComboBox x:Name="ChampSens" Grid.Row="1" Grid.Column="1" DisplayMemberPath="Libelle" SelectedValuePath="Id" SelectedValue="{Binding SensId}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Tracteur" Style="{StaticResource Libelle}" />
+                    <ComboBox x:Name="ChampTracteur" Grid.Row="1" Grid.Column="3" DisplayMemberPath="Libelle" SelectedValuePath="Id" SelectedValue="{Binding TracteurId}" />
+                    <TextBlock Grid.Row="1" Grid.Column="4" Text="Semi" Style="{StaticResource LibelleObligatoire}" />
+                    <ComboBox x:Name="ChampRemorque" Grid.Row="1" Grid.Column="5" DisplayMemberPath="Libelle" SelectedValuePath="Id" SelectedValue="{Binding RemorqueId}"
+                              SelectionChanged="Semi_Changed" />
+                    <TextBlock Grid.Row="2" Text="Expéditeur" Style="{StaticResource Libelle}" />
+                    <c:SelecteurTiers x:Name="ChampExpediteur" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2" />
+                    <TextBlock Grid.Row="2" Grid.Column="3" Text="Destinataire" Style="{StaticResource Libelle}" HorizontalAlignment="Right" />
+                    <c:SelecteurTiers x:Name="ChampDestinataire" Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="2" Margin="0,2" />
+                    <TextBlock Grid.Row="3" Text="Départ (ETD)" Style="{StaticResource Libelle}" />
+                    <TextBox x:Name="ChampDepart" Grid.Row="3" Grid.Column="1" ToolTip="jj/mm/aaaa hh:mm" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="Arrivée (ETA)" Style="{StaticResource Libelle}" />
+                    <TextBox x:Name="ChampArrivee" Grid.Row="3" Grid.Column="3" ToolTip="jj/mm/aaaa hh:mm" />
+                    <TextBlock Grid.Row="3" Grid.Column="4" Text="Relais" Style="{StaticResource Libelle}" />
+                    <c:SelecteurTiers x:Name="ChampCorrespondant" Grid.Row="3" Grid.Column="5" Margin="0,2" />
+                </Grid>
+            </Border>
+
+            <DockPanel Grid.Row="1">
+                <Expander DockPanel.Dock="Top" Header="Autres informations (km, références, commentaires)" Margin="0,0,0,8">
+                    <WrapPanel Margin="0,6,0,0">
+                        <TextBlock Text="Km effectués" Style="{StaticResource Libelle}" />
+                        <TextBox Width="80" Text="{Binding Km, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Text="Référence" Style="{StaticResource Libelle}" Margin="12,0,8,0" />
+                        <TextBox Width="160" Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="Commentaires" Style="{StaticResource Libelle}" Margin="12,0,8,0" />
+                        <TextBox Width="360" Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Content="Clôturé" IsChecked="{Binding Cloture}" Margin="12,3,0,3" />
+                    </WrapPanel>
+                </Expander>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <TextBox x:Name="AjoutReference" Width="180" Tag="entree-libre" KeyDown="AjoutReference_KeyDown"
+                                 ToolTip="Tapez un n° de dossier ou une référence d'enlèvement puis Entrée pour l'ajouter" />
+                        <Button Content="Ajouter" Tag="&#xE710;" Click="Ajouter_Click" />
+                        <Button Content="Retirer" Tag="&#xE738;" Click="Retirer_Click" />
+                        <Button Content="↑" MinWidth="34" Click="Monter_Click" ToolTip="Monter (ou glisser-déposer la ligne)" />
+                        <Button Content="↓" MinWidth="34" Click="Descendre_Click" ToolTip="Descendre" />
+                    </StackPanel>
+                    <TextBlock Text="Lots du groupage — l'ordre de la liste est l'ordre d'enlèvement (glisser-déposer pour le changer)" Style="{StaticResource TitreSection}" Margin="0" VerticalAlignment="Center" />
+                </DockPanel>
+                <c:GrilleTableur x:Name="Grille" NomDisposition="groupage" TitreExport="Groupage" AllowDrop="True" CanUserSortColumns="False"
+                                 PreviewMouseLeftButtonDown="Grille_PreviewMouseLeftButtonDown" PreviewMouseMove="Grille_PreviewMouseMove" Drop="Grille_Drop"
+                                 MouseDoubleClick="Grille_MouseDoubleClick">
+                    <c:GrilleTableur.Columns>
+                        <DataGridTextColumn Header="Ordre" Binding="{Binding OrdreEnlevement}" Width="50" />
+                        <DataGridTextColumn Header="Étape" Binding="{Binding NatureLibelle}" Width="75" />
+                        <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" Width="80" FontWeight="SemiBold" />
+                        <DataGridTemplateColumn Header="Statut" Width="100" CellTemplate="{StaticResource PastilleStatut}" />
+                        <DataGridTextColumn Header="Client" Binding="{Binding DoCode}" Width="100" />
+                        <DataGridTextColumn Header="Expéditeur" Binding="{Binding ExpNom}" Width="150" />
+                        <DataGridTextColumn Header="Exp. ville" Binding="{Binding ExpVille}" Width="110" />
+                        <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" Width="150" />
+                        <DataGridTextColumn Header="Dest. ville" Binding="{Binding DesVille}" Width="110" />
+                        <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" Width="45" />
+                        <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" />
+                        <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="55" />
+                        <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" Width="70" />
+                        <DataGridTextColumn Header="Instructions" Binding="{Binding Commentaires}" Width="*" />
+                    </c:GrilleTableur.Columns>
+                </c:GrilleTableur>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

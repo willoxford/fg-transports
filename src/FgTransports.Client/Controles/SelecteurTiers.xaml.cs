@@ -33,6 +33,8 @@ public partial class SelecteurTiers : UserControl
 
     public event Action? TiersChange;
 
+    public new void Focus() => Saisie.Focus();
+
     public SelecteurTiers()
     {
         InitializeComponent();

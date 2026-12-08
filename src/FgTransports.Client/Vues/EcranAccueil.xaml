@@ -11,7 +11,7 @@
                 <StackPanel>
                     <TextBlock Text="Ce qui arrive" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" LineHeight="21"
-                               Text="Lot 3 : plannings et groupages.  •  Lot 4 : CMR, manifestes, étiquettes, confirmations d'affrètement.  •  Lot 5 : palettes Europe et hausse gasoil.  •  Lot 6 : facturation client.  •  Lot 7 : facturation fournisseur.  •  Lot 8 : reprise des données de Winfret. Chaque nouvelle version s'installe avec « Mettre à jour »." />
+                               Text="Lot 4 : CMR, manifestes, étiquettes, confirmations d'affrètement.  •  Lot 5 : palettes Europe et hausse gasoil.  •  Lot 6 : facturation client.  •  Lot 7 : facturation fournisseur.  •  Lot 8 : reprise des données de Winfret. Chaque nouvelle version s'installe avec « Mettre à jour »." />
                 </StackPanel>
             </Border>
         </StackPanel>

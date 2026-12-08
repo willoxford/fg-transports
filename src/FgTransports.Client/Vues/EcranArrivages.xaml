@@ -1,0 +1,36 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranArrivages"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:FgTransports.Client.Controles">
+    <DockPanel Margin="8">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Padding="10,8" Margin="0,0,0,8">
+            <WrapPanel>
+                <TextBlock Text="Arrivages du matin à" Style="{StaticResource LibelleObligatoire}" />
+                <ComboBox x:Name="Agence" Width="200" DisplayMemberPath="Libelle" SelectionChanged="Filtre_Changed" />
+                <TextBlock Text="le" Style="{StaticResource Libelle}" Margin="10,0,6,0" />
+                <DatePicker x:Name="Jour" Width="120" SelectedDateChanged="Filtre_Changed" />
+                <Button Content="Actualiser" Tag="&#xE72C;" Margin="14,0,6,0" Click="Actualiser_Click" />
+                <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                <TextBlock Foreground="{StaticResource TexteDiscret}" Margin="14,0,0,0" VerticalAlignment="Center"
+                           Text="Tractions arrivées depuis la veille à midi : chaque semi et les lots à décharger, sans ouvrir les portes." />
+            </WrapPanel>
+        </Border>
+        <TextBlock x:Name="Totaux" DockPanel.Dock="Bottom" Margin="0,8,0,0" FontWeight="SemiBold" />
+        <c:GrilleTableur x:Name="Grille" NomDisposition="arrivages" TitreExport="Arrivages">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Semi" Binding="{Binding Semi}" SortMemberPath="Semi" Width="110" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Traction" Binding="{Binding Groupage}" SortMemberPath="Groupage" Width="85" />
+                <DataGridTextColumn Header="Chauffeur" Binding="{Binding Chauffeur}" SortMemberPath="Chauffeur" Width="100" />
+                <DataGridTextColumn Header="Arrivée" Binding="{Binding DateArriveeLocal, StringFormat=dd/MM HH:mm}" SortMemberPath="DateArrivee" Width="85" />
+                <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="80" />
+                <DataGridTextColumn Header="Client" Binding="{Binding DoCode}" SortMemberPath="DoCode" Width="100" />
+                <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" SortMemberPath="DesNom" Width="170" />
+                <DataGridTextColumn Header="Ville" Binding="{Binding DesVille}" SortMemberPath="DesVille" Width="120" />
+                <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="45" />
+                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" />
+                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" />
+                <DataGridTextColumn Header="Instructions" Binding="{Binding Commentaires}" SortMemberPath="Commentaires" Width="*" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</UserControl>

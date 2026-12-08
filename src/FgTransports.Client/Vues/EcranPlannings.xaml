@@ -1,0 +1,34 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranPlannings"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="8">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Padding="10,8" Margin="0,0,0,8">
+            <StackPanel>
+                <WrapPanel>
+                    <TextBlock Text="Plannings :" Style="{StaticResource LibelleObligatoire}" />
+                    <ItemsControl x:Name="ChoixPlannings">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </WrapPanel>
+                <WrapPanel Margin="0,6,0,0">
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="{StaticResource Primaire}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="Recherche" Width="200" TextChanged="Recherche_TextChanged" ToolTip="Filtre instantané : n°, client, ville, chauffeur…" />
+                    <TextBlock Text="Jusqu'au" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
+                    <DatePicker x:Name="DateFiltre" Width="120" SelectedDateChanged="Filtre_Changed" />
+                    <CheckBox x:Name="DateExacte" Content="date exacte" Margin="6,0,0,0" Click="Filtre_Changed" />
+                    <TextBlock Text="CP / ville" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
+                    <TextBox x:Name="CpVille" Width="100" KeyDown="Champ_KeyDown" LostFocus="Filtre_Changed" />
+                    <TextBlock Text="Pays" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
+                    <TextBox x:Name="Pays" Width="40" MaxLength="2" CharacterCasing="Upper" KeyDown="Champ_KeyDown" LostFocus="Filtre_Changed" />
+                    <TextBlock Text="Sens" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
+                    <ComboBox x:Name="Sens" Width="110" DisplayMemberPath="Libelle" SelectionChanged="Filtre_Changed" />
+                    <CheckBox x:Name="AGrouper" Content="Seulement les lignes à grouper" Margin="14,0,0,0" Click="Filtre_Changed" />
+                    <Button Content="Actualiser" Tag="&#xE72C;" Margin="14,0,0,0" Click="Actualiser_Click" />
+                </WrapPanel>
+                <TextBlock Foreground="{StaticResource TexteDiscret}" Margin="0,6,0,0" FontSize="11.5"
+                           Text="Sélectionnez des lignes (Ctrl+clic ou glisser), puis clic droit : créer un groupage, insérer dans un groupage, affecter un chauffeur (pré-planning), changer le statut." />
+            </StackPanel>
+        </Border>
+        <Grid x:Name="Panneaux" />
+    </DockPanel>
+</UserControl>

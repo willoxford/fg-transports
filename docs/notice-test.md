@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lots 1 et 2, version 1.2.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 à 3, version 1.3.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -111,6 +111,20 @@ Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
 - Paramètres > Exploitation : sens, services, statuts (couleurs), trajets mémorisés.
 
 
-10. VOS RETOURS
+10. LOT 3 : PLANNINGS ET GROUPAGES (version 1.3.0)
+-------------------------------------------------
+Pour avoir des exemples : « Réinitialiser les données de test ».
+- Onglet Plannings : cochez « Distribution Bordeaux » et « Traction destination Lille » : ils s'affichent côte à côte.
+- Sélectionnez plusieurs lignes (Ctrl+clic), clic droit > Affecter un chauffeur (CHRIS33CAZ) : c'est le pré-planning.
+- Clic droit > Créer un groupage : la fiche du groupage s'ouvre avec le chauffeur repris.
+- Dans la fiche groupage : choisissez la semi, glissez les lignes pour changer l'ordre, enregistrez.
+  Ouvrez un dossier du groupage : « Enlèvement par » est rempli.
+- Groupez la traction d'un dossier : sa livraison apparaît dans « Distribution Lille ».
+- Clic droit > Changer le statut > À CHARGER : seule la ligne choisie change (pas la livraison du même dossier).
+- Dans un dossier, cochez « Enlèvement ON TRUCK » : la ramasse disparaît du planning.
+- Onglet G-ROUTE : tous les groupages. Onglet Arrivages : choisissez Lesquin, la traction de ce matin et sa semi.
+
+
+11. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

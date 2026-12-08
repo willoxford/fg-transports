@@ -94,6 +94,15 @@ public static class EssaiAutomatique
             await Task.Delay(800);
             recherche.Close();
             Etape("Recherche globale ouverte");
+
+            var groupages = await ctx.Groupages.ListerAsync(new Donnees.Depots.FiltreGroupages(null, null));
+            Etape($"Groupages en base : {groupages.Count}");
+            if (groupages.Count > 0)
+            {
+                FenetreGroupage.Ouvrir(ctx, groupages[0].Id, fenetre);
+                await Task.Delay(2500);
+                Etape($"Groupage ouvert : {groupages[0].Numero} ({groupages[0].Lots} lots)");
+            }
             foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
 
             // Sauvegarde par le service du serveur.

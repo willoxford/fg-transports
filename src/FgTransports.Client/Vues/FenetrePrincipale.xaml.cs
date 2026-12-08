@@ -27,6 +27,9 @@ public partial class FenetrePrincipale : Window
     private readonly Contexte? _ctx;
     private ListeTiers? _tiers;
     private ListeDossiers? _dossiers;
+    private ListeGroupages? _groupages;
+    private EcranPlannings? _plannings;
+    private EcranArrivages? _arrivages;
     private EcranParametres? _parametres;
     private EcranJournal? _journal;
     private EcranAccueil? _accueil;
@@ -55,6 +58,21 @@ public partial class FenetrePrincipale : Window
             MenuDroute.Visibility = Visibility.Collapsed;
         }
         MenuNouveauDossier.IsEnabled = MenuDrouteNouveau.IsEnabled = BarreNouveauDossier.IsEnabled = ctx.Droits.A(Droits.DossiersCreer);
+
+        if (ctx.Droits.A(Droits.PlanningsConsulter))
+        {
+            _groupages = new ListeGroupages(ctx);
+            OngletGroupages.Content = _groupages;
+            _plannings = new EcranPlannings(ctx);
+            OngletPlannings.Content = _plannings;
+            _arrivages = new EcranArrivages(ctx);
+            OngletArrivages.Content = _arrivages;
+        }
+        else
+        {
+            foreach (var o in new[] { OngletGroupages, OngletPlannings, OngletArrivages }) o.Visibility = Visibility.Collapsed;
+            foreach (var m in new[] { MenuGroupages, MenuPlannings, MenuArrivages }) m.Visibility = Visibility.Collapsed;
+        }
 
         _accueil = new EcranAccueil(ctx, this);
         OngletAccueil.Content = _accueil;
@@ -163,6 +181,10 @@ public partial class FenetrePrincipale : Window
     }
 
     private void OuvrirDossiers_Click(object sender, RoutedEventArgs e) => OuvrirDossiers();
+    public void OuvrirPlannings() { if (_plannings is not null) Onglets.SelectedItem = OngletPlannings; }
+    private void OuvrirGroupages_Click(object sender, RoutedEventArgs e) { if (_groupages is not null) Onglets.SelectedItem = OngletGroupages; }
+    private void OuvrirPlannings_Click(object sender, RoutedEventArgs e) => OuvrirPlannings();
+    private void OuvrirArrivages_Click(object sender, RoutedEventArgs e) { if (_arrivages is not null) Onglets.SelectedItem = OngletArrivages; }
 
     public void OuvrirTiers()
     {
@@ -211,6 +233,8 @@ public partial class FenetrePrincipale : Window
     {
         if (Onglets.SelectedContent is ListeTiers l) l.ExporterExcel();
         else if (Onglets.SelectedContent is ListeDossiers d) d.ExporterExcel();
+        else if (Onglets.SelectedContent is ListeGroupages g) g.ExporterExcel();
+        else if (Onglets.SelectedContent is EcranPlannings p) _ = p.ExporterAsync();
         else if (Onglets.SelectedContent is EcranJournal j) j.ExporterExcel();
         else Notifications.Afficher("Ouvrez d'abord une liste (Tiers, Journal) pour l'exporter.");
     }
@@ -225,6 +249,9 @@ public partial class FenetrePrincipale : Window
         {
             case ListeTiers l: await l.ActualiserAsync(); break;
             case ListeDossiers d: await d.ActualiserAsync(); break;
+            case ListeGroupages g: await g.ActualiserAsync(); break;
+            case EcranPlannings p: await p.ChargerAsync(); break;
+            case EcranArrivages a2: await a2.ChargerAsync(); break;
             case EcranJournal j: await j.ActualiserAsync(); break;
             case EcranAccueil a: await a.ActualiserAsync(); break;
         }
@@ -363,6 +390,11 @@ public partial class FenetrePrincipale : Window
     {
         // Les fiches non enregistrées demandent confirmation avant de fermer.
         foreach (var f in OwnedWindows.OfType<FenetreTiers>().ToList())
+        {
+            f.Activate();
+            if (!f.PeutFermer()) { e.Cancel = true; return; }
+        }
+        foreach (var f in OwnedWindows.OfType<FenetreGroupage>().ToList())
         {
             f.Activate();
             if (!f.PeutFermer()) { e.Cancel = true; return; }
