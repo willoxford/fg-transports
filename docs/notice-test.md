@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lot 1 : le socle)
+FG TRANSPORTS — NOTICE DE TEST (lot 1 : le socle, version 1.1.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -69,7 +69,7 @@ Double-cliquez deux fois sur « FG Transports » et connectez-vous avec deux com
 6. PARAMÈTRES ET JOURNAL (LUDOVIC)
 ----------------------------------
 - Emballages : corrigez le métrage de chaque emballage (80x120 = 0,40 ml).
-- Utilisateurs : créez-en un, puis « Mot de passe… » pour lui donner un mot de passe provisoire.
+- Utilisateurs : créez-en un, puis « Changer le mot de passe… » pour lui en donner un.
 - Société : vérifiez les mentions (SIRET 347 574 857 00046).
 - Sauvegardes : horaires, puis « Sauvegarder maintenant ».
 - Onglet Journal : tout ce qui a été fait, par qui, quand.
@@ -83,6 +83,16 @@ Double-cliquez deux fois sur « FG Transports » et connectez-vous avec deux com
 - « Mettre à jour » : dit qu'il n'y a rien de nouveau (vous avez la dernière version).
 
 
-8. VOS RETOURS
+8. NOUVEAU EN 1.1.0
+-------------------
+- Menus en haut (Fichier, Tiers, Paramètres…) et barre d'outils avec icônes.
+- Fichier > Tout enregistrer (Ctrl+Maj+S) : enregistre toutes les fiches ouvertes d'un coup.
+- Page d'accueil avec des tuiles.
+- En LUDOVIC : Paramètres > Utilisateurs, sélectionnez un utilisateur,
+  « Changer le mot de passe… » (bouton Générer, case « devra le changer ») et « Débloquer ».
+- Fichier > Se déconnecter.
+
+
+9. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

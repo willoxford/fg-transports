@@ -59,6 +59,10 @@ public partial class ListeTiers : UserControl
         Recherche.SelectAll();
     }
 
+    public Task ActualiserAsync() => ChargerAsync();
+
+    public void ExporterExcel() => Export_Click(this, new RoutedEventArgs());
+
     private async Task ChargerAsync()
     {
         if (_ctx is null) return;

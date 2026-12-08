@@ -3,27 +3,41 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:FgTransports.Client.Services"
         Title="FG Transports — Connexion" Style="{StaticResource FenetreFg}"
-        Width="420" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Width="720" Height="430" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         Icon="/Ressources/fg.ico" s:Clavier.EntreeCommeTab="True">
-    <StackPanel Margin="24">
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-            <Image Source="/Ressources/fg.png" Width="40" Height="40" Margin="0,0,12,0" />
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="FG Transports" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource Primaire}" />
-                <TextBlock x:Name="TexteServeur" Foreground="{StaticResource TexteDiscret}" />
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="290" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <!-- Panneau de gauche -->
+        <Border Background="{StaticResource DegradeEntete}">
+            <Grid Margin="28">
+                <StackPanel VerticalAlignment="Center">
+                    <Image Source="/Ressources/fg.png" Width="64" Height="64" HorizontalAlignment="Left" />
+                    <TextBlock Text="FG Transports" Foreground="White" FontSize="28" FontWeight="SemiBold" Margin="0,16,0,0" />
+                    <TextBlock Text="Transports Mazzariol" Foreground="#C8D8EE" FontSize="14" />
+                    <Border Height="3" Width="48" Background="{StaticResource Accent}" HorizontalAlignment="Left" Margin="0,16,0,16" CornerRadius="2" />
+                    <TextBlock Text="Mazères · Lesquin" Foreground="#C8D8EE" />
+                </StackPanel>
+                <TextBlock x:Name="TexteVersion" VerticalAlignment="Bottom" Foreground="#9FB6D6" FontSize="11" />
+            </Grid>
+        </Border>
+        <!-- Formulaire -->
+        <StackPanel Grid.Column="1" Margin="40,0" VerticalAlignment="Center">
+            <TextBlock Text="Connexion" Style="{StaticResource TitrePage}" FontSize="24" />
+            <TextBlock x:Name="TexteServeur" Foreground="{StaticResource TexteDiscret}" Margin="0,2,0,22" />
+            <TextBlock Text="Identifiant" Style="{StaticResource LibelleObligatoire}" Margin="0,0,0,5" />
+            <TextBox x:Name="Login" CharacterCasing="Upper" FontSize="15" />
+            <TextBlock Text="Mot de passe" Style="{StaticResource LibelleObligatoire}" Margin="0,14,0,5" />
+            <PasswordBox x:Name="MotDePasse" KeyDown="MotDePasse_KeyDown" FontSize="15" Padding="5,5" />
+            <Border x:Name="BandeauErreur" Style="{StaticResource BandeauDanger}" Margin="0,14,0,0" Visibility="Collapsed">
+                <TextBlock x:Name="TexteErreur" TextWrapping="Wrap" Foreground="{StaticResource Danger}" />
+            </Border>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                <Button x:Name="BoutonConnexion" Content="Se connecter" Tag="&#xE72A;" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Connexion_Click" Padding="18,8" />
+                <Button Content="Quitter" IsCancel="True" Margin="0" Padding="14,8" />
             </StackPanel>
         </StackPanel>
-        <TextBlock Text="Identifiant" Style="{StaticResource LibelleObligatoire}" Margin="0,0,0,4" />
-        <TextBox x:Name="Login" CharacterCasing="Upper" />
-        <TextBlock Text="Mot de passe" Style="{StaticResource LibelleObligatoire}" Margin="0,12,0,4" />
-        <PasswordBox x:Name="MotDePasse" KeyDown="MotDePasse_KeyDown" />
-        <Border x:Name="BandeauErreur" Style="{StaticResource BandeauDanger}" Margin="0,14,0,0" Visibility="Collapsed">
-            <TextBlock x:Name="TexteErreur" TextWrapping="Wrap" Foreground="{StaticResource Danger}" />
-        </Border>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button x:Name="BoutonConnexion" Content="Se connecter" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Connexion_Click" />
-            <Button Content="Quitter" IsCancel="True" Margin="0" />
-        </StackPanel>
-        <TextBlock x:Name="TexteVersion" Margin="0,14,0,0" Foreground="{StaticResource TexteDiscret}" FontSize="11" />
-    </StackPanel>
+    </Grid>
 </Window>

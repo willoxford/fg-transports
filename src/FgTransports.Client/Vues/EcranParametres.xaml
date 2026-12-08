@@ -15,7 +15,7 @@
                 </ListBox.GroupStyle>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock Text="{Binding Libelle}" Margin="10,3" />
+                        <TextBlock Text="{Binding Libelle}" Margin="12,5" />
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>

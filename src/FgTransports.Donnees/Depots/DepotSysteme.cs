@@ -75,6 +75,9 @@ public sealed class DepotSysteme(Base b)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.definir_mot_de_passe(@utilisateurId, @motDePasse, @provisoire)",
             new { utilisateurId, motDePasse, provisoire }));
 
+    public Task DebloquerAsync(long utilisateurId)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.debloquer_utilisateur(@utilisateurId)", new { utilisateurId }));
+
     // ----- Version minimale des postes -----
 
     public Task<string> VersionMinimaleAsync()

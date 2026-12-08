@@ -1,0 +1,19 @@
+<UserControl x:Class="FgTransports.Client.Vues.EcranAccueil"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="18,14">
+            <TextBlock x:Name="Bonjour" Style="{StaticResource TitrePage}" FontSize="24" />
+            <TextBlock x:Name="DateDuJour" Foreground="{StaticResource TexteDiscret}" Margin="0,2,0,18" />
+            <TextBlock Text="Accès rapides" Style="{StaticResource TitreSection}" Margin="0,0,0,10" />
+            <WrapPanel x:Name="Tuiles" />
+            <Border Style="{StaticResource Carte}" Margin="0,8,14,0" MaxWidth="980" HorizontalAlignment="Left">
+                <StackPanel>
+                    <TextBlock Text="Ce qui arrive" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
+                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" LineHeight="21"
+                               Text="Lot 2 : dossiers (D-ROUTE), saisie rapide au clavier (Alt+A), préfacturation, statuts.  •  Lot 3 : plannings et groupages.  •  Lot 4 : CMR, manifestes, étiquettes, confirmations d'affrètement.  •  Lot 5 : palettes Europe et hausse gasoil.  •  Lot 6 : facturation client.  •  Lot 7 : facturation fournisseur.  •  Lot 8 : reprise des données de Winfret. Chaque nouvelle version s'installe avec « Mettre à jour »." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

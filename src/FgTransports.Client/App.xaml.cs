@@ -71,6 +71,13 @@ public partial class App : Application
         principale.Closed += async (_, _) =>
         {
             await contexte.DisposeAsync();
+            if (principale.Deconnexion && Environment.ProcessPath is { } exe)
+            {
+                // Se déconnecter : on relance le logiciel sur l'écran de connexion.
+                var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+                foreach (var a in e.Args) psi.ArgumentList.Add(a);
+                System.Diagnostics.Process.Start(psi);
+            }
             Shutdown(0);
         };
         principale.Show();

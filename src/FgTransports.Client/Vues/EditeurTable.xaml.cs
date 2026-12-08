@@ -12,8 +12,10 @@ namespace FgTransports.Client.Vues;
 /// Édition d'une table de paramétrage (emballages, articles, véhicules…), construite à partir de sa description.
 /// Les modifications sont enregistrées toutes ensemble avec le bouton Enregistrer.
 /// </summary>
-public partial class EditeurTable : UserControl
+public partial class EditeurTable : UserControl, IEnregistrable
 {
+    public string Nom => _d?.Libelle ?? "Paramètres";
+
     private readonly Contexte? _ctx;
     private readonly DescripteurTable? _d;
     private DataTable? _table;
@@ -36,6 +38,7 @@ public partial class EditeurTable : UserControl
         BoutonAjouter.Visibility = modifiable && d.AjoutPermis ? Visibility.Visible : Visibility.Collapsed;
         BoutonSupprimer.Visibility = modifiable && d.SuppressionPermise ? Visibility.Visible : Visibility.Collapsed;
         BoutonMotDePasse.Visibility = d.Table == "utilisateurs" && modifiable ? Visibility.Visible : Visibility.Collapsed;
+        BoutonDebloquer.Visibility = BoutonMotDePasse.Visibility;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
         _abonnement = ctx.AbonnerTable(d.Table, ch =>
         {
@@ -127,20 +130,23 @@ public partial class EditeurTable : UserControl
 
     private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e) => Dispatcher.BeginInvoke(MettreAJourEtat);
 
-    private async void Enregistrer_Click(object sender, RoutedEventArgs e)
+    private async void Enregistrer_Click(object sender, RoutedEventArgs e) => await EnregistrerAsync();
+
+    public async Task<bool> EnregistrerAsync()
     {
-        if (_ctx is null || _d is null || _table is null || !BoutonEnregistrer.IsEnabled) return;
+        if (_ctx is null || _d is null || _table is null || !BoutonEnregistrer.IsEnabled) return false;
         Grille.CommitEdit(DataGridEditingUnit.Row, true);
-        if (!ADesModifications) { Notifications.Afficher("Rien à enregistrer."); return; }
+        if (!ADesModifications) { Notifications.Afficher("Rien à enregistrer."); return true; }
         _enregistrementEnCours = true;
         try
         {
-            if (await Dialogues.EssayerAsync(async () =>
-                {
-                    var bilan = await _ctx.Parametrage.EnregistrerAsync(_d, _table);
-                    Notifications.Afficher($"{_d.Libelle} : {bilan.Ajouts} ajout(s), {bilan.Modifications} modification(s), {bilan.Suppressions} suppression(s).");
-                }))
-                MettreAJourEtat();
+            var ok = await Dialogues.EssayerAsync(async () =>
+            {
+                var bilan = await _ctx.Parametrage.EnregistrerAsync(_d, _table);
+                Notifications.Afficher($"{_d.Libelle} : {bilan.Ajouts} ajout(s), {bilan.Modifications} modification(s), {bilan.Suppressions} suppression(s).");
+            });
+            MettreAJourEtat();
+            return ok;
         }
         finally
         {
@@ -177,14 +183,17 @@ public partial class EditeurTable : UserControl
         MettreAJourEtat();
     }
 
-    private async void MotDePasse_Click(object sender, RoutedEventArgs e)
+    private void MotDePasse_Click(object sender, RoutedEventArgs e)
     {
-        if (_ctx is null || Grille.SelectedItem is not DataRowView v) return;
+        if (_ctx is null || Grille.SelectedItem is not DataRowView v) { Dialogues.Info("Sélectionnez d'abord un utilisateur dans la liste."); return; }
         if (v["id"] is not long id) { Dialogues.Info("Enregistrez d'abord le nouvel utilisateur."); return; }
-        var mdp = FenetreSaisie.Demander(Window.GetWindow(this), "Mot de passe provisoire",
-            $"Mot de passe provisoire pour {v["login"]} (8 caractères au moins).\nL'utilisateur devra le changer à sa première connexion.");
-        if (mdp is null) return;
-        if (await Dialogues.EssayerAsync(() => _ctx.Systeme.DefinirMotDePasseAsync(id, mdp)))
-            Notifications.Afficher($"Mot de passe provisoire attribué à {v["login"]}.");
+        new FenetreMotDePasseAdmin(_ctx, id, Convert.ToString(v["login"]) ?? "") { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private async void Debloquer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Grille.SelectedItem is not DataRowView v || v["id"] is not long id) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Systeme.DebloquerAsync(id)))
+            Notifications.Afficher($"Compte {v["login"]} débloqué.");
     }
 }

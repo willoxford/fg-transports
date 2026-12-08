@@ -30,6 +30,10 @@ public partial class EcranJournal : UserControl
         _attente.Start();
     }
 
+    public Task ActualiserAsync() => ChargerAsync();
+
+    public async void ExporterExcel() => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
+
     private async Task ChargerAsync()
     {
         if (_ctx is null) return;

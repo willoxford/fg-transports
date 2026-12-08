@@ -1,6 +1,11 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using FgTransports.Client.Services;
 using FgTransports.Domaine.Securite;
 
@@ -10,12 +15,21 @@ public partial class FenetrePrincipale : Window
 {
     public static readonly RoutedCommand Rechercher = new();
     public static readonly RoutedCommand NouveauDossier = new();
+    public static readonly RoutedCommand Enregistrer = new();
+    public static readonly RoutedCommand ToutEnregistrer = new();
+    public static readonly RoutedCommand Actualiser = new();
     public static readonly RoutedCommand Agrandir = new();
     public static readonly RoutedCommand Reduire = new();
+
+    /// <summary>Vrai si l'utilisateur a demandé à se déconnecter : le logiciel se relance sur l'écran de connexion.</summary>
+    public bool Deconnexion { get; private set; }
 
     private readonly Contexte? _ctx;
     private ListeTiers? _tiers;
     private EcranParametres? _parametres;
+    private EcranJournal? _journal;
+    private EcranAccueil? _accueil;
+    private readonly DispatcherTimer _suiviModifications = new() { Interval = TimeSpan.FromSeconds(1) };
 
     private FenetrePrincipale() { InitializeComponent(); }
 
@@ -25,52 +39,217 @@ public partial class FenetrePrincipale : Window
         InitializeComponent();
         var s = ctx.Session;
         Title = $"FG Transports — {s.NomComplet}";
-        MenuUtilisateur.Header = $"{s.NomComplet} ▾";
+        TexteUtilisateurHaut.Text = $"{s.NomComplet} · {s.TypeCompte}";
         TexteUtilisateur.Text = $"{s.NomComplet} ({s.TypeCompte}) — {Environment.MachineName}";
         TexteVersion.Text = $"Version {Contexte.VersionLogiciel}";
+
+        _accueil = new EcranAccueil(ctx, this);
+        OngletAccueil.Content = _accueil;
 
         if (ctx.Droits.A(Droits.TiersConsulter))
         {
             _tiers = new ListeTiers(ctx);
             OngletTiers.Content = _tiers;
         }
-        else OngletTiers.Visibility = Visibility.Collapsed;
+        else
+        {
+            OngletTiers.Visibility = Visibility.Collapsed;
+            MenuTiers.Visibility = Visibility.Collapsed;
+        }
+        var peutCreer = ctx.Droits.A(Droits.TiersCreer);
+        MenuNouveauTiers.IsEnabled = BarreNouveauTiers.IsEnabled = peutCreer;
+        MenuFusion.Visibility = ctx.Droits.A(Droits.TiersFusionner) ? Visibility.Visible : Visibility.Collapsed;
+        MenuExport.IsEnabled = BarreExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
+        var sauvegardes = ctx.Droits.A(Droits.SauvegardesGerer);
+        MenuSauvegarder.Visibility = BarreSauvegarde.Visibility = sauvegardes ? Visibility.Visible : Visibility.Collapsed;
 
         var droitsParametres = new[] { Droits.ParametresModifier, Droits.UtilisateursGerer, Droits.SauvegardesGerer };
         if (droitsParametres.Any(ctx.Droits.A))
         {
             _parametres = new EcranParametres(ctx);
             OngletParametres.Content = _parametres;
+            ConstruireMenuParametres();
         }
-        else OngletParametres.Visibility = Visibility.Collapsed;
+        else
+        {
+            OngletParametres.Visibility = Visibility.Collapsed;
+            MenuParametres.Visibility = Visibility.Collapsed;
+            BarreParametres.Visibility = Visibility.Collapsed;
+        }
 
-        if (ctx.Droits.A(Droits.JournalConsulter)) OngletJournal.Content = new EcranJournal(ctx);
+        if (ctx.Droits.A(Droits.JournalConsulter))
+        {
+            _journal = new EcranJournal(ctx);
+            OngletJournal.Content = _journal;
+        }
         else OngletJournal.Visibility = Visibility.Collapsed;
 
-        Onglets.SelectedItem = OngletTiers.Visibility == Visibility.Visible ? OngletTiers : null;
+        Onglets.SelectedItem = OngletAccueil;
 
         Notifications.Message += (texte, alerte) =>
         {
             TexteNotification.Text = texte;
-            TexteNotification.Foreground = (System.Windows.Media.Brush)FindResource(alerte ? "Danger" : "Primaire");
+            TexteNotification.Foreground = (Brush)FindResource(alerte ? "Danger" : "Primaire");
         };
         ctx.LiaisonTempsReel += ok =>
         {
-            IndicateurTempsReel.Text = ok ? "● Temps réel" : "● Liaison interrompue — reconnexion…";
-            IndicateurTempsReel.Foreground = (System.Windows.Media.Brush)FindResource(ok ? "Succes" : "Danger");
+            TexteTempsReel.Text = ok ? "Temps réel actif" : "Liaison interrompue — reconnexion…";
+            TexteTempsReel.Foreground = (Brush)FindResource(ok ? "Succes" : "Danger");
+            IndicateurTempsReel.Foreground = ok ? new SolidColorBrush(Color.FromRgb(0x7F, 0xE3, 0x9A)) : Brushes.OrangeRed;
         };
         ctx.SessionInvalide += () =>
         {
-            Dialogues.Erreur("Votre session n'est plus valable (le logiciel a été mis à jour sur le serveur, ou votre compte a été modifié).\n\n" +
+            Dialogues.Erreur("Votre session n'est plus valable (le logiciel a été mis à jour, ou votre compte a été modifié).\n\n" +
                              "Le logiciel va se fermer : relancez-le pour vous reconnecter.");
             Close();
         };
-        if (ctx.Droits.A(Droits.SauvegardesGerer))
+        if (sauvegardes)
         {
             ctx.AbonnerTable("sauvegardes", ch => { _ = VerifierSauvegardesAsync(); });
             Loaded += async (_, _) => await VerifierSauvegardesAsync();
         }
+        _suiviModifications.Tick += (_, _) => AfficherModificationsEnCours();
+        _suiviModifications.Start();
     }
+
+    // ------------------------------------------------------------------ navigation
+
+    private void ConstruireMenuParametres()
+    {
+        if (_parametres is null) return;
+        MenuParametres.Items.Clear();
+        foreach (var groupe in _parametres.Entrees.GroupBy(e => e.Groupe))
+        {
+            var g = new MenuItem { Header = groupe.Key };
+            foreach (var e in groupe)
+            {
+                var cle = e.Cle;
+                var m = new MenuItem { Header = e.Libelle };
+                m.Click += (_, _) => OuvrirParametre(cle);
+                g.Items.Add(m);
+            }
+            MenuParametres.Items.Add(g);
+        }
+    }
+
+    public void OuvrirParametre(string cle)
+    {
+        if (_parametres is null) return;
+        Onglets.SelectedItem = OngletParametres;
+        _parametres.Ouvrir(cle);
+    }
+
+    public void OuvrirTiers()
+    {
+        if (_tiers is not null) Onglets.SelectedItem = OngletTiers;
+    }
+
+    public void NouveauTiers()
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.TiersCreer)) return;
+        FenetreTiers.Ouvrir(_ctx, null, this);
+    }
+
+    /// <summary>Petite animation à l'ouverture d'un onglet : le contenu glisse et apparaît.</summary>
+    private void Onglets_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source != Onglets || Onglets.SelectedItem is not TabItem { Content: FrameworkElement contenu }) return;
+        var deplacement = new TranslateTransform(0, 10);
+        contenu.RenderTransform = deplacement;
+        contenu.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+        deplacement.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (contenu is EcranAccueil a) _ = a.ActualiserAsync();
+    }
+
+    private void Accueil_Click(object sender, RoutedEventArgs e) => Onglets.SelectedItem = OngletAccueil;
+    private void OuvrirTiers_Click(object sender, RoutedEventArgs e) => OuvrirTiers();
+    private void NouveauTiers_Click(object sender, RoutedEventArgs e) => NouveauTiers();
+    private void OuvrirParametres_Click(object sender, RoutedEventArgs e) { if (_parametres is not null) Onglets.SelectedItem = OngletParametres; }
+
+    private void Rechercher_Click(object sender, RoutedEventArgs e) => Rechercher_Executed(sender, null!);
+
+    private void Rechercher_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        // Recherche globale : pour le lot 1, elle porte sur les tiers (dossiers et groupages au lot 2).
+        if (_tiers is null) return;
+        Onglets.SelectedItem = OngletTiers;
+        _tiers.PlacerDansRecherche();
+    }
+
+    private void Fusion_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.TiersFusionner)) return;
+        new FenetreFusion(_ctx, null, null) { Owner = this }.ShowDialog();
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (Onglets.SelectedContent is ListeTiers l) l.ExporterExcel();
+        else if (Onglets.SelectedContent is EcranJournal j) j.ExporterExcel();
+        else Notifications.Afficher("Ouvrez d'abord une liste (Tiers, Journal) pour l'exporter.");
+    }
+
+    private void NouveauDossier_Executed(object sender, ExecutedRoutedEventArgs e) => NouveauDossier_Click(sender, e);
+    private void NouveauDossier_Click(object sender, RoutedEventArgs e) => Notifications.Afficher("Alt+A créera un dossier à partir du lot 2.");
+
+    private void Actualiser_Executed(object sender, ExecutedRoutedEventArgs e) => Actualiser_Click(sender, e);
+    private async void Actualiser_Click(object sender, RoutedEventArgs e)
+    {
+        switch (Onglets.SelectedContent)
+        {
+            case ListeTiers l: await l.ActualiserAsync(); break;
+            case EcranJournal j: await j.ActualiserAsync(); break;
+            case EcranAccueil a: await a.ActualiserAsync(); break;
+        }
+        Notifications.Afficher("Affichage actualisé.");
+    }
+
+    // ------------------------------------------------------------------ enregistrer
+
+    /// <summary>L'écran sur lequel on travaille : la fiche active, ou la liste de paramètres affichée.</summary>
+    private IEnregistrable? EcranActif()
+    {
+        var active = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+        if (active is IEnregistrable fiche) return fiche;
+        return Onglets.SelectedContent is EcranParametres p ? p.EcranCourant as IEnregistrable : null;
+    }
+
+    private IEnumerable<IEnregistrable> TousLesEcrans()
+    {
+        foreach (var f in OwnedWindows.OfType<IEnregistrable>()) yield return f;
+        if (_parametres is not null)
+            foreach (var p in _parametres.EcransOuverts.OfType<IEnregistrable>()) yield return p;
+    }
+
+    private void Enregistrer_Executed(object sender, ExecutedRoutedEventArgs e) => Enregistrer_Click(sender, e);
+
+    private async void Enregistrer_Click(object sender, RoutedEventArgs e)
+    {
+        var ecran = EcranActif();
+        if (ecran is null) { Notifications.Afficher("Rien à enregistrer sur cet écran."); return; }
+        if (!ecran.ADesModifications) { Notifications.Afficher($"{ecran.Nom} : rien de nouveau à enregistrer."); return; }
+        await ecran.EnregistrerAsync();
+    }
+
+    private void ToutEnregistrer_Executed(object sender, ExecutedRoutedEventArgs e) => ToutEnregistrer_Click(sender, e);
+
+    private async void ToutEnregistrer_Click(object sender, RoutedEventArgs e)
+    {
+        var aFaire = TousLesEcrans().Where(x => x.ADesModifications).ToList();
+        if (aFaire.Count == 0) { Notifications.Afficher("Tout est déjà enregistré."); return; }
+        var ok = 0;
+        foreach (var ecran in aFaire) if (await ecran.EnregistrerAsync()) ok++;
+        Notifications.Afficher(ok == aFaire.Count ? $"{ok} écran(s) enregistré(s)." : $"{ok} sur {aFaire.Count} écran(s) enregistré(s) : vérifiez les autres.", ok != aFaire.Count);
+    }
+
+    private void AfficherModificationsEnCours()
+    {
+        var n = TousLesEcrans().Count(x => x.ADesModifications);
+        TexteModifications.Text = n == 0 ? "" : $"● {n} écran(s) avec des modifications non enregistrées (Ctrl+Maj+S pour tout enregistrer)";
+    }
+
+    // ------------------------------------------------------------------ sauvegardes
 
     private async Task VerifierSauvegardesAsync()
     {
@@ -85,35 +264,59 @@ public partial class FenetrePrincipale : Window
         catch { /* l'alerte n'est pas indispensable */ }
     }
 
-    private void AlerteSauvegarde_Click(object sender, MouseButtonEventArgs e)
+    private void AlerteSauvegarde_Click(object sender, MouseButtonEventArgs e) => OuvrirParametre("sauvegardes");
+
+    private async void SauvegarderMaintenant_Click(object sender, RoutedEventArgs e)
     {
-        if (_parametres is null) return;
-        Onglets.SelectedItem = OngletParametres;
-        _parametres.Ouvrir("sauvegardes");
+        if (_ctx is null) return;
+        if (await Dialogues.EssayerAsync(_ctx.Sauvegardes.DemanderMaintenantAsync))
+            Notifications.Afficher("Sauvegarde demandée : elle se fait dans la minute, sans bloquer personne.");
     }
 
-    private void Rechercher_Executed(object sender, ExecutedRoutedEventArgs e)
-    {
-        // Recherche globale : pour le lot 1, elle porte sur les tiers (dossiers et groupages au lot 2).
-        if (_tiers is null) return;
-        Onglets.SelectedItem = OngletTiers;
-        _tiers.PlacerDansRecherche();
-    }
-
-    private void NouveauDossier_Executed(object sender, ExecutedRoutedEventArgs e)
-        => Notifications.Afficher("Alt+A créera un dossier à partir du lot 2.");
+    // ------------------------------------------------------------------ affichage
 
     private void Agrandir_Executed(object sender, ExecutedRoutedEventArgs e) => ChangerTaille(+1);
     private void Reduire_Executed(object sender, ExecutedRoutedEventArgs e) => ChangerTaille(-1);
     private void Agrandir_Click(object sender, RoutedEventArgs e) => ChangerTaille(+1);
     private void Reduire_Click(object sender, RoutedEventArgs e) => ChangerTaille(-1);
+    private void TailleNormale_Click(object sender, RoutedEventArgs e) => ChangerTaille(13 - Contexte.TaillePolice);
 
-    private void ChangerTaille(int pas)
+    private void ChangerTaille(double pas)
     {
         Contexte.AppliquerTaillePolice(Contexte.TaillePolice + pas);
         if (_ctx is not null)
             _ = _ctx.Systeme.EcrirePreferenceAsync("affichage.taille_police", Contexte.TaillePolice.ToString(CultureInfo.InvariantCulture));
     }
+
+    private void MenuFenetres_SubmenuOpened(object sender, RoutedEventArgs e)
+    {
+        MenuFenetres.Items.Clear();
+        var fenetres = OwnedWindows.OfType<Window>().ToList();
+        if (fenetres.Count == 0) { MenuFenetres.Items.Add(new MenuItem { Header = "(aucune fiche ouverte)", IsEnabled = false }); return; }
+        foreach (var w in fenetres)
+        {
+            var f = w;
+            var m = new MenuItem { Header = (f is IEnregistrable { ADesModifications: true } ? "● " : "") + f.Title };
+            m.Click += (_, _) => { if (f.WindowState == WindowState.Minimized) f.WindowState = WindowState.Normal; f.Activate(); };
+            MenuFenetres.Items.Add(m);
+        }
+        MenuFenetres.Items.Add(new Separator());
+        var toutes = new MenuItem { Header = "Fermer toutes les fiches" };
+        toutes.Click += (_, _) => { foreach (var f in OwnedWindows.OfType<Window>().ToList()) f.Close(); };
+        MenuFenetres.Items.Add(toutes);
+    }
+
+    private void Raccourcis_Click(object sender, RoutedEventArgs e) => Dialogues.Info(
+        "Raccourcis clavier\n\n" +
+        "Ctrl+S\tenregistrer\nCtrl+Maj+S\ttout enregistrer\nÉchap\tfermer / annuler\nEntrée\tchamp suivant\n" +
+        "F2\tmodifier\nInser\tnouveau tiers\nCtrl+D\tdupliquer\nCtrl+K\trechercher\nF5\tactualiser\n" +
+        "Alt+A\tnouveau dossier (lot 2)\nCtrl + / Ctrl −\ttaille du texte\nClic droit sur un titre de colonne\tmasquer, regrouper, enregistrer le modèle");
+
+    private void APropos_Click(object sender, RoutedEventArgs e) => Dialogues.Info(
+        $"FG Transports — version {Contexte.VersionLogiciel}\nLogiciel de gestion de transport de Transports Mazzariol SAS.\n\n" +
+        $"Connecté : {_ctx?.Session.NomComplet} ({_ctx?.Session.TypeCompte})\nBase : {_ctx?.Base.Parametres.Hote}");
+
+    // ------------------------------------------------------------------ compte
 
     private void MotDePasse_Click(object sender, RoutedEventArgs e)
     {
@@ -121,16 +324,30 @@ public partial class FenetrePrincipale : Window
         new FenetreMotDePasse(_ctx.Base) { Owner = this }.ShowDialog();
     }
 
+    private void Deconnecter_Click(object sender, RoutedEventArgs e)
+    {
+        Deconnexion = true;
+        Close();
+        if (IsLoaded) Deconnexion = false; // fermeture annulée
+    }
+
     private void Quitter_Click(object sender, RoutedEventArgs e) => Close();
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        // Les fiches ouvertes non enregistrées demandent confirmation avant de fermer.
+        // Les fiches non enregistrées demandent confirmation avant de fermer.
         foreach (var f in OwnedWindows.OfType<FenetreTiers>().ToList())
         {
             f.Activate();
             if (!f.PeutFermer()) { e.Cancel = true; return; }
         }
+        if (_parametres?.EcransOuverts.OfType<IEnregistrable>().FirstOrDefault(x => x.ADesModifications) is { } p
+            && !Dialogues.Confirmer($"« {p.Nom} » a des modifications non enregistrées. Quitter quand même ?"))
+        {
+            e.Cancel = true;
+            return;
+        }
+        _suiviModifications.Stop();
         base.OnClosing(e);
     }
 }

@@ -16,8 +16,12 @@ namespace FgTransports.Client.Vues;
 /// <summary>
 /// Fiche d'un tiers. Plusieurs fiches peuvent être ouvertes en même temps sans bloquer le reste du logiciel.
 /// </summary>
-public partial class FenetreTiers : Window
+public partial class FenetreTiers : Window, IEnregistrable
 {
+    public bool ADesModifications => _ctx is not null && IsLoaded && Modifiee;
+    public string Nom => Title;
+    Task<bool> IEnregistrable.EnregistrerAsync() => EnregistrerAsync();
+
     private static readonly Dictionary<long, FenetreTiers> Ouvertes = new();
 
     private readonly Contexte? _ctx;

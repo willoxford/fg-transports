@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <TextBlock x:Name="Titre" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Primaire}" />
+            <TextBlock x:Name="Titre" Style="{StaticResource TitrePage}" />
             <TextBlock x:Name="Explication" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,4,0,0" />
             <Border x:Name="BandeauLectureSeule" Style="{StaticResource BandeauAlerte}" Margin="0,8,0,0" Visibility="Collapsed">
                 <TextBlock Text="Lecture seule : vous n'avez pas le droit de modifier ces paramètres." />
@@ -19,12 +19,14 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock x:Name="Etat" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource TexteDiscret}" />
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
+                <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                 <Button x:Name="BoutonAnnuler" Content="Annuler mes modifications" Click="Recharger_Click" />
-                <Button x:Name="BoutonAjouter" Content="Ajouter une ligne" Click="Ajouter_Click" />
-                <Button x:Name="BoutonMotDePasse" Content="Mot de passe…" Click="MotDePasse_Click" Visibility="Collapsed"
-                        ToolTip="Donner un mot de passe provisoire à l'utilisateur sélectionné" />
-                <Button x:Name="BoutonSupprimer" Content="Supprimer la ligne" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
+                <Button x:Name="BoutonAjouter" Content="Ajouter une ligne" Tag="&#xE710;" Click="Ajouter_Click" />
+                <Button x:Name="BoutonMotDePasse" Content="Changer le mot de passe…" Tag="&#xE8D7;" Click="MotDePasse_Click" Visibility="Collapsed"
+                        ToolTip="Donner un nouveau mot de passe à l'utilisateur sélectionné (le compte est aussi débloqué)" />
+                <Button x:Name="BoutonDebloquer" Content="Débloquer" Tag="&#xE785;" Click="Debloquer_Click" Visibility="Collapsed"
+                        ToolTip="Débloquer un compte bloqué après des erreurs de mot de passe" />
+                <Button x:Name="BoutonSupprimer" Content="Supprimer la ligne" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
             </StackPanel>
         </DockPanel>
         <DataGrid x:Name="Grille" IsReadOnly="False" CanUserSortColumns="True" SelectionMode="Single" CellEditEnding="Grille_CellEditEnding" />

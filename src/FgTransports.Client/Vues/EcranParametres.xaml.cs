@@ -8,9 +8,14 @@ using FgTransports.Donnees.Parametrage;
 namespace FgTransports.Client.Vues;
 
 /// <summary>Écran Paramètres : tout ce que l'administrateur règle sans développeur.</summary>
+public sealed record Entree(string Cle, string Libelle, string Groupe, Func<UserControl> Creer);
+
 public partial class EcranParametres : UserControl
 {
-    private sealed record Entree(string Cle, string Libelle, string Groupe, Func<UserControl> Creer);
+    public IReadOnlyList<Entree> Entrees { get; private set; } = [];
+    public object? EcranCourant => Contenu.Content;
+    public IEnumerable<UserControl> EcransOuverts => _ecrans.Values;
+
 
     private readonly Contexte? _ctx;
     private readonly Dictionary<string, UserControl> _ecrans = new();
@@ -35,9 +40,10 @@ public partial class EcranParametres : UserControl
             entrees.Add(new Entree("systeme", "Mises à jour des postes", "Système", () => new EditeurSysteme(ctx)));
 
         var ordreGroupes = new[] { "Société", "Utilisateurs", "Exploitation", "Véhicules", "Facturation", "Documents", "Système" };
-        var vue = new ListCollectionView(entrees
+        Entrees = entrees
             .OrderBy(e => Array.IndexOf(ordreGroupes, e.Groupe) is var i && i < 0 ? 99 : i)
-            .ThenBy(e => e.Libelle).ToList());
+            .ThenBy(e => e.Libelle).ToList();
+        var vue = new ListCollectionView(Entrees.ToList());
         vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(Entree.Groupe)));
         Liste.ItemsSource = vue;
         Liste.SelectedIndex = 0;

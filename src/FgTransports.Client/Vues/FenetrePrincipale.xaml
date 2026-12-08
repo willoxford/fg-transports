@@ -7,6 +7,9 @@
     <Window.InputBindings>
         <KeyBinding Key="K" Modifiers="Control" Command="{x:Static v:FenetrePrincipale.Rechercher}" />
         <KeyBinding Key="A" Modifiers="Alt" Command="{x:Static v:FenetrePrincipale.NouveauDossier}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{x:Static v:FenetrePrincipale.Enregistrer}" />
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{x:Static v:FenetrePrincipale.ToutEnregistrer}" />
+        <KeyBinding Key="F5" Command="{x:Static v:FenetrePrincipale.Actualiser}" />
         <KeyBinding Key="OemPlus" Modifiers="Control" Command="{x:Static v:FenetrePrincipale.Agrandir}" />
         <KeyBinding Key="Add" Modifiers="Control" Command="{x:Static v:FenetrePrincipale.Agrandir}" />
         <KeyBinding Key="OemMinus" Modifiers="Control" Command="{x:Static v:FenetrePrincipale.Reduire}" />
@@ -15,49 +18,136 @@
     <Window.CommandBindings>
         <CommandBinding Command="{x:Static v:FenetrePrincipale.Rechercher}" Executed="Rechercher_Executed" />
         <CommandBinding Command="{x:Static v:FenetrePrincipale.NouveauDossier}" Executed="NouveauDossier_Executed" />
+        <CommandBinding Command="{x:Static v:FenetrePrincipale.Enregistrer}" Executed="Enregistrer_Executed" />
+        <CommandBinding Command="{x:Static v:FenetrePrincipale.ToutEnregistrer}" Executed="ToutEnregistrer_Executed" />
+        <CommandBinding Command="{x:Static v:FenetrePrincipale.Actualiser}" Executed="Actualiser_Executed" />
         <CommandBinding Command="{x:Static v:FenetrePrincipale.Agrandir}" Executed="Agrandir_Executed" />
         <CommandBinding Command="{x:Static v:FenetrePrincipale.Reduire}" Executed="Reduire_Executed" />
     </Window.CommandBindings>
     <DockPanel>
-        <!-- En-tête -->
-        <Border DockPanel.Dock="Top" Background="{StaticResource Primaire}" Padding="14,6">
+        <!-- Bandeau du haut -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource DegradeEntete}" Padding="16,8">
             <DockPanel>
-                <Image Source="/Ressources/fg.png" Width="26" Height="26" Margin="0,0,10,0" />
-                <TextBlock Text="FG Transports" Foreground="White" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <Menu DockPanel.Dock="Right" Background="Transparent" VerticalAlignment="Center">
-                    <MenuItem x:Name="MenuUtilisateur" Foreground="White">
-                        <MenuItem Header="Changer mon mot de passe…" Click="MotDePasse_Click" Foreground="{StaticResource Texte}" />
-                        <MenuItem Header="Texte plus grand (Ctrl +)" Click="Agrandir_Click" Foreground="{StaticResource Texte}" />
-                        <MenuItem Header="Texte plus petit (Ctrl −)" Click="Reduire_Click" Foreground="{StaticResource Texte}" />
-                        <Separator />
-                        <MenuItem Header="Quitter" Click="Quitter_Click" Foreground="{StaticResource Texte}" />
-                    </MenuItem>
-                </Menu>
-                <Border />
+                <Image Source="/Ressources/fg.png" Width="30" Height="30" Margin="0,0,12,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="IndicateurTempsReel" Text="●" Foreground="#7FE39A" FontSize="14" Margin="0,0,6,0" VerticalAlignment="Center"
+                               ToolTip="Temps réel : les modifications des collègues s'affichent automatiquement." />
+                    <Border Background="#33FFFFFF" CornerRadius="16" Padding="12,4">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE77B;" FontFamily="{StaticResource Icones}" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock x:Name="TexteUtilisateurHaut" Foreground="White" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="FG Transports" Foreground="White" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="Transports Mazzariol" Foreground="#C8D8EE" FontSize="11" />
+                </StackPanel>
             </DockPanel>
         </Border>
 
+        <!-- Menus -->
+        <Menu x:Name="BarreMenus" DockPanel.Dock="Top" BorderBrush="{StaticResource Bordure}" BorderThickness="0,0,0,1">
+            <MenuItem Header="_Fichier">
+                <MenuItem Header="Nouveau dossier" InputGestureText="Alt+A" Click="NouveauDossier_Click" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 2" />
+                <MenuItem x:Name="MenuNouveauTiers" Header="Nouveau tiers" InputGestureText="Inser" Click="NouveauTiers_Click" />
+                <Separator />
+                <MenuItem Header="Enregistrer" InputGestureText="Ctrl+S" Click="Enregistrer_Click" />
+                <MenuItem Header="Tout enregistrer" InputGestureText="Ctrl+Maj+S" Click="ToutEnregistrer_Click" />
+                <Separator />
+                <MenuItem x:Name="MenuExport" Header="Exporter la liste vers Excel" Click="Export_Click" />
+                <Separator />
+                <MenuItem x:Name="MenuSauvegarder" Header="Sauvegarder la base maintenant" Click="SauvegarderMaintenant_Click" />
+                <MenuItem Header="Changer mon mot de passe…" Click="MotDePasse_Click" />
+                <Separator />
+                <MenuItem Header="Se déconnecter" Click="Deconnecter_Click" />
+                <MenuItem Header="Quitter" InputGestureText="Alt+F4" Click="Quitter_Click" />
+            </MenuItem>
+            <MenuItem Header="_Exploitation">
+                <MenuItem Header="D-ROUTE — Dossiers" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 2" />
+                <MenuItem Header="G-ROUTE — Groupages" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
+                <MenuItem Header="Plannings" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
+                <MenuItem Header="Palettes Europe" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
+                <MenuItem Header="Hausse gasoil" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
+            </MenuItem>
+            <MenuItem x:Name="MenuTiers" Header="_Tiers">
+                <MenuItem Header="Liste des tiers" Click="OuvrirTiers_Click" />
+                <MenuItem Header="Nouveau tiers" Click="NouveauTiers_Click" />
+                <MenuItem Header="Rechercher" InputGestureText="Ctrl+K" Click="Rechercher_Click" />
+                <MenuItem x:Name="MenuFusion" Header="Fusionner deux tiers…" Click="Fusion_Click" />
+            </MenuItem>
+            <MenuItem Header="F_acturation">
+                <MenuItem Header="À facturer" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+                <MenuItem Header="Suivi des factures" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+                <MenuItem Header="Règlements clients" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+                <MenuItem Header="Export comptable (EBP)" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />
+                <MenuItem Header="Facturation fournisseur" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 7" />
+            </MenuItem>
+            <MenuItem Header="_Statistiques">
+                <MenuItem Header="Lots, métrages et CA par jour" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec les dossiers (lot 2)" />
+                <MenuItem Header="CA par client" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec les dossiers (lot 2)" />
+                <MenuItem Header="Marges" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec la préfacturation (lot 2)" />
+                <MenuItem Header="Activité des groupages" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Avec les groupages (lot 3)" />
+            </MenuItem>
+            <MenuItem x:Name="MenuParametres" Header="_Paramètres" />
+            <MenuItem Header="Affic_hage">
+                <MenuItem Header="Texte plus grand" InputGestureText="Ctrl +" Click="Agrandir_Click" />
+                <MenuItem Header="Texte plus petit" InputGestureText="Ctrl −" Click="Reduire_Click" />
+                <MenuItem Header="Taille normale" Click="TailleNormale_Click" />
+                <Separator />
+                <MenuItem Header="Actualiser" InputGestureText="F5" Click="Actualiser_Click" />
+            </MenuItem>
+            <MenuItem x:Name="MenuFenetres" Header="Fe_nêtres" SubmenuOpened="MenuFenetres_SubmenuOpened">
+                <MenuItem Header="(aucune fiche ouverte)" IsEnabled="False" />
+            </MenuItem>
+            <MenuItem Header="_?">
+                <MenuItem Header="Raccourcis clavier" Click="Raccourcis_Click" />
+                <MenuItem Header="À propos de FG Transports" Click="APropos_Click" />
+            </MenuItem>
+        </Menu>
+
+        <!-- Barre d'outils -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,0,0,1" Padding="10,3">
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE80F;" Content="Accueil" Click="Accueil_Click" ToolTip="Page d'accueil" />
+                <Border Width="1" Background="{StaticResource Bordure}" Margin="6,6" />
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE8A5;" Content="Nouveau dossier" IsEnabled="False"
+                        ToolTipService.ShowOnDisabled="True" ToolTip="Alt+A — disponible au lot 2" />
+                <Button x:Name="BarreNouveauTiers" Style="{StaticResource BoutonBarre}" Tag="&#xE8FA;" Content="Nouveau tiers" Click="NouveauTiers_Click" ToolTip="Créer un tiers (Inser)" />
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE74E;" Content="Enregistrer" Click="Enregistrer_Click" ToolTip="Enregistrer l'écran en cours (Ctrl+S)" />
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE78C;" Content="Tout enregistrer" Click="ToutEnregistrer_Click" ToolTip="Enregistrer toutes les fiches ouvertes (Ctrl+Maj+S)" />
+                <Border Width="1" Background="{StaticResource Bordure}" Margin="6,6" />
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE721;" Content="Rechercher" Click="Rechercher_Click" ToolTip="Ctrl+K" />
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE72C;" Content="Actualiser" Click="Actualiser_Click" ToolTip="F5" />
+                <Button x:Name="BarreExport" Style="{StaticResource BoutonBarre}" Tag="&#xE9F9;" Content="Excel" Click="Export_Click" ToolTip="Exporter la liste affichée vers Excel" />
+                <Border Width="1" Background="{StaticResource Bordure}" Margin="6,6" />
+                <Button x:Name="BarreSauvegarde" Style="{StaticResource BoutonBarre}" Tag="&#xE896;" Content="Sauvegarder" Click="SauvegarderMaintenant_Click" ToolTip="Copie de sécurité de la base, sans bloquer personne" />
+                <Button x:Name="BarreParametres" Style="{StaticResource BoutonBarre}" Tag="&#xE713;" Content="Paramètres" Click="OuvrirParametres_Click" />
+            </StackPanel>
+        </Border>
+
         <!-- Barre d'état -->
-        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="10,3">
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="12,4">
             <DockPanel>
                 <TextBlock x:Name="TexteVersion" DockPanel.Dock="Right" Foreground="{StaticResource TexteDiscret}" Margin="16,0,0,0" />
+                <TextBlock x:Name="TexteModifications" DockPanel.Dock="Right" Foreground="{StaticResource Alerte}" Margin="16,0,0,0" />
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <TextBlock x:Name="IndicateurTempsReel" Text="● Temps réel" Foreground="{StaticResource Succes}" Margin="0,0,16,0"
-                               ToolTip="Les modifications des collègues s'affichent automatiquement." />
+                    <TextBlock x:Name="TexteTempsReel" Text="Temps réel actif" Foreground="{StaticResource Succes}" Margin="0,0,16,0" />
                     <TextBlock x:Name="TexteUtilisateur" Foreground="{StaticResource TexteDiscret}" Margin="0,0,16,0" />
                 </StackPanel>
-                <TextBlock x:Name="TexteNotification" Foreground="{StaticResource Primaire}" TextTrimming="CharacterEllipsis"
+                <TextBlock x:Name="TexteNotification" Foreground="{StaticResource Primaire}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </DockPanel>
         </Border>
 
         <!-- Alerte de sauvegarde (administrateurs) -->
-        <Border x:Name="AlerteSauvegarde" DockPanel.Dock="Top" Style="{StaticResource BandeauDanger}" Margin="10,8,10,0"
+        <Border x:Name="AlerteSauvegarde" DockPanel.Dock="Top" Style="{StaticResource BandeauDanger}" Margin="12,10,12,0"
                 Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="AlerteSauvegarde_Click">
             <TextBlock x:Name="TexteAlerteSauvegarde" TextWrapping="Wrap" Foreground="{StaticResource Danger}" />
         </Border>
 
-        <TabControl x:Name="Onglets" Margin="8" Padding="0">
+        <TabControl x:Name="Onglets" Margin="12,8,12,10" SelectionChanged="Onglets_SelectionChanged">
+            <TabItem x:Name="OngletAccueil" Header="Accueil" />
             <TabItem Header="D-ROUTE" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Dossiers : disponible au lot 2" />
             <TabItem Header="G-ROUTE" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Groupages : disponible au lot 3" />
             <TabItem Header="Plannings" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />

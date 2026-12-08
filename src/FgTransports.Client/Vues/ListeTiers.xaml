@@ -5,8 +5,8 @@
     <DockPanel Margin="8">
         <!-- Filtres compacts : la liste se filtre pendant la frappe, sans bouton « Rechercher » -->
         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <TextBlock Text="Rechercher" Style="{StaticResource Libelle}" />
-            <TextBox x:Name="Recherche" Width="260" TextChanged="Recherche_TextChanged"
+            <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="{StaticResource Primaire}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox x:Name="Recherche" Width="320" TextChanged="Recherche_TextChanged"
                      ToolTip="Code, nom, ville, code postal, téléphone, SIREN… (Ctrl+K)" />
             <TextBlock Text="Rôle" Style="{StaticResource Libelle}" Margin="16,0,8,0" />
             <ComboBox x:Name="FiltreRole" Width="170" SelectionChanged="Filtre_Changed" SelectedIndex="0">
@@ -23,12 +23,12 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock x:Name="Total" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="BoutonAjouter" Content="Ajouter" Style="{StaticResource BoutonPrincipal}" Click="Ajouter_Click" ToolTip="Créer un tiers (Inser)" />
-                <Button x:Name="BoutonModifier" Content="Modifier" Click="Modifier_Click" ToolTip="Ouvrir la fiche (F2 ou double-clic)" />
-                <Button x:Name="BoutonDupliquer" Content="Dupliquer" Click="Dupliquer_Click" ToolTip="Nouvelle fiche à partir de celle-ci (Ctrl+D)" />
-                <Button x:Name="BoutonExport" Content="Export Excel" Click="Export_Click" />
-                <Button x:Name="BoutonFusionner" Content="Fusionner deux tiers…" Click="Fusionner_Click" />
-                <Button x:Name="BoutonSupprimer" Content="Supprimer" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
+                <Button x:Name="BoutonAjouter" Content="Ajouter" Tag="&#xE710;" Style="{StaticResource BoutonPrincipal}" Click="Ajouter_Click" ToolTip="Créer un tiers (Inser)" />
+                <Button x:Name="BoutonModifier" Content="Modifier" Tag="&#xE70F;" Click="Modifier_Click" ToolTip="Ouvrir la fiche (F2 ou double-clic)" />
+                <Button x:Name="BoutonDupliquer" Content="Dupliquer" Tag="&#xE8C8;" Click="Dupliquer_Click" ToolTip="Nouvelle fiche à partir de celle-ci (Ctrl+D)" />
+                <Button x:Name="BoutonExport" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                <Button x:Name="BoutonFusionner" Content="Fusionner deux tiers…" Tag="&#xE71B;" Click="Fusionner_Click" />
+                <Button x:Name="BoutonSupprimer" Content="Supprimer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
             </StackPanel>
         </DockPanel>
 

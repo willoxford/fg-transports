@@ -8,23 +8,35 @@
 
     <!-- Taille de police réglable par l'utilisateur (Affichage > Taille du texte) -->
     <sys:Double x:Key="TaillePolice">13</sys:Double>
+    <!-- Icônes de Windows (Windows 11, sinon Windows 10) -->
+    <FontFamily x:Key="Icones">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <Color x:Key="CouleurPrimaire">#174073</Color>
+    <!-- ============================== Couleurs ============================== -->
+    <Color x:Key="CouleurPrimaire">#1B4F8C</Color>
+    <Color x:Key="CouleurPrimaireFonce">#123A69</Color>
     <Color x:Key="CouleurAccent">#F2A900</Color>
     <SolidColorBrush x:Key="Primaire" Color="{StaticResource CouleurPrimaire}" />
-    <SolidColorBrush x:Key="PrimaireClair" Color="#E8EEF6" />
+    <SolidColorBrush x:Key="PrimaireFonce" Color="{StaticResource CouleurPrimaireFonce}" />
+    <SolidColorBrush x:Key="PrimaireClair" Color="#E9F0FA" />
+    <SolidColorBrush x:Key="PrimaireSurvol" Color="#D6E4F5" />
     <SolidColorBrush x:Key="Accent" Color="{StaticResource CouleurAccent}" />
-    <SolidColorBrush x:Key="Fond" Color="#F4F6F9" />
+    <SolidColorBrush x:Key="Fond" Color="#F3F5F9" />
     <SolidColorBrush x:Key="FondCarte" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="Bordure" Color="#D5DBE3" />
-    <SolidColorBrush x:Key="Texte" Color="#1F2933" />
-    <SolidColorBrush x:Key="TexteDiscret" Color="#5F6B7A" />
+    <SolidColorBrush x:Key="Bordure" Color="#D9DFE8" />
+    <SolidColorBrush x:Key="Texte" Color="#1C2430" />
+    <SolidColorBrush x:Key="TexteDiscret" Color="#5C6878" />
     <SolidColorBrush x:Key="Danger" Color="#B42318" />
     <SolidColorBrush x:Key="FondDanger" Color="#FDECEA" />
     <SolidColorBrush x:Key="Alerte" Color="#8A5A00" />
     <SolidColorBrush x:Key="FondAlerte" Color="#FFF6DB" />
     <SolidColorBrush x:Key="Succes" Color="#1E7B34" />
     <SolidColorBrush x:Key="FondSucces" Color="#E7F5EA" />
+    <LinearGradientBrush x:Key="DegradeEntete" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#123A69" Offset="0" />
+        <GradientStop Color="#1B4F8C" Offset="0.6" />
+        <GradientStop Color="#2A67AE" Offset="1" />
+    </LinearGradientBrush>
+    <DropShadowEffect x:Key="Ombre" BlurRadius="14" ShadowDepth="2" Opacity="0.12" Color="#0B1F3A" />
 
     <Style TargetType="Window" x:Key="FenetreFg">
         <Setter Property="FontFamily" Value="Segoe UI" />
@@ -35,9 +47,10 @@
         <Setter Property="UseLayoutRounding" Value="True" />
     </Style>
 
-    <!-- Boutons -->
+    <!-- ============================== Boutons ==============================
+         Une icône s'affiche si on met son code dans Tag, par exemple Tag="&#xE74E;" (disquette). -->
     <Style TargetType="Button">
-        <Setter Property="Padding" Value="12,5" />
+        <Setter Property="Padding" Value="12,6" />
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="MinWidth" Value="80" />
         <Setter Property="Background" Value="White" />
@@ -47,16 +60,42 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="6" />
+                        <Border x:Name="survol" Background="{StaticResource Primaire}" CornerRadius="6" Opacity="0" IsHitTestVisible="False" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
+                            <TextBlock x:Name="icone" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                       FontFamily="{StaticResource Icones}" FontSize="14" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </StackPanel>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}">
+                            <Setter TargetName="icone" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="survol" Storyboard.TargetProperty="Opacity" To="0.10" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="survol" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="survol" Property="Opacity" Value="0.22" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}" />
                             <Setter TargetName="b" Property="BorderThickness" Value="2" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
@@ -78,34 +117,148 @@
         <Setter Property="Foreground" Value="{StaticResource Danger}" />
         <Setter Property="Margin" Value="24,0,6,0" />
     </Style>
+    <!-- Bouton de barre d'outils : plat, icône au-dessus du texte -->
+    <Style x:Key="BoutonBarre" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+        <Setter Property="MinWidth" Value="64" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="survol" Background="{StaticResource Primaire}" CornerRadius="6" Opacity="0" />
+                        <StackPanel Margin="8,5,8,4" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource Icones}"
+                                       FontSize="18" HorizontalAlignment="Center" Foreground="{StaticResource Primaire}" />
+                            <ContentPresenter HorizontalAlignment="Center" Margin="0,3,0,0" TextBlock.FontSize="11.5" />
+                        </StackPanel>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="survol" Storyboard.TargetProperty="Opacity" To="0.10" Duration="0:0:0.12" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="survol" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="survol" Property="Opacity" Value="0.22" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.35" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Tuile de l'accueil : se soulève au survol -->
+    <Style x:Key="Tuile" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,14,14" />
+        <Setter Property="Width" Value="230" />
+        <Setter Property="Height" Value="120" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="carte" Background="White" CornerRadius="10" BorderBrush="{StaticResource Bordure}" BorderThickness="1"
+                            Padding="16,14" RenderTransformOrigin="0.5,0.5">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="decalage" Y="0" />
+                        </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect x:Name="ombre" BlurRadius="12" ShadowDepth="2" Opacity="0.08" Color="#0B1F3A" />
+                        </Border.Effect>
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="carte" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="decalage" Storyboard.TargetProperty="Y" To="-3" Duration="0:0:0.15" />
+                                        <DoubleAnimation Storyboard.TargetName="ombre" Storyboard.TargetProperty="Opacity" To="0.22" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="decalage" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.25" />
+                                        <DoubleAnimation Storyboard.TargetName="ombre" Storyboard.TargetProperty="Opacity" To="0.08" Duration="0:0:0.25" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
+    <!-- ============================== Champs ============================== -->
     <Style TargetType="TextBox">
-        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="Padding" Value="5,4" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="{StaticResource Primaire}" />
-                <Setter Property="Background" Value="#FFFDF3" />
-            </Trigger>
-            <Trigger Property="IsReadOnly" Value="True">
-                <Setter Property="Background" Value="#F0F2F5" />
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="5">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="#9FB4CF" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                            <Setter TargetName="b" Property="BorderThickness" Value="2" />
+                            <Setter TargetName="b" Property="Background" Value="#FFFDF3" />
+                        </Trigger>
+                        <Trigger Property="IsReadOnly" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="#EEF1F5" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="PasswordBox">
-        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="Padding" Value="5,4" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
     </Style>
     <Style TargetType="ComboBox">
-        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="Padding" Value="5,4" />
     </Style>
     <Style TargetType="CheckBox">
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Margin" Value="0,3,12,3" />
+        <Setter Property="Margin" Value="0,3,14,3" />
+        <Setter Property="Cursor" Value="Hand" />
     </Style>
 
-    <!-- Libellé de champ -->
+    <!-- ============================== Textes ============================== -->
     <Style x:Key="Libelle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -118,23 +271,31 @@
     </Style>
     <Style x:Key="TitreSection" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="Foreground" Value="{StaticResource Primaire}" />
-        <Setter Property="Margin" Value="0,10,0,6" />
+        <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style x:Key="TitrePage" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource PrimaireFonce}" />
     </Style>
 
+    <!-- ============================== Cartes et bandeaux ============================== -->
     <Style x:Key="Carte" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource FondCarte}" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="6" />
-        <Setter Property="Padding" Value="12" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="14" />
+        <Setter Property="Effect" Value="{StaticResource Ombre}" />
     </Style>
     <Style x:Key="BandeauAlerte" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource FondAlerte}" />
         <Setter Property="BorderBrush" Value="#F0D78C" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
     <Style x:Key="BandeauDanger" TargetType="Border" BasedOn="{StaticResource BandeauAlerte}">
@@ -142,7 +303,67 @@
         <Setter Property="BorderBrush" Value="#F4B4AE" />
     </Style>
 
-    <!-- Listes façon tableur -->
+    <!-- ============================== Menus ============================== -->
+    <Style TargetType="Menu">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="FontSize" Value="{DynamicResource TaillePolice}" />
+    </Style>
+    <Style TargetType="ContextMenu">
+        <Setter Property="FontSize" Value="{DynamicResource TaillePolice}" />
+    </Style>
+
+    <!-- ============================== Onglets ============================== -->
+    <Style TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style TargetType="TabItem">
+        <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Grid Margin="0,0,2,0">
+                        <Border x:Name="fond" Background="Transparent" CornerRadius="6,6,0,0" />
+                        <ContentPresenter x:Name="texte" ContentSource="Header" Margin="14,8,14,9" HorizontalAlignment="Center" />
+                        <Border x:Name="trait" Height="3" VerticalAlignment="Bottom" Background="{StaticResource Accent}" CornerRadius="2"
+                                Margin="8,0" Opacity="0" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireClair}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource PrimaireFonce}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter TargetName="fond" Property="Background" Value="White" />
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="trait" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="trait" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ============================== Listes façon tableur ============================== -->
     <Style TargetType="DataGrid">
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="CanUserAddRows" Value="False" />
@@ -153,11 +374,11 @@
         <Setter Property="SelectionMode" Value="Extended" />
         <Setter Property="SelectionUnit" Value="FullRow" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
-        <Setter Property="HorizontalGridLinesBrush" Value="#E6EAF0" />
+        <Setter Property="HorizontalGridLinesBrush" Value="#E8ECF2" />
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="Background" Value="White" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
-        <Setter Property="RowHeight" Value="24" />
+        <Setter Property="RowHeight" Value="26" />
         <Setter Property="AlternatingRowBackground" Value="#FAFBFD" />
         <Setter Property="EnableRowVirtualization" Value="True" />
         <Setter Property="EnableColumnVirtualization" Value="True" />
@@ -167,11 +388,18 @@
     </Style>
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="{StaticResource PrimaireClair}" />
-        <Setter Property="Foreground" Value="{StaticResource Primaire}" />
+        <Setter Property="Foreground" Value="{StaticResource PrimaireFonce}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Padding" Value="6,4" />
+        <Setter Property="Padding" Value="8,6" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
         <Setter Property="BorderThickness" Value="0,0,1,1" />
+    </Style>
+    <Style TargetType="DataGridRow">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#EEF4FC" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style TargetType="DataGridCell">
         <Setter Property="Padding" Value="4,0" />
@@ -187,9 +415,6 @@
         </Style.Triggers>
     </Style>
 
-    <Style TargetType="TabItem">
-        <Setter Property="Padding" Value="12,5" />
-    </Style>
     <Style TargetType="ToolTip">
         <Setter Property="MaxWidth" Value="520" />
         <Setter Property="ContentTemplate">
