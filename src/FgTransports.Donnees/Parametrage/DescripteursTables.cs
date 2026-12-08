@@ -99,6 +99,46 @@ public static class DescripteursTables
         ], "login", "Après avoir créé un utilisateur, donnez-lui un mot de passe provisoire avec le bouton « Mot de passe… ».",
         SuppressionPermise: false),
 
+        new("sens", "Sens (zone de livraison)", "Exploitation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 260),
+            new("agence_livraison_id", "Agence de livraison", TypeColonne.Reference, TableReference: "agences", ColonneReference: "nom", Largeur: 180),
+            Ordre, Actif,
+        ], "ordre, code", "Le sens est la zone de livraison : LILLE_LIV (livré dans la zone Nord), BORD_LIV (zone Sud)."),
+
+        new("services", "Services", "Exploitation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 120, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 320),
+            Ordre, Actif,
+        ], "ordre, code", "Le service donne les étapes suivies par le dossier (réglées au lot 3 avec les plannings)."),
+
+        new("statuts", "Statuts des dossiers", "Exploitation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("libelle", "Libellé", Obligatoire: true, Largeur: 140),
+            new("couleur", "Couleur (#RRVVBB)", Obligatoire: true, Largeur: 120, Aide: "Exemple : #F6D04D (jaune), #5CB85C (vert), #3B82F6 (bleu)"),
+            new("categorie_document_id", "Posé quand on joint", TypeColonne.Reference, TableReference: "categories_documents", ColonneReference: "libelle", Largeur: 190),
+            new("manuel", "Choix à la main", TypeColonne.Booleen, Largeur: 110),
+            new("marque_livre", "Dossier livré", TypeColonne.Booleen, Largeur: 100, Aide: "Un dossier n'est facturé que s'il est passé par un statut « livré »"),
+            new("a_facturer", "À facturer (auto)", TypeColonne.Booleen, Largeur: 110, Aide: "Posé tout seul quand le dossier est livré, facturable et pas encore facturé"),
+            Ordre, Actif,
+        ], "ordre", "Couleur, libellé et déclencheur de chaque statut. Un document joint peut poser un statut (commande du client → OTCLIENT, CMR signée → LIVRÉ)."),
+
+        new("trajets", "Trajets mémorisés (km)", "Exploitation", Param,
+        [
+            new("pays_depart", "Pays dép.", Obligatoire: true, Largeur: 70, Majuscules: true),
+            new("cp_depart", "CP départ", Obligatoire: true, Largeur: 80, Majuscules: true),
+            new("ville_depart", "Ville départ", Obligatoire: true, Largeur: 150, Majuscules: true),
+            new("pays_arrivee", "Pays arr.", Obligatoire: true, Largeur: 70, Majuscules: true),
+            new("cp_arrivee", "CP arrivée", Obligatoire: true, Largeur: 80, Majuscules: true),
+            new("ville_arrivee", "Ville arrivée", Obligatoire: true, Largeur: 150, Majuscules: true),
+            new("km", "Km", TypeColonne.Decimal, Obligatoire: true, Largeur: 70),
+            new("source", "Origine", Largeur: 80, Majuscules: true),
+        ], "cp_depart, cp_arrivee", "Chaque trajet n'est saisi (ou demandé à Google) qu'une seule fois. Bouton « Importer des trajets » pour charger une base existante (fichier CSV).",
+        SuppressionPermise: true),
+
         new("emballages", "Emballages", "Exploitation", Param,
         [
             new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),

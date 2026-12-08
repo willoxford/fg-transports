@@ -1,0 +1,28 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreRecherche"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rechercher" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="640" Height="460" WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="{StaticResource Primaire}" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBox x:Name="Saisie" FontSize="16" TextChanged="Saisie_TextChanged" PreviewKeyDown="Saisie_PreviewKeyDown"
+                     ToolTip="N° de dossier, référence d'enlèvement, code tiers, ville, nom" />
+        </DockPanel>
+        <TextBlock x:Name="Aide" DockPanel.Dock="Bottom" Foreground="{StaticResource TexteDiscret}" Margin="0,8,0,0"
+                   Text="↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer." />
+        <ListBox x:Name="Resultats" MouseDoubleClick="Resultats_MouseDoubleClick" PreviewKeyDown="Resultats_PreviewKeyDown" BorderBrush="{StaticResource Bordure}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal" Margin="4,3">
+                        <Border Background="{StaticResource PrimaireClair}" CornerRadius="8" Padding="8,1" Width="70" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding Type}" FontSize="11" Foreground="{StaticResource Primaire}" HorizontalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="{Binding Titre}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                        <TextBlock Text="{Binding Detail}" Foreground="{StaticResource TexteDiscret}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

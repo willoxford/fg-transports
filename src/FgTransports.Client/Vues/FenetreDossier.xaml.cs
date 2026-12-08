@@ -1,0 +1,653 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using Dapper;
+using FgTransports.Client.Controles;
+using FgTransports.Client.Services;
+using FgTransports.Domaine.Dossiers;
+using FgTransports.Domaine.Securite;
+using FgTransports.Domaine.Tiers;
+using FgTransports.Donnees;
+using FgTransports.Donnees.Depots;
+
+namespace FgTransports.Client.Vues;
+
+/// <summary>
+/// Fiche d'un dossier (D-ROUTE) : saisie rapide au clavier, dans l'ordre du cahier des charges.
+/// Plusieurs dossiers peuvent être ouverts en même temps.
+/// </summary>
+public partial class FenetreDossier : Window, IEnregistrable
+{
+    private static readonly Dictionary<long, FenetreDossier> Ouvertes = new();
+
+    private readonly Contexte? _ctx;
+    private readonly Action<long>? _apres;
+    private FicheDossier _d = new();
+    private string _instantane = "";
+    private readonly ObservableCollection<MarchandiseDossier> _marchandises = [];
+    private readonly ObservableCollection<PrefacturationDossier> _prefact = [];
+    private Dictionary<long, decimal> _mlEmballages = new();
+    private Dictionary<long, decimal> _indicesCo2 = new();
+    private decimal _kgParMl = 1000m;
+    private IReadOnlyList<StatutListe> _statuts = [];
+    private bool _chargement;
+    private bool _fermetureAcceptee;
+    private bool _trajetAMemoriser;
+    private bool _refObligatoire;
+    private IDisposable? _abonnement;
+
+    public bool ADesModifications => _ctx is not null && IsLoaded && Modifie;
+    public string Nom => Title;
+    Task<bool> IEnregistrable.EnregistrerAsync() => EnregistrerAsync();
+
+    private FenetreDossier() { InitializeComponent(); }
+
+    private FenetreDossier(Contexte ctx, Action<long>? apres) : this()
+    {
+        _ctx = ctx;
+        _apres = apres;
+        GrilleMarchandises.ItemsSource = _marchandises;
+        GrillePrefact.ItemsSource = _prefact;
+        ChampDonneurOrdre.Contexte = ChampExpediteur.Contexte = ChampDestinataire.Contexte = ctx;
+        ChampEnlevementPar.Contexte = ChampLivraisonPar.Contexte = ctx;
+        ChampDonneurOrdre.Role = RoleTiers.DonneurOrdre;
+        ChampEnlevementPar.Role = ChampLivraisonPar.Role = RoleTiers.SousTraitantOuChauffeur;
+        ChampDonneurOrdre.TiersChange += async () => await DonneurOrdreChangeAsync();
+        ChampExpediteur.TiersChange += async () => await AdressesChangeesAsync();
+        ChampDestinataire.TiersChange += async () => await AdressesChangeesAsync();
+        ChampEnlevementPar.TiersChange += () => Recalculer(this, new RoutedEventArgs());
+        ChampLivraisonPar.TiersChange += () => Recalculer(this, new RoutedEventArgs());
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => EnregistrerNouveau_Click(this, new RoutedEventArgs())), Key.N, ModifierKeys.Control | ModifierKeys.Shift));
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => Nouveau(ctx, Owner, apres)), Key.A, ModifierKeys.Alt));
+        InputBindings.Add(new KeyBinding(new CommandeSimple(Close), Key.Escape, ModifierKeys.None));
+        _abonnement = ctx.AbonnerTable("dossiers", async ch => await ChangementRecuAsync(ch));
+        ChoixStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
+    }
+
+    // ------------------------------------------------------------------ ouverture
+
+    public static void Nouveau(Contexte ctx, Window? proprietaire, Action<long>? apres = null, long? donneurOrdreId = null)
+    {
+        if (!ctx.Droits.A(Droits.DossiersCreer)) { Dialogues.Erreur("Vous n'avez pas le droit de créer un dossier."); return; }
+        var f = new FenetreDossier(ctx, apres) { Owner = proprietaire };
+        f.Show();
+        _ = f.ChargerAsync(null, null, donneurOrdreId);
+    }
+
+    public static void Ouvrir(Contexte ctx, long id, Window? proprietaire, Action<long>? apres = null)
+    {
+        if (Ouvertes.TryGetValue(id, out var deja))
+        {
+            if (deja.WindowState == WindowState.Minimized) deja.WindowState = WindowState.Normal;
+            deja.Activate();
+            return;
+        }
+        var f = new FenetreDossier(ctx, apres) { Owner = proprietaire };
+        f.Show();
+        _ = f.ChargerAsync(id, null, null);
+    }
+
+    public static void Dupliquer(Contexte ctx, long id, Window? proprietaire, Action<long>? apres = null)
+    {
+        var f = new FenetreDossier(ctx, apres) { Owner = proprietaire };
+        f.Show();
+        _ = f.ChargerAsync(null, id, null);
+    }
+
+    private async Task ChargerAsync(long? id, long? modeleId, long? donneurOrdreId)
+    {
+        if (_ctx is null) return;
+        _chargement = true;
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
+        {
+            var dep = _ctx.Dossiers;
+            ChampSens.ItemsSource = await dep.SensAsync();
+            ChampService.ItemsSource = await dep.ServicesAsync();
+            var agences = await dep.AgencesAsync();
+            ChampAgence.ItemsSource = agences;
+            ChampQuai.ItemsSource = agences.Prepend(new ElementCode { Id = -1, Libelle = "(aucun)" }).ToList();
+            var emballages = await dep.EmballagesAsync();
+            ColonneEmballage.ItemsSource = emballages;
+            _mlEmballages = emballages.ToDictionary(e => e.Id, e => e.MlUnitaire);
+            ColonneArticle.ItemsSource = await _ctx.Listes.ArticlesAsync();
+            (ColonneTva.ItemsSource, ColonneSousTraitant.ItemsSource, _indicesCo2, _kgParMl) = await _ctx.Base.AvecConnexionAsync(async c =>
+            {
+                var tva = (await c.QueryAsync<ElementCode>("select id, code, libelle from fg.taux_tva where actif order by ordre")).AsList();
+                var st = (await c.QueryAsync<ElementCode>("select id, code, raison_sociale as libelle from fg.tiers where actif and fusionne_dans_id is null and (est_sous_traitant or est_chauffeur) order by code")).AsList();
+                var co2 = (await c.QueryAsync<(long, decimal)>("select id, indice from fg.profils_co2")).ToDictionary(x => x.Item1, x => x.Item2);
+                var k = decimal.TryParse(await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'dossier.kg_par_ml'"),
+                    NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 1000m;
+                return ((System.Collections.IEnumerable)tva, (System.Collections.IEnumerable)st, co2, k);
+            });
+            _statuts = await dep.StatutsAsync();
+            ChoixStatut.ItemsSource = _statuts.Where(s => s.Manuel).ToList();
+            var categories = await _ctx.Listes.CategoriesDocumentsAsync();
+            ChoixCategorie.ItemsSource = categories;
+            ChoixCategorie.SelectedItem = categories.FirstOrDefault(c => c.Code == "COMMANDE_CLIENT") ?? categories.FirstOrDefault();
+
+            if (id is { } i)
+            {
+                _d = await dep.LireAsync(i) ?? throw new ErreurMetier("Ce dossier n'existe plus.");
+                Ouvertes[i] = this;
+                await AfficherOuvertParAsync();
+            }
+            else if (modeleId is { } m) _d = await dep.DupliquerAsync(m);
+            else
+            {
+                _d = await dep.NouveauAsync();
+                if (donneurOrdreId is { } doId)
+                {
+                    _d.DonneurOrdreId = doId;
+                    await dep.AppliquerDefautsDonneurOrdreAsync(_d, doId);
+                }
+            }
+            await AfficherAsync();
+            PrendreInstantane();
+            ChampSens.Focus();
+        }
+        catch (Exception ex)
+        {
+            Dialogues.Erreur(ex);
+            _fermetureAcceptee = true;
+            Close();
+        }
+        finally
+        {
+            _chargement = false;
+            Mouse.OverrideCursor = null;
+        }
+    }
+
+    private async Task AfficherAsync()
+    {
+        if (_ctx is null) return;
+        _chargement = true;
+        try
+        {
+            DataContext = null;
+            DataContext = _d;
+            _marchandises.Clear();
+            foreach (var m in _d.Marchandises) _marchandises.Add(m);
+            if (_marchandises.Count == 0) _marchandises.Add(new MarchandiseDossier());
+            _prefact.Clear();
+            foreach (var p in _d.Prefacturation) _prefact.Add(p);
+            ChampQuai.SelectedValue = _d.QuaiTransbordementAgenceId ?? -1;
+            await ChoisirAsync(ChampDonneurOrdre, _d.DonneurOrdreId, null);
+            await ChoisirAsync(ChampExpediteur, _d.ExpediteurId, _d.ExpediteurPonctuel);
+            await ChoisirAsync(ChampDestinataire, _d.DestinataireId, _d.DestinatairePonctuel);
+            await ChoisirAsync(ChampEnlevementPar, _d.EnlevementParId, null);
+            await ChoisirAsync(ChampLivraisonPar, _d.LivraisonParId, null);
+            await ChargerAnnexesAsync();
+        }
+        finally { _chargement = false; }
+        MettreAJourEntete();
+        Recalculer(this, new RoutedEventArgs());
+    }
+
+    private async Task ChoisirAsync(SelecteurTiers s, long? id, AdressePonctuelle? ponctuel)
+    {
+        if (_ctx is null) return;
+        if (ponctuel is not null) s.ChoisirAdresse(ponctuel);
+        else s.Choisir(id is { } i ? await _ctx.Tiers.LireLigneAsync(i) : null);
+    }
+
+    private async Task ChargerAnnexesAsync()
+    {
+        if (_ctx is null) return;
+        var existe = _d.Id != 0;
+        OngletHistorique.IsEnabled = existe;
+        if (!existe) { GrilleDocuments.ItemsSource = null; return; }
+        GrilleDocuments.ItemsSource = await _ctx.Documents.ListerAsync("dossiers", _d.Id);
+        GrilleStatuts.ItemsSource = await _ctx.Dossiers.HistoriqueStatutsAsync(_d.Id);
+        if (_ctx.Droits.A(Droits.JournalConsulter))
+            GrilleJournal.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "dossiers", _d.Id, null, 300));
+    }
+
+    private async Task AfficherOuvertParAsync()
+    {
+        if (_ctx is null || _d.Id == 0) return;
+        try
+        {
+            var autres = await _ctx.Systeme.OuvrirFicheAsync("dossiers", _d.Id);
+            BandeauOuvertPar.Visibility = autres.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            TexteOuvertPar.Text = "Ouvert par " + string.Join(", ", autres.Select(a => $"{a.NomComplet} ({a.Machine}) depuis {a.Depuis.ToLocalTime():HH:mm}")) +
+                                  ". Si vous le modifiez tous les deux, le second à enregistrer sera prévenu.";
+        }
+        catch { }
+    }
+
+    private void MettreAJourEntete()
+    {
+        Title = _d.Id == 0 ? "Nouveau dossier" : $"Dossier {_d.Numero}";
+        TitreFiche.Text = _d.Id == 0 ? "Nouveau dossier" : $"Dossier {_d.Numero}";
+        var statut = _statuts.FirstOrDefault(s => s.Id == _d.StatutId);
+        PastilleStatut.Visibility = statut is null ? Visibility.Collapsed : Visibility.Visible;
+        if (statut is not null)
+        {
+            PastilleStatut.Background = (Brush)new CouleurVersPinceau().Convert(statut.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture);
+            TexteStatut.Foreground = (Brush)new CouleurVersTexte().Convert(statut.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture);
+            TexteStatut.Text = statut.Libelle;
+        }
+        ChoixStatut.Visibility = _d.Id == 0 ? Visibility.Collapsed : Visibility.Visible;
+        _chargement = true;
+        ChoixStatut.SelectedItem = null;
+        _chargement = false;
+        TexteTrace.Text = _d.Id == 0 ? "" : $"Créé le {_d.CreeLe.ToLocalTime():dd/MM/yyyy HH:mm}" +
+            (_d.ModifieLe is { } m ? $" — modifié le {m.ToLocalTime():dd/MM/yyyy HH:mm}" : "") +
+            (_d.LivreLe is { } l ? $" — livré le {l.ToLocalTime():dd/MM/yyyy}" : "");
+        var peutModifierFacture = _ctx?.Droits.A(Droits.DossiersFactures) == true;
+        BandeauVerrou.Visibility = _d.Verrouille ? Visibility.Visible : Visibility.Collapsed;
+        TexteVerrou.Text = peutModifierFacture
+            ? "Dossier facturé : verrouillé. Vous pouvez le débloquer pour le corriger (la facture émise ne change pas)."
+            : "Dossier facturé : verrouillé. Seules la Compta et le Secrétariat peuvent le modifier.";
+        BoutonDebloquer.Visibility = _d.Verrouille && peutModifierFacture ? Visibility.Visible : Visibility.Collapsed;
+        var droit = _d.Id == 0 ? Droits.DossiersCreer : Droits.DossiersModifier;
+        BoutonEnregistrer.IsEnabled = BoutonEnregistrerNouveau.IsEnabled =
+            _ctx?.Droits.A(droit) == true && (!_d.Verrouille || peutModifierFacture);
+    }
+
+    // ------------------------------------------------------------------ saisie
+
+    private async Task DonneurOrdreChangeAsync()
+    {
+        if (_chargement || _ctx is null) return;
+        var t = ChampDonneurOrdre.TiersChoisi;
+        _d.DonneurOrdreId = t?.Id;
+        _refObligatoire = false;
+        if (t is null) return;
+        var fiche = await _ctx.Tiers.LireAsync(t.Id);
+        _refObligatoire = fiche?.RefFactureObligatoire == true;
+        if (_d.Id == 0)
+        {
+            SynchroniserLignes();
+            await _ctx.Dossiers.AppliquerDefautsDonneurOrdreAsync(_d, t.Id);
+            var focus = Keyboard.FocusedElement;
+            _chargement = true;
+            DataContext = null;
+            DataContext = _d;
+            _prefact.Clear();
+            foreach (var p in _d.Prefacturation) _prefact.Add(p);
+            _chargement = false;
+            (focus as IInputElement)?.Focus();
+        }
+        Recalculer(this, new RoutedEventArgs());
+    }
+
+    private async Task AdressesChangeesAsync()
+    {
+        if (_chargement || _ctx is null) return;
+        var exp = await Adresse(ChampExpediteur);
+        var des = await Adresse(ChampDestinataire);
+        BoutonTransformerExp.Visibility = ChampExpediteur.AdressePonctuelle is null ? Visibility.Collapsed : Visibility.Visible;
+        BoutonTransformerDes.Visibility = ChampDestinataire.AdressePonctuelle is null ? Visibility.Collapsed : Visibility.Visible;
+        if (exp is null || des is null) { TexteKm.Text = ""; return; }
+        var cle = CleTrajet.Creer(exp.Value.Pays, exp.Value.Cp, exp.Value.Ville, des.Value.Pays, des.Value.Cp, des.Value.Ville);
+        if (!cle.Complete) return;
+        var km = await _ctx.Dossiers.KmMemorisesAsync(cle);
+        if (km is not null)
+        {
+            _d.Km = km;
+            ChampKm.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+            TexteKm.Text = "trajet déjà connu";
+            _trajetAMemoriser = false;
+        }
+        else TexteKm.Text = _d.Km is null ? "trajet inconnu : tapez les km une fois, ils seront mémorisés" : "";
+        Recalculer(this, new RoutedEventArgs());
+    }
+
+    private async Task<(string Pays, string Cp, string Ville)?> Adresse(SelecteurTiers s)
+    {
+        if (s.AdressePonctuelle is { } a) return (a.PaysCode, a.CodePostal, a.Ville);
+        if (s.TiersChoisi is { } t) return (t.PaysCode, t.CodePostal, t.Ville);
+        await Task.CompletedTask;
+        return null;
+    }
+
+    private void ChampKm_LostFocus(object sender, RoutedEventArgs e)
+    {
+        _trajetAMemoriser = _d.Km is > 0;
+        if (_trajetAMemoriser) TexteKm.Text = "sera mémorisé pour ce trajet à l'enregistrement";
+        Recalculer(sender, e);
+    }
+
+    private void ChampMl_LostFocus(object sender, RoutedEventArgs e)
+    {
+        // Taper un métrage différent du calcul le « force ».
+        var calcule = CalculsDossier.MetrageLineaire(LignesCalcul());
+        if (_d.Ml != calcule && !_d.MlForce) { _d.MlForce = true; CaseMlForce.IsChecked = true; }
+        Recalculer(sender, e);
+    }
+
+    private IEnumerable<LigneMarchandise> LignesCalcul()
+        => _marchandises.Select(m => new LigneMarchandise(m.Quantite, m.EmballageId is { } e ? _mlEmballages.GetValueOrDefault(e) : 0m));
+
+    private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
+        => Dispatcher.BeginInvoke(() => Recalculer(this, new RoutedEventArgs()));
+
+    private void GrilleMarchandises_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // Entrée sur la dernière cellule de la dernière ligne : on sort du tableau vers le poids.
+        if (e.Key == Key.Enter && GrilleMarchandises.CurrentColumn?.DisplayIndex == GrilleMarchandises.Columns.Count - 1
+            && GrilleMarchandises.SelectedIndex == _marchandises.Count - 1)
+        {
+            GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
+            e.Handled = true;
+            ChampPoids.Focus();
+        }
+    }
+
+    private void AjouterMarchandise_Click(object sender, RoutedEventArgs e)
+    {
+        var m = new MarchandiseDossier();
+        _marchandises.Add(m);
+        GrilleMarchandises.SelectedItem = m;
+        GrilleMarchandises.CurrentCell = new DataGridCellInfo(m, GrilleMarchandises.Columns[0]);
+        GrilleMarchandises.Focus();
+    }
+
+    private void Recalculer(object sender, RoutedEventArgs e)
+    {
+        if (_chargement) return;
+        var lignes = LignesCalcul().ToList();
+        if (!_d.MlForce)
+        {
+            _d.Ml = CalculsDossier.MetrageLineaire(lignes);
+            ChampMl.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+        }
+        _d.Quantite = CalculsDossier.Quantite(lignes);
+        _d.PoidsTaxableKg = CalculsDossier.PoidsTaxable(_d.PoidsKg, _d.Ml, _kgParMl);
+        TextePoidsTaxable.Text = $"Qté {_d.Quantite:0.##} · poids taxable {_d.PoidsTaxableKg:N0} kg (information)";
+        var indice = _d.ProfilCo2Id is { } p ? _indicesCo2.GetValueOrDefault(p) : (decimal?)null;
+        _d.Co2Kg = CalculsDossier.Co2Kg(_d.Km, indice, _d.PoidsKg);
+        TexteCo2.Text = _d.Co2Kg is { } co2 ? $"{co2:N2} kg (indice {indice:0.##})" : "à calculer : kilomètres et poids nécessaires";
+
+        var marge = CalculsDossier.MargeTotale(_prefact.Select(l => new LignePrix(l.Quantite, l.PrixVente, l.PrixAchat)));
+        EnteteCa.Text = $"{marge.Vente:N2} €";
+        EnteteCout.Text = $"{marge.Achat:N2} €";
+        EnteteMarge.Text = marge.Pourcentage is { } pc ? $"{marge.Montant:N2} € ({pc:0.#} %)" : $"{marge.Montant:N2} €";
+        EnteteMarge.Foreground = (Brush)FindResource(marge.Montant < 0 ? "Danger" : "Succes");
+        EnteteMl.Text = $"{_d.Ml:N2}";
+        TotauxPrefact.Text = $"CA {marge.Vente:N2} €   ·   Coût {marge.Achat:N2} €   ·   Marge {marge.Montant:N2} €" + (marge.Pourcentage is { } p2 ? $" ({p2:0.#} %)" : "");
+
+        var enlSt = ChampEnlevementPar.TiersChoisi is { EstSousTraitant: true, EstChauffeur: false };
+        var livSt = ChampLivraisonPar.TiersChoisi is { EstSousTraitant: true, EstChauffeur: false };
+        var alertes = AlertesDossier.Calculer(new EtatDossierPourAlertes(
+            _d.Facturable, marge.Vente, enlSt, livSt, _prefact.Any(l => l.PrixAchat is > 0), _refObligatoire, _d.RefEnlevement,
+            _d.PalettesConsignees, _d.PalettesNombre, _d.Adr, _d.AdrOnu, ChampDonneurOrdre.TiersChoisi is not null,
+            _d.EnlOnTruck || _d.LivOnTruck, _d.Commentaires));
+        BandeauAlertes.Visibility = alertes.Count == 0 || _d.Id == 0 && ChampDonneurOrdre.TiersChoisi is null ? Visibility.Collapsed : Visibility.Visible;
+        TexteAlertes.Text = "À vérifier : " + string.Join("  •  ", alertes);
+    }
+
+    private void AjouterPrefact_Click(object sender, RoutedEventArgs e)
+    {
+        var art = (ColonneArticle.ItemsSource as IEnumerable<ArticleListe>)?.FirstOrDefault();
+        var l = new PrefacturationDossier { ArticleId = art?.Id ?? 0 };
+        _prefact.Add(l);
+        GrillePrefact.SelectedItem = l;
+        GrillePrefact.Focus();
+    }
+
+    private void RetirerPrefact_Click(object sender, RoutedEventArgs e)
+    {
+        if (GrillePrefact.SelectedItem is PrefacturationDossier l) { _prefact.Remove(l); Recalculer(sender, e); }
+    }
+
+    private void TransformerExp_Click(object sender, RoutedEventArgs e) => Transformer(ChampExpediteur);
+    private void TransformerDes_Click(object sender, RoutedEventArgs e) => Transformer(ChampDestinataire);
+
+    private void Transformer(SelecteurTiers champ)
+    {
+        if (_ctx is null || champ.AdressePonctuelle is not { } a) return;
+        FenetreTiers.OuvrirNouveau(_ctx, TransformationAdressePonctuelle.VersFiche(a), this, async id =>
+        {
+            var t = await _ctx.Tiers.LireLigneAsync(id);
+            if (t is not null) champ.Choisir(t);
+            Notifications.Afficher($"Fiche tiers {t?.Code} créée : pensez à enregistrer le dossier.");
+        });
+    }
+
+    // ------------------------------------------------------------------ statut
+
+    private async void ChoixStatut_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_chargement || _ctx is null || ChoixStatut.SelectedItem is not StatutListe s || _d.Id == 0) return;
+        if (await Dialogues.EssayerAsync(async () =>
+            {
+                await _ctx.Dossiers.PoserStatutAsync(_d.Id, s.Id);
+                await _ctx.Dossiers.RelireEtatAsync(_d);
+            }))
+        {
+            var avant = _instantane;
+            MettreAJourEntete();
+            await ChargerAnnexesAsync();
+            if (avant == _instantane) PrendreInstantane();
+            Notifications.Afficher($"Dossier {_d.Numero} : {s.Libelle}.");
+        }
+    }
+
+    // ------------------------------------------------------------------ pièces jointes
+
+    private void Depot_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = GlisserDeposer.ContientDesFichiers(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void Depot_Drop(object sender, DragEventArgs e) => await JoindreAsync(GlisserDeposer.Fichiers(e.Data));
+
+    private async void Joindre_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Joindre au dossier" };
+        if (dlg.ShowDialog(this) == true) await JoindreAsync(dlg.FileNames);
+    }
+
+    private async Task JoindreAsync(IReadOnlyList<string> fichiers)
+    {
+        if (_ctx is null || fichiers.Count == 0) return;
+        if (_d.Id == 0 && !await EnregistrerAsync()) return; // le dossier doit exister pour recevoir des documents
+        var categorie = (ChoixCategorie.SelectedItem as ElementCode)?.Id;
+        var modifie = Modifie;
+        foreach (var f in fichiers)
+            await Dialogues.EssayerAsync(() => _ctx.Documents.JoindreAsync("dossiers", _d.Id, f, categorie));
+        await _ctx.Dossiers.RelireEtatAsync(_d);
+        await ChargerAnnexesAsync();
+        MettreAJourEntete();
+        if (!modifie) PrendreInstantane();
+        Notifications.Afficher($"{fichiers.Count} document(s) joint(s) au dossier {_d.Numero}.");
+    }
+
+    private async void OuvrirDocument_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || GrilleDocuments.SelectedItem is not DocumentJoint d) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var source = await _ctx.Documents.CheminAsync(d);
+            var dossier = Path.Combine(Path.GetTempPath(), "FgTransports", "doc" + d.Id);
+            Directory.CreateDirectory(dossier);
+            var copie = Path.Combine(dossier, d.NomFichier);
+            if (File.Exists(copie)) File.SetAttributes(copie, FileAttributes.Normal);
+            File.Copy(source, copie, overwrite: true);
+            File.SetAttributes(copie, FileAttributes.ReadOnly);
+            Process.Start(new ProcessStartInfo(copie) { UseShellExecute = true });
+        });
+    }
+
+    private async void RetirerDocument_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || GrilleDocuments.SelectedItem is not DocumentJoint d) return;
+        if (!Dialogues.Confirmer($"Retirer « {d.NomFichier} » du dossier ?\n(Le fichier reste archivé ; le statut n'est pas modifié.)")) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Documents.RetirerAsync(d))) await ChargerAnnexesAsync();
+    }
+
+    // ------------------------------------------------------------------ enregistrement
+
+    private void SynchroniserLignes()
+    {
+        GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
+        GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true);
+        if (Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        _d.Marchandises = _marchandises.ToList();
+        _d.Prefacturation = _prefact.ToList();
+        _d.DonneurOrdreId = ChampDonneurOrdre.TiersChoisi?.Id;
+        _d.ExpediteurId = ChampExpediteur.TiersChoisi?.Id;
+        _d.ExpediteurPonctuel = ChampExpediteur.AdressePonctuelle;
+        _d.DestinataireId = ChampDestinataire.TiersChoisi?.Id;
+        _d.DestinatairePonctuel = ChampDestinataire.AdressePonctuelle;
+        _d.EnlevementParId = ChampEnlevementPar.TiersChoisi?.Id;
+        _d.LivraisonParId = ChampLivraisonPar.TiersChoisi?.Id;
+        _d.QuaiTransbordementAgenceId = ChampQuai.SelectedValue is long q && q > 0 ? q : null;
+    }
+
+    private void PrendreInstantane()
+    {
+        SynchroniserLignes();
+        _instantane = JsonSerializer.Serialize(_d);
+    }
+
+    private bool Modifie
+    {
+        get
+        {
+            SynchroniserLignes();
+            return JsonSerializer.Serialize(_d) != _instantane;
+        }
+    }
+
+    private async void Enregistrer_Click(object sender, RoutedEventArgs e) => await EnregistrerAsync();
+
+    private async void EnregistrerNouveau_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || !await EnregistrerAsync()) return;
+        Nouveau(_ctx, Owner, _apres, _d.DonneurOrdreId);
+    }
+
+    public async Task<bool> EnregistrerAsync()
+    {
+        if (_ctx is null || !BoutonEnregistrer.IsEnabled) return false;
+        SynchroniserLignes();
+        BoutonEnregistrer.IsEnabled = false;
+        try
+        {
+            var nouveau = _d.Id == 0;
+            if (nouveau) await _ctx.Dossiers.CreerAsync(_d);
+            else await _ctx.Dossiers.ModifierAsync(_d);
+            if (_trajetAMemoriser && _d.Km is > 0 && await Adresse(ChampExpediteur) is { } exp && await Adresse(ChampDestinataire) is { } des)
+            {
+                var cle = CleTrajet.Creer(exp.Pays, exp.Cp, exp.Ville, des.Pays, des.Cp, des.Ville);
+                if (cle.Complete) await _ctx.Dossiers.MemoriserTrajetAsync(cle, _d.Km.Value);
+                _trajetAMemoriser = false;
+            }
+            if (nouveau)
+            {
+                Ouvertes[_d.Id] = this;
+                await AfficherOuvertParAsync();
+            }
+            BandeauModifieAilleurs.Visibility = Visibility.Collapsed;
+            _d = await _ctx.Dossiers.LireAsync(_d.Id) ?? _d;
+            await AfficherAsync();
+            PrendreInstantane();
+            Notifications.Afficher($"Dossier {_d.Numero} enregistré.");
+            _apres?.Invoke(_d.Id);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Dialogues.Erreur(ex);
+            if (ex is ConflitModificationException) AfficherModifieAilleurs("Vos modifications n'ont pas été enregistrées.");
+            return false;
+        }
+        finally { MettreAJourEntete(); }
+    }
+
+    private async void Debloquer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        if (!Dialogues.Confirmer($"Débloquer le dossier {_d.Numero} pour le corriger ?\n\nLa facture déjà émise ne change pas : la correction passera par un avoir puis une nouvelle facture.")) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Dossiers.DebloquerAsync(_d)))
+        {
+            PrendreInstantane();
+            MettreAJourEntete();
+        }
+    }
+
+    // ------------------------------------------------------------------ modifications faites ailleurs
+
+    private async Task ChangementRecuAsync(IReadOnlyList<Changement> ch)
+    {
+        if (_ctx is null || _d.Id == 0 || !ch.Any(c => c.Id == _d.Id)) return;
+        try
+        {
+            var actuelle = await _ctx.Dossiers.LireLigneAsync(_d.Id);
+            if (actuelle is null) { AfficherModifieAilleurs("Ce dossier vient d'être supprimé."); return; }
+            var version = await _ctx.Base.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select version from fg.dossiers where id = @Id", _d));
+            if (version <= _d.Version) return;
+            if (!Modifie) await Recharger();
+            else AfficherModifieAilleurs("Ce dossier vient d'être modifié par un collègue. Rechargez-le pour voir ses changements (vos modifications non enregistrées seront perdues).");
+        }
+        catch { }
+    }
+
+    private void AfficherModifieAilleurs(string texte)
+    {
+        TexteModifieAilleurs.Text = texte;
+        BandeauModifieAilleurs.Visibility = Visibility.Visible;
+    }
+
+    private async void Recharger_Click(object sender, RoutedEventArgs e)
+    {
+        if (Modifie && !Dialogues.Confirmer("Abandonner vos modifications et recharger le dossier ?")) return;
+        await Recharger();
+    }
+
+    private async Task Recharger()
+    {
+        if (_ctx is null) return;
+        BandeauModifieAilleurs.Visibility = Visibility.Collapsed;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            _d = await _ctx.Dossiers.LireAsync(_d.Id) ?? throw new ErreurMetier("Ce dossier n'existe plus.");
+            await AfficherAsync();
+            PrendreInstantane();
+        });
+    }
+
+    // ------------------------------------------------------------------ fermeture
+
+    private void Fermer_Click(object sender, RoutedEventArgs e) => Close();
+
+    public bool PeutFermer()
+    {
+        if (!ADesModifications) return true;
+        Dialogues.Erreur($"« {Title} » a des modifications non enregistrées. Enregistrez-le ou fermez-le avant de quitter.");
+        return false;
+    }
+
+    protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_fermetureAcceptee || _ctx is null || !Modifie) { base.OnClosing(e); return; }
+        e.Cancel = true;
+        var choix = Dialogues.Choisir("Enregistrer ce dossier avant de le fermer ?");
+        if (choix is null) return;
+        if (choix == true && !await EnregistrerAsync()) return;
+        _fermetureAcceptee = true;
+        Close();
+    }
+
+    protected override async void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        _abonnement?.Dispose();
+        if (_d.Id != 0 && Ouvertes.TryGetValue(_d.Id, out var f) && f == this) Ouvertes.Remove(_d.Id);
+        if (_ctx is not null && _d.Id != 0)
+            try { await _ctx.Systeme.FermerFicheAsync("dossiers", _d.Id); } catch { }
+    }
+}

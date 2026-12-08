@@ -77,6 +77,23 @@ public static class EssaiAutomatique
             FenetreTiers.Ouvrir(ctx, null, fenetre);
             await Task.Delay(2000);
             Etape("Fiche nouveau tiers ouverte");
+
+            var dossiers = await ctx.Dossiers.ListerAsync(new Donnees.Depots.FiltreDossiers(null, null));
+            Etape($"Dossiers en base : {dossiers.Count}");
+            if (dossiers.Count > 0)
+            {
+                FenetreDossier.Ouvrir(ctx, dossiers[0].Id, fenetre);
+                await Task.Delay(3000);
+                Etape($"Dossier ouvert : {dossiers[0].Numero} ({dossiers[0].StatutLibelle})");
+            }
+            FenetreDossier.Nouveau(ctx, fenetre);
+            await Task.Delay(2500);
+            Etape("Fiche nouveau dossier ouverte");
+            var recherche = new FenetreRecherche(ctx) { Owner = fenetre };
+            recherche.Show();
+            await Task.Delay(800);
+            recherche.Close();
+            Etape("Recherche globale ouverte");
             foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
 
             // Sauvegarde par le service du serveur.

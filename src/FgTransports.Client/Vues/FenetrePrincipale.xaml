@@ -49,7 +49,7 @@
         <!-- Menus -->
         <Menu x:Name="BarreMenus" DockPanel.Dock="Top" BorderBrush="{StaticResource Bordure}" BorderThickness="0,0,0,1">
             <MenuItem Header="_Fichier">
-                <MenuItem Header="Nouveau dossier" InputGestureText="Alt+A" Click="NouveauDossier_Click" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 2" />
+                <MenuItem x:Name="MenuNouveauDossier" Header="Nouveau dossier" InputGestureText="Alt+A" Click="NouveauDossier_Click" />
                 <MenuItem x:Name="MenuNouveauTiers" Header="Nouveau tiers" InputGestureText="Inser" Click="NouveauTiers_Click" />
                 <Separator />
                 <MenuItem Header="Enregistrer" InputGestureText="Ctrl+S" Click="Enregistrer_Click" />
@@ -64,7 +64,9 @@
                 <MenuItem Header="Quitter" InputGestureText="Alt+F4" Click="Quitter_Click" />
             </MenuItem>
             <MenuItem Header="_Exploitation">
-                <MenuItem Header="D-ROUTE — Dossiers" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 2" />
+                <MenuItem x:Name="MenuDroute" Header="D-ROUTE — Dossiers" Click="OuvrirDossiers_Click" />
+                <MenuItem x:Name="MenuDrouteNouveau" Header="Nouveau dossier" InputGestureText="Alt+A" Click="NouveauDossier_Click" />
+                <Separator />
                 <MenuItem Header="G-ROUTE — Groupages" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
                 <MenuItem Header="Plannings" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
                 <MenuItem Header="Palettes Europe" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 5" />
@@ -73,7 +75,7 @@
             <MenuItem x:Name="MenuTiers" Header="_Tiers">
                 <MenuItem Header="Liste des tiers" Click="OuvrirTiers_Click" />
                 <MenuItem Header="Nouveau tiers" Click="NouveauTiers_Click" />
-                <MenuItem Header="Rechercher" InputGestureText="Ctrl+K" Click="Rechercher_Click" />
+                <MenuItem Header="Rechercher (dossiers et tiers)" InputGestureText="Ctrl+K" Click="Rechercher_Click" />
                 <MenuItem x:Name="MenuFusion" Header="Fusionner deux tiers…" Click="Fusion_Click" />
             </MenuItem>
             <MenuItem Header="F_acturation">
@@ -111,8 +113,7 @@
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource BoutonBarre}" Tag="&#xE80F;" Content="Accueil" Click="Accueil_Click" ToolTip="Page d'accueil" />
                 <Border Width="1" Background="{StaticResource Bordure}" Margin="6,6" />
-                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE8A5;" Content="Nouveau dossier" IsEnabled="False"
-                        ToolTipService.ShowOnDisabled="True" ToolTip="Alt+A — disponible au lot 2" />
+                <Button x:Name="BarreNouveauDossier" Style="{StaticResource BoutonBarre}" Tag="&#xE8A5;" Content="Nouveau dossier" Click="NouveauDossier_Click" ToolTip="Alt+A" />
                 <Button x:Name="BarreNouveauTiers" Style="{StaticResource BoutonBarre}" Tag="&#xE8FA;" Content="Nouveau tiers" Click="NouveauTiers_Click" ToolTip="Créer un tiers (Inser)" />
                 <Button Style="{StaticResource BoutonBarre}" Tag="&#xE74E;" Content="Enregistrer" Click="Enregistrer_Click" ToolTip="Enregistrer l'écran en cours (Ctrl+S)" />
                 <Button Style="{StaticResource BoutonBarre}" Tag="&#xE78C;" Content="Tout enregistrer" Click="ToutEnregistrer_Click" ToolTip="Enregistrer toutes les fiches ouvertes (Ctrl+Maj+S)" />
@@ -148,7 +149,7 @@
 
         <TabControl x:Name="Onglets" Margin="12,8,12,10" SelectionChanged="Onglets_SelectionChanged">
             <TabItem x:Name="OngletAccueil" Header="Accueil" />
-            <TabItem Header="D-ROUTE" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Dossiers : disponible au lot 2" />
+            <TabItem x:Name="OngletDossiers" Header="D-ROUTE" />
             <TabItem Header="G-ROUTE" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Groupages : disponible au lot 3" />
             <TabItem Header="Plannings" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 3" />
             <TabItem Header="À facturer" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Disponible au lot 6" />

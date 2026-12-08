@@ -26,6 +26,7 @@ public partial class FenetrePrincipale : Window
 
     private readonly Contexte? _ctx;
     private ListeTiers? _tiers;
+    private ListeDossiers? _dossiers;
     private EcranParametres? _parametres;
     private EcranJournal? _journal;
     private EcranAccueil? _accueil;
@@ -42,6 +43,18 @@ public partial class FenetrePrincipale : Window
         TexteUtilisateurHaut.Text = $"{s.NomComplet} · {s.TypeCompte}";
         TexteUtilisateur.Text = $"{s.NomComplet} ({s.TypeCompte}) — {Environment.MachineName}";
         TexteVersion.Text = $"Version {Contexte.VersionLogiciel}";
+
+        if (ctx.Droits.A(Droits.DossiersConsulter))
+        {
+            _dossiers = new ListeDossiers(ctx);
+            OngletDossiers.Content = _dossiers;
+        }
+        else
+        {
+            OngletDossiers.Visibility = Visibility.Collapsed;
+            MenuDroute.Visibility = Visibility.Collapsed;
+        }
+        MenuNouveauDossier.IsEnabled = MenuDrouteNouveau.IsEnabled = BarreNouveauDossier.IsEnabled = ctx.Droits.A(Droits.DossiersCreer);
 
         _accueil = new EcranAccueil(ctx, this);
         OngletAccueil.Content = _accueil;
@@ -139,6 +152,18 @@ public partial class FenetrePrincipale : Window
         _parametres.Ouvrir(cle);
     }
 
+    public void OuvrirDossiers()
+    {
+        if (_dossiers is not null) Onglets.SelectedItem = OngletDossiers;
+    }
+
+    public void CreerDossier()
+    {
+        if (_ctx is not null) FenetreDossier.Nouveau(_ctx, this);
+    }
+
+    private void OuvrirDossiers_Click(object sender, RoutedEventArgs e) => OuvrirDossiers();
+
     public void OuvrirTiers()
     {
         if (_tiers is not null) Onglets.SelectedItem = OngletTiers;
@@ -171,10 +196,9 @@ public partial class FenetrePrincipale : Window
 
     private void Rechercher_Executed(object sender, ExecutedRoutedEventArgs e)
     {
-        // Recherche globale : pour le lot 1, elle porte sur les tiers (dossiers et groupages au lot 2).
-        if (_tiers is null) return;
-        Onglets.SelectedItem = OngletTiers;
-        _tiers.PlacerDansRecherche();
+        // Recherche globale : n° de dossier, référence d'enlèvement, code tiers, ville, nom.
+        if (_ctx is null) return;
+        new FenetreRecherche(_ctx) { Owner = this }.Show();
     }
 
     private void Fusion_Click(object sender, RoutedEventArgs e)
@@ -186,12 +210,13 @@ public partial class FenetrePrincipale : Window
     private void Export_Click(object sender, RoutedEventArgs e)
     {
         if (Onglets.SelectedContent is ListeTiers l) l.ExporterExcel();
+        else if (Onglets.SelectedContent is ListeDossiers d) d.ExporterExcel();
         else if (Onglets.SelectedContent is EcranJournal j) j.ExporterExcel();
         else Notifications.Afficher("Ouvrez d'abord une liste (Tiers, Journal) pour l'exporter.");
     }
 
     private void NouveauDossier_Executed(object sender, ExecutedRoutedEventArgs e) => NouveauDossier_Click(sender, e);
-    private void NouveauDossier_Click(object sender, RoutedEventArgs e) => Notifications.Afficher("Alt+A créera un dossier à partir du lot 2.");
+    private void NouveauDossier_Click(object sender, RoutedEventArgs e) => CreerDossier();
 
     private void Actualiser_Executed(object sender, ExecutedRoutedEventArgs e) => Actualiser_Click(sender, e);
     private async void Actualiser_Click(object sender, RoutedEventArgs e)
@@ -199,6 +224,7 @@ public partial class FenetrePrincipale : Window
         switch (Onglets.SelectedContent)
         {
             case ListeTiers l: await l.ActualiserAsync(); break;
+            case ListeDossiers d: await d.ActualiserAsync(); break;
             case EcranJournal j: await j.ActualiserAsync(); break;
             case EcranAccueil a: await a.ActualiserAsync(); break;
         }
@@ -310,7 +336,7 @@ public partial class FenetrePrincipale : Window
         "Raccourcis clavier\n\n" +
         "Ctrl+S\tenregistrer\nCtrl+Maj+S\ttout enregistrer\nÉchap\tfermer / annuler\nEntrée\tchamp suivant\n" +
         "F2\tmodifier\nInser\tnouveau tiers\nCtrl+D\tdupliquer\nCtrl+K\trechercher\nF5\tactualiser\n" +
-        "Alt+A\tnouveau dossier (lot 2)\nCtrl + / Ctrl −\ttaille du texte\nClic droit sur un titre de colonne\tmasquer, regrouper, enregistrer le modèle");
+        "Alt+A\tnouveau dossier\nCtrl+Maj+N\tenregistrer le dossier et en créer un autre\nCtrl + / Ctrl −\ttaille du texte\nClic droit sur un titre de colonne\tmasquer, regrouper, enregistrer le modèle");
 
     private void APropos_Click(object sender, RoutedEventArgs e) => Dialogues.Info(
         $"FG Transports — version {Contexte.VersionLogiciel}\nLogiciel de gestion de transport de Transports Mazzariol SAS.\n\n" +
@@ -337,6 +363,11 @@ public partial class FenetrePrincipale : Window
     {
         // Les fiches non enregistrées demandent confirmation avant de fermer.
         foreach (var f in OwnedWindows.OfType<FenetreTiers>().ToList())
+        {
+            f.Activate();
+            if (!f.PeutFermer()) { e.Cancel = true; return; }
+        }
+        foreach (var f in OwnedWindows.OfType<FenetreDossier>().ToList())
         {
             f.Activate();
             if (!f.PeutFermer()) { e.Cancel = true; return; }

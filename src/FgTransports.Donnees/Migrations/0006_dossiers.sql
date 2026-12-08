@@ -48,6 +48,17 @@ create table fg.trajets (
   unique (pays_depart, cp_depart, ville_depart, pays_arrivee, cp_arrivee, ville_arrivee)
 );
 
+-- Les trajets sont comparés sans accents ni espaces : « Mazères » = « MAZERES ».
+create function fg.trajet_normaliser() returns trigger
+language plpgsql as $$
+begin
+  new.pays_depart := upper(btrim(new.pays_depart)); new.pays_arrivee := upper(btrim(new.pays_arrivee));
+  new.cp_depart := coalesce(fg.compacter(new.cp_depart), ''); new.ville_depart := coalesce(fg.compacter(new.ville_depart), '');
+  new.cp_arrivee := coalesce(fg.compacter(new.cp_arrivee), ''); new.ville_arrivee := coalesce(fg.compacter(new.ville_arrivee), '');
+  return new;
+end $$;
+create trigger a0_normaliser before insert or update on fg.trajets for each row execute function fg.trajet_normaliser();
+
 alter table fg.tiers add column service_defaut_id bigint references fg.services;
 
 -- ---------------------------------------------------------------------- dossiers

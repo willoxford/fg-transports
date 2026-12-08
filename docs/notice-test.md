@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lot 1 : le socle, version 1.1.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 et 2, version 1.2.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -93,6 +93,24 @@ Double-cliquez deux fois sur « FG Transports » et connectez-vous avec deux com
 - Fichier > Se déconnecter.
 
 
-9. VOS RETOURS
+9. LOT 2 : LES DOSSIERS (version 1.2.0)
+---------------------------------------
+Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
+- Onglet D-ROUTE : filtres en haut (période, utilisateur, agence, tiers, CP/ville, pays), totaux en bas.
+- Alt+A (de n'importe où) : nouveau dossier. Tapez au clavier, Entrée passe au champ suivant :
+    sens, service, donneur d'ordre (code incomplet + Entrée = petite liste), expéditeur, destinataire
+    (« * » puis Entrée = adresse ponctuelle), quantité + emballage (le ml se calcule), poids,
+    dates et références, enlèvement par / livraison par, instructions, km.
+- Choisissez un donneur d'ordre qui a des lignes de préfacturation par défaut (ATLAN33MER) :
+  elles apparaissent dans l'onglet Préfacturation. Tapez un prix : la marge se calcule.
+- Glissez un PDF dans « Pièces jointes » avec le type « Commande du client » : statut OTCLIENT.
+  Puis un autre avec le type « CMR signée » : LIVRÉ puis À FACTURER.
+- Dans la liste, clic droit > Changer le statut > À CHARGER (plusieurs dossiers à la fois : Ctrl+clic).
+- Ctrl+K : tapez un n° de dossier, une référence ou une ville.
+- « Enregistrer et nouveau » (Ctrl+Maj+N) : enchaîner les lots d'un même client.
+- Paramètres > Exploitation : sens, services, statuts (couleurs), trajets mémorisés.
+
+
+10. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

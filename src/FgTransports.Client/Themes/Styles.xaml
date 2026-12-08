@@ -5,6 +5,17 @@
 
     <c:TexteVersInfobulle x:Key="TexteVersInfobulle" />
     <c:BoolVersVisibilite x:Key="BoolVersVisibilite" />
+    <c:CouleurVersTexte x:Key="CouleurVersTexte" />
+    <c:CouleurVersPinceau x:Key="CouleurVersPinceau" />
+
+    <!-- Pastille de statut : couleur ET libellé (jamais la couleur seule) -->
+    <DataTemplate x:Key="PastilleStatut">
+        <Border Background="{Binding StatutCouleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="9" Padding="8,1"
+                HorizontalAlignment="Left" VerticalAlignment="Center">
+            <TextBlock Text="{Binding StatutLibelle}" FontSize="11.5" FontWeight="SemiBold"
+                       Foreground="{Binding StatutCouleur, Converter={StaticResource CouleurVersTexte}}" />
+        </Border>
+    </DataTemplate>
 
     <!-- Taille de police réglable par l'utilisateur (Affichage > Taille du texte) -->
     <sys:Double x:Key="TaillePolice">13</sys:Double>

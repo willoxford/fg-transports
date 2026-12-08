@@ -372,6 +372,15 @@ public sealed class DepotDossiers(Base b)
         return d;
     }
 
+    /// <summary>Débloque un dossier facturé (Compta et Secrétariat seulement ; noté au journal).</summary>
+    public async Task DebloquerAsync(FicheDossier d)
+    {
+        var n = await b.AvecConnexionAsync(c => c.ExecuteAsync("update fg.dossiers set verrouille = false where id = @Id and version = @Version", d));
+        if (n == 0) throw new ConflitModificationException($"Le dossier {d.Numero}", null, null);
+        await b.JournaliserAsync("dossiers", d.Id, "DEBLOCAGE", $"Dossier {d.Numero} débloqué après facturation");
+        await RelireEtatAsync(d);
+    }
+
     // ------------------------------------------------------------------ statuts
 
     public Task PoserStatutAsync(long dossierId, long statutId)

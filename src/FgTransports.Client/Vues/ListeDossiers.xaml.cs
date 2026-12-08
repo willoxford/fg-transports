@@ -1,0 +1,252 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Threading;
+using FgTransports.Client.Services;
+using FgTransports.Domaine.Securite;
+using FgTransports.Donnees.Depots;
+
+namespace FgTransports.Client.Vues;
+
+/// <summary>Liste D-ROUTE : les dossiers, avec filtres compacts, totaux, statuts en couleur et libellé.</summary>
+public partial class ListeDossiers : UserControl
+{
+    private readonly Contexte? _ctx;
+    private readonly ObservableCollection<DossierLigne> _lignes = [];
+    private readonly ICollectionView _vue;
+    private readonly DispatcherTimer _frappe = new() { Interval = TimeSpan.FromMilliseconds(150) };
+    private IReadOnlyList<StatutListe> _statuts = [];
+    private bool _pret;
+
+    private ListeDossiers()
+    {
+        InitializeComponent();
+        _vue = CollectionViewSource.GetDefaultView(_lignes);
+        Grille.ItemsSource = _vue;
+        _frappe.Tick += (_, _) => { _frappe.Stop(); FiltrerTexte(); };
+    }
+
+    public ListeDossiers(Contexte ctx) : this()
+    {
+        _ctx = ctx;
+        Grille.Contexte = ctx;
+        FiltreTiers.Contexte = ctx;
+        FiltreTiers.TiersChange += () => { if (_pret) _ = ChargerAsync(); };
+        BoutonAjouter.IsEnabled = BoutonDupliquer.IsEnabled = ctx.Droits.A(Droits.DossiersCreer);
+        BoutonStatut.IsEnabled = MenuStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
+        BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
+        BoutonSupprimer.Visibility = MenuSupprimer.Visibility = ctx.Droits.A(Droits.DossiersSupprimer) ? Visibility.Visible : Visibility.Collapsed;
+        ctx.AbonnerTable("dossiers", async ch => await AppliquerChangementsAsync(ch));
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => Dupliquer_Click(this, new RoutedEventArgs())), Key.D, ModifierKeys.Control));
+        Loaded += async (_, _) =>
+        {
+            if (_pret) return;
+            await Dialogues.EssayerAsync(async () =>
+            {
+                var depot = ctx.Dossiers;
+                Utilisateur.ItemsSource = (await depot.UtilisateursAsync()).Prepend(new ElementCode { Id = 0, Libelle = "Tous" }).ToList();
+                Utilisateur.SelectedIndex = 0;
+                Agence.ItemsSource = (await depot.AgencesAsync()).Prepend(new ElementCode { Id = 0, Libelle = "Toutes" }).ToList();
+                Agence.SelectedIndex = 0;
+                _statuts = await depot.StatutsAsync();
+            });
+            await Grille.ChargerDispositionAsync();
+            _pret = true;
+            await ChargerAsync();
+        };
+    }
+
+    public void PlacerDansRecherche() { Recherche.Focus(); Recherche.SelectAll(); }
+
+    public Task ActualiserAsync() => ChargerAsync();
+
+    public async void ExporterExcel() => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
+
+    private (DateTime? Du, DateTime? Au) Bornes()
+    {
+        var auj = DateTime.Today;
+        var lundi = auj.AddDays(-(((int)auj.DayOfWeek + 6) % 7));
+        var mois = new DateTime(auj.Year, auj.Month, 1);
+        return Periode.SelectedIndex switch
+        {
+            0 => (auj, auj),
+            1 => (auj.AddDays(1), auj.AddDays(1)),
+            2 => (lundi, lundi.AddDays(6)),
+            3 => (mois, mois.AddMonths(1).AddDays(-1)),
+            4 => (mois.AddMonths(-1), mois.AddDays(-1)),
+            5 => (mois.AddMonths(-2), mois.AddMonths(1).AddDays(-1)),
+            6 => (null, null),
+            _ => (Du.SelectedDate, Au.SelectedDate),
+        };
+    }
+
+    private async Task ChargerAsync()
+    {
+        if (_ctx is null || !_pret) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var (du, au) = Bornes();
+            var f = new FiltreDossiers(du, au,
+                (Utilisateur.SelectedItem as ElementCode)?.Id is > 0 and var u ? u : null,
+                (Agence.SelectedItem as ElementCode)?.Id is > 0 and var a ? a : null,
+                FiltreTiers.TiersChoisi?.Id,
+                string.IsNullOrWhiteSpace(CpVille.Text) ? null : CpVille.Text.Trim(),
+                string.IsNullOrWhiteSpace(Pays.Text) ? null : Pays.Text.Trim());
+            var selection = (Grille.SelectedItem as DossierLigne)?.Id;
+            var liste = await _ctx.Dossiers.ListerAsync(f);
+            _lignes.Clear();
+            foreach (var l in liste) _lignes.Add(l);
+            FiltrerTexte();
+            if (selection is not null) Selectionner(selection.Value);
+        });
+    }
+
+    private async Task AppliquerChangementsAsync(IReadOnlyList<Donnees.Changement> changements)
+    {
+        if (_ctx is null || !_pret) return;
+        if (changements.Count > 30) { await ChargerAsync(); return; }
+        try
+        {
+            var depot = _ctx.Dossiers;
+            foreach (var id in changements.Select(c => c.Id).OfType<long>().Distinct())
+            {
+                var ancienne = _lignes.FirstOrDefault(l => l.Id == id);
+                var ligne = await depot.LireLigneAsync(id);
+                if (ancienne is not null)
+                {
+                    var i = _lignes.IndexOf(ancienne);
+                    if (ligne is null) _lignes.RemoveAt(i); else _lignes[i] = ligne;
+                }
+                else if (ligne is not null) _lignes.Insert(0, ligne);
+            }
+            MettreAJourTotaux();
+        }
+        catch { }
+    }
+
+    private void Recherche_TextChanged(object sender, TextChangedEventArgs e) { _frappe.Stop(); _frappe.Start(); }
+
+    private void Filtre_Changed(object? sender, EventArgs e)
+    {
+        var dates = Periode.SelectedIndex == 7;
+        Du.Visibility = Au.Visibility = dates ? Visibility.Visible : Visibility.Collapsed;
+        if (_pret) _ = ChargerAsync();
+    }
+
+    private void ChampFiltre_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) Filtre_Changed(sender, e);
+    }
+
+    private void FiltrerTexte()
+    {
+        var mots = Domaine.Texte.Normalisation.Mots(Recherche.Text);
+        _vue.Filter = mots.Count == 0 ? null : o =>
+        {
+            if (o is not DossierLigne d) return false;
+            var t = Domaine.Texte.Normalisation.Comparable(
+                $"{d.Numero} {d.DoCode} {d.DoNom} {d.EnlRef} {d.ExpCode} {d.ExpNom} {d.ExpCp} {d.ExpVille} {d.DesCode} {d.DesNom} {d.DesCp} {d.DesVille} {d.Transporteur} {d.StatutLibelle} {d.Poste}");
+            return mots.All(m => t.Contains(m, StringComparison.Ordinal));
+        };
+        MettreAJourTotaux();
+    }
+
+    private void MettreAJourTotaux()
+    {
+        var v = _vue.Cast<DossierLigne>().ToList();
+        var ca = v.Sum(x => x.TotalVente);
+        var cout = v.Sum(x => x.TotalAchat);
+        Totaux.Text = string.Create(CultureInfo.CurrentCulture,
+            $"{v.Count} dossier(s)  ·  Qté {v.Sum(x => x.Quantite):0.##}  ·  Poids {v.Sum(x => x.PoidsKg ?? 0):N0} kg  ·  {v.Sum(x => x.Ml):N2} ml  ·  CA {ca:N2} €  ·  Coût {cout:N2} €  ·  Marge {ca - cout:N2} €");
+    }
+
+    private void Grille_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
+
+    private void Selectionner(long id)
+    {
+        var l = _lignes.FirstOrDefault(x => x.Id == id);
+        if (l is null) return;
+        Grille.SelectedItem = l;
+        Grille.ScrollIntoView(l);
+    }
+
+    private DossierLigne? Courant => Grille.SelectedItem as DossierLigne;
+
+    private void Grille_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is FrameworkElement { DataContext: DossierLigne }) Modifier_Click(sender, e);
+    }
+
+    private void Grille_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.F2 or Key.Enter && Keyboard.Modifiers == ModifierKeys.None) { e.Handled = true; Modifier_Click(sender, e); }
+        else if (e.Key == Key.Delete && BoutonSupprimer.Visibility == Visibility.Visible) { e.Handled = true; Supprimer_Click(sender, e); }
+    }
+
+    private void Ajouter_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is not null) FenetreDossier.Nouveau(_ctx, Window.GetWindow(this), Selectionner);
+    }
+
+    private void Modifier_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is not null && Courant is { } d) FenetreDossier.Ouvrir(_ctx, d.Id, Window.GetWindow(this), Selectionner);
+    }
+
+    private void Dupliquer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is not null && Courant is { } d && _ctx.Droits.A(Droits.DossiersCreer))
+            FenetreDossier.Dupliquer(_ctx, d.Id, Window.GetWindow(this), Selectionner);
+    }
+
+    private async void Export_Click(object sender, RoutedEventArgs e) => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
+
+    private void MenuContextuel_Opened(object sender, RoutedEventArgs e)
+    {
+        MenuStatut.Items.Clear();
+        foreach (var s in _statuts.Where(s => s.Manuel))
+        {
+            var statut = s;
+            var m = new MenuItem { Header = s.Libelle };
+            m.Click += async (_, _) => await PoserStatutAsync(statut);
+            MenuStatut.Items.Add(m);
+        }
+    }
+
+    private void Statut_Click(object sender, RoutedEventArgs e)
+    {
+        MenuContextuel_Opened(sender, e);
+        var menu = new ContextMenu { PlacementTarget = BoutonStatut, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        foreach (var item in MenuStatut.Items.Cast<MenuItem>().ToList())
+        {
+            MenuStatut.Items.Remove(item);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    private async Task PoserStatutAsync(StatutListe s)
+    {
+        if (_ctx is null) return;
+        var ids = Grille.SelectedItems.OfType<DossierLigne>().Select(d => d.Id).ToList();
+        if (ids.Count == 0) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Dossiers.PoserStatutAsync(ids, s.Id)))
+            Notifications.Afficher($"{ids.Count} dossier(s) passé(s) en {s.Libelle}.");
+    }
+
+    private async void Supprimer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Courant is not { } d || !_ctx.Droits.A(Droits.DossiersSupprimer)) return;
+        if (!Dialogues.Confirmer($"Supprimer définitivement le dossier {d.Numero} ({d.DoCode}) ?", "Supprimer un dossier")) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var fiche = await _ctx.Dossiers.LireAsync(d.Id) ?? throw new Donnees.ErreurMetier("Ce dossier n'existe plus.");
+            await _ctx.Dossiers.SupprimerAsync(fiche.Id, fiche.Version);
+            Notifications.Afficher($"Dossier {d.Numero} supprimé.");
+        });
+    }
+}

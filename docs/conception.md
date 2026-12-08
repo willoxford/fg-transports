@@ -134,6 +134,20 @@ Les mots de passe de `fg_app` et `fg_sauvegarde` sont tirés au hasard par l'out
 | `sauvegarde_parametres`, `sauvegardes` | horaires, dossiers, historique |
 | `tiers`, `tiers_rib`, `tiers_prefacturation_defaut` | tiers |
 
+### Lot 2 — Dossiers
+| Table | Contenu |
+|---|---|
+| `sens`, `services` | paramétrage (zone de livraison, étapes) |
+| `statuts` | libellé, couleur, déclencheur (type de document joint), choix manuel, `marque_livre`, `a_facturer` |
+| `trajets` | km mémorisés par trajet (CP + ville normalisés, dans les deux sens) ; source MANUEL / GOOGLE / IMPORT |
+| `dossiers` | un lot ; adresses ponctuelles en `jsonb` ; totaux de préfacturation tenus par la base ; `verrouille` après facturation |
+| `dossiers_marchandises`, `dossiers_prefacturation`, `dossiers_statuts` | lignes et historique des statuts |
+
+Règles dans la base : `fg.poser_statut` (historise ; un statut « livré » enchaîne « à facturer » si facturable et non facturé),
+déclencheur sur `documents` (le type du document joint pose le statut), verrou des dossiers facturés (droit `dossiers.factures`),
+totaux recalculés à chaque ligne de préfacturation. Calculs (ml, poids taxable, CO2 = km × indice × t / 1 000, marge, alertes)
+dans `Domaine.Dossiers`, testés. Le poids taxable est une information : le prix est saisi d'après la commande.
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

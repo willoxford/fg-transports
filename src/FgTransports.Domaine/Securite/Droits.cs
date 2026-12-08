@@ -18,6 +18,12 @@ public static class Droits
     public const string JournalConsulter = "journal.consulter";
     public const string SauvegardesGerer = "sauvegardes.gerer";
     public const string ExportExcel = "export.excel";
+    public const string DossiersConsulter = "dossiers.consulter";
+    public const string DossiersCreer = "dossiers.creer";
+    public const string DossiersModifier = "dossiers.modifier";
+    public const string DossiersSupprimer = "dossiers.supprimer";
+    public const string DossiersStatut = "dossiers.statut";
+    public const string DossiersFactures = "dossiers.factures";
 }
 
 /// <summary>Les droits d'un utilisateur connecté.</summary>

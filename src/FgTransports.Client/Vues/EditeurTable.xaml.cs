@@ -39,6 +39,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
         BoutonSupprimer.Visibility = modifiable && d.SuppressionPermise ? Visibility.Visible : Visibility.Collapsed;
         BoutonMotDePasse.Visibility = d.Table == "utilisateurs" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         BoutonDebloquer.Visibility = BoutonMotDePasse.Visibility;
+        BoutonImporter.Visibility = d.Table == "trajets" ? Visibility.Visible : Visibility.Collapsed;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
         _abonnement = ctx.AbonnerTable(d.Table, ch =>
         {
@@ -181,6 +182,19 @@ public partial class EditeurTable : UserControl, IEnregistrable
                                  "Si cet élément est utilisé ailleurs, elle sera refusée : décochez « Actif » à la place.")) return;
         v.Row.Delete();
         MettreAJourEtat();
+    }
+
+    private async void Importer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Fichier CSV ou texte (*.csv;*.txt)|*.csv;*.txt|Tous les fichiers|*.*", Title = "Importer des trajets" };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var (ok, ko) = await _ctx.Dossiers.ImporterTrajetsAsync(dlg.FileName);
+            Dialogues.Info($"{ok} trajet(s) importé(s), {ko} ligne(s) ignorée(s) (en-tête ou ligne incomplète). Les trajets déjà connus ne sont pas remplacés.");
+            await ChargerAsync();
+        });
     }
 
     private void MotDePasse_Click(object sender, RoutedEventArgs e)

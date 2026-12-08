@@ -86,7 +86,68 @@ public static class DonneesExemple
                            ('SR-002-AA', 'SEMI', 'Semi bâchée 2', 'SUD'), ('SR-003-BB', 'SEMI', 'Semi hayon', 'NORD')) v(immat, type, libelle, agence)
             on conflict (immatriculation) do nothing
             """, transaction: tx);
+        await ChargerDossiersAsync(cnx, tx);
         await tx.CommitAsync();
+    }
+
+    /// <summary>Une vingtaine de dossiers réalistes, sur aujourd'hui, demain et les jours passés, dans différents statuts.</summary>
+    private static async Task ChargerDossiersAsync(NpgsqlConnection cnx, NpgsqlTransaction tx)
+    {
+        if (await cnx.ExecuteScalarAsync<long>("select count(*) from fg.dossiers", transaction: tx) > 0) return;
+        await cnx.ExecuteAsync("update fg.tiers set service_defaut_id = (select id from fg.services where code = 'STANDARD') where est_donneur_ordre", transaction: tx);
+        var r = new Random(2026);
+        string[] donneurs = ["ATLAN33MER", "GIROF33BRU", "NORDE59LES", "FLAND59ROU", "AQUIT47AGE", "LANDE40MON", "PICAR80AMI"];
+        string[] sud = ["CDISC33CES", "VINSB33PAU", "BEADE47COL", "GIROF33BRU", "AQUIT47AGE"];
+        string[] nord = ["PLATE59SEC", "NORDE59LES", "FLAND59ROU", "PICAR80AMI"];
+        string[] statuts = ["OTCLIENT", "OTCLIENT", "A_CHARGER", "A_FACTURER", ""];
+        string[] instructions = ["HAYON", "PRENDRE RDV 24H AVANT", "7H30-12H - 06 19 94 02 65", "", "", "TRANSPALETTE"];
+        for (var i = 0; i < 22; i++)
+        {
+            var versLille = i % 3 != 2;
+            var exp = versLille ? sud[r.Next(sud.Length)] : nord[r.Next(nord.Length)];
+            var des = versLille ? nord[r.Next(nord.Length)] : sud[r.Next(sud.Length)];
+            var regional = i % 7 == 6;
+            if (regional) des = versLille ? sud[(Array.IndexOf(sud, exp) + 1) % sud.Length] : nord[(Array.IndexOf(nord, exp) + 1) % nord.Length];
+            var jour = DateTime.Today.AddDays(r.Next(-6, 3));
+            var palettes = r.Next(1, 9);
+            var prix = Math.Round(80m + palettes * 45m + r.Next(0, 60), 0);
+            var statut = statuts[r.Next(statuts.Length)];
+            if (jour > DateTime.Today && statut == "A_FACTURER") statut = "OTCLIENT";
+            var id = await cnx.ExecuteScalarAsync<long>("""
+                insert into fg.dossiers (numero, agence_id, sens_id, service_id, facturable, donneur_ordre_id, expediteur_id, destinataire_id,
+                    quantite, poids_kg, ml, poids_taxable_kg, date_enlevement, date_livraison, ref_enlevement, commentaires, statut_id, livre_le,
+                    km, profil_co2_id, palettes_consignees, palettes_nombre, hayon)
+                values (fg.prochain_numero('DOSSIER'),
+                    (select id from fg.agences where code = @agence), (select id from fg.sens where code = @sens),
+                    (select id from fg.services where code = @service), true,
+                    (select id from fg.tiers where code = @do), (select id from fg.tiers where code = @exp), (select id from fg.tiers where code = @des),
+                    @palettes, @poids, @ml, greatest(@poids, @ml * 1000), @jour, @livraison, @ref, @instr,
+                    (select id from fg.statuts where code = @statut), case when @statut = 'A_FACTURER' then now() end,
+                    @km, (select id from fg.profils_co2 where par_defaut), @europe, case when @europe then @palettes end, @hayon)
+                returning id
+                """, new
+            {
+                agence = versLille ? "SUD" : "NORD", sens = versLille ? (regional ? "BORD_LIV" : "LILLE_LIV") : (regional ? "LILLE_LIV" : "BORD_LIV"),
+                service = regional ? "REGIONAL" : "STANDARD", @do = donneurs[r.Next(donneurs.Length)], exp, des, palettes,
+                poids = (decimal)(palettes * r.Next(250, 700)), ml = palettes * 0.40m, jour, livraison = jour.AddDays(regional ? 0 : 1),
+                @ref = $"CMD{r.Next(100000, 999999)}", instr = instructions[r.Next(instructions.Length)], statut,
+                km = regional ? (decimal?)r.Next(40, 160) : 870m, europe = i % 5 == 0, hayon = i % 6 == 0,
+            }, tx);
+            var poids = await cnx.ExecuteScalarAsync<decimal>("select poids_kg from fg.dossiers where id = @id", new { id }, tx);
+            await cnx.ExecuteAsync("update fg.dossiers set co2_kg = round(km * 86 * (poids_kg / 1000) / 1000, 4) where id = @id", new { id }, tx);
+            await cnx.ExecuteAsync("""
+                insert into fg.dossiers_marchandises (dossier_id, ordre, quantite, emballage_id)
+                values (@id, 1, @q, (select id from fg.emballages where code = 'PAL80120'))
+                """, new { id, q = palettes }, tx);
+            await cnx.ExecuteAsync("""
+                insert into fg.dossiers_prefacturation (dossier_id, ordre, article_id, quantite, prix_vente, taux_tva_id, prix_achat)
+                select @id, 1, a.id, 1, @prix, a.taux_tva_id, @achat from fg.articles a where a.code = '301'
+                """, new { id, prix, achat = i % 4 == 3 ? Math.Round(prix * 0.8m, 0) : (decimal?)null }, tx);
+            if (statut.Length > 0)
+                await cnx.ExecuteAsync("insert into fg.dossiers_statuts (dossier_id, statut_id, origine) select @id, id, 'IMPORT' from fg.statuts where code = @statut",
+                    new { id, statut }, tx);
+            _ = poids;
+        }
     }
 
     private static object T(string code, string nom, string? adr, string cp, string ville, string pays = "FR", string? tel = null,

@@ -12,7 +12,7 @@ public partial class EcranAccueil : UserControl
 {
     private readonly Contexte? _ctx;
     private readonly FenetrePrincipale? _principale;
-    private TextBlock? _valeurTiers, _valeurSauvegarde;
+    private TextBlock? _valeurTiers, _valeurSauvegarde, _valeurDossiers;
 
     private EcranAccueil() { InitializeComponent(); }
 
@@ -88,6 +88,8 @@ public partial class EcranAccueil : UserControl
         if (_ctx is null) return;
         try
         {
+            if (_valeurDossiers is not null)
+                _valeurDossiers.Text = (await _ctx.Dossiers.ListerAsync(new Donnees.Depots.FiltreDossiers(DateTime.Today, DateTime.Today))).Count.ToString(CultureInfo.CurrentCulture);
             if (_valeurTiers is not null) _valeurTiers.Text = (await _ctx.Tiers.ListerAsync()).Count.ToString("N0", CultureInfo.CurrentCulture);
             if (_valeurSauvegarde is not null)
             {
