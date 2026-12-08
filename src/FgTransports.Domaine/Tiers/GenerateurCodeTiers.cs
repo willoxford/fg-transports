@@ -6,7 +6,7 @@ namespace FgTransports.Domaine.Tiers;
 /// Propose le code d'un tiers : 5 premières lettres de la raison sociale + département + 3 premières lettres de la ville.
 /// Exemple : BEADE TRANSPORT, 47450 Colayrac-Saint-Cirq → BEADE47COL.
 /// Règles validées par Ludovic (01/12/2026) :
-/// - les formes juridiques en tête (SARL, SAS, STE…) sont ignorées ;
+/// - les formes juridiques en tête (SARL, SAS, STE…) sont ignorées, ainsi que les civilités (M., MME, MR, MLLE), validé le 08/12/2026 ;
 /// - pour un tiers étranger, on prend aussi les 2 premiers caractères du code postal ;
 /// - si le code existe déjà, on ajoute un chiffre : BEADE47COL1, BEADE47COL2…
 /// La liste des formes juridiques ignorées est un paramètre (table parametres, clé code_tiers.mots_ignores).
@@ -19,7 +19,8 @@ public sealed class GenerateurCodeTiers
     public const int LongueurMax = 20;
 
     public static readonly IReadOnlyList<string> MotsIgnoresParDefaut =
-        ["SARL", "SAS", "SASU", "SA", "EURL", "SNC", "SCI", "GIE", "EI", "STE", "SOCIETE", "ETS", "ETABLISSEMENTS"];
+        ["SARL", "SAS", "SASU", "SA", "EURL", "SNC", "SCI", "GIE", "EI", "STE", "SOCIETE", "ETS", "ETABLISSEMENTS",
+         "M", "MR", "MME", "MLLE", "MM", "MMES"];
 
     private readonly HashSet<string> _motsIgnores;
 

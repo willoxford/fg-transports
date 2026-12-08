@@ -22,6 +22,9 @@ public class CodeTiersTests
     [InlineData("GARCIA LOGISTICA", "08001", "Barcelona", "GARCI08BAR")]
     [InlineData("SMITH LTD", "SW1A 1AA", "London", "SMITHSWLON")]                 // CP avec lettres
     [InlineData("AB", "33000", "Y", "AB33Y")]
+    [InlineData("M. MARTIN", "47000", "Agen", "MARTI47AGE")]                     // civilités ignorées
+    [InlineData("Mme Dubois", "33000", "Bordeaux", "DUBOI33BOR")]
+    [InlineData("MLLE Petit", "59000", "Lille", "PETIT59LIL")]
     public void Propose_le_code_selon_la_regle(string nom, string cp, string ville, string attendu)
         => Assert.Equal(attendu, _g.Proposer(nom, cp, ville, AucunPris));
 
