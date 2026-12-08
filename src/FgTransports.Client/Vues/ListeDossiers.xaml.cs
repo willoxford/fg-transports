@@ -132,6 +132,8 @@ public partial class ListeDossiers : UserControl
 
     private void Filtre_Changed(object? sender, EventArgs e)
     {
+        // Appelé aussi pendant la construction de l'écran, avant que tous les champs existent.
+        if (Du is null || Au is null || Periode is null) return;
         var dates = Periode.SelectedIndex == 7;
         Du.Visibility = Au.Visibility = dates ? Visibility.Visible : Visibility.Collapsed;
         if (_pret) _ = ChargerAsync();
