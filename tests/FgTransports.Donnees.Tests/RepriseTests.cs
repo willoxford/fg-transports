@@ -169,6 +169,7 @@ public class RepriseTests(BaseDeTest bdd)
 }
 
 /// <summary>Comme sur le PC de test : base remplie avec les données d'exemple, puis reprise de démonstration.</summary>
+[Collection("base")]
 public class RepriseAvecDonneesExempleTests : IAsyncLifetime
 {
     private readonly BaseDeTest _bdd = new();
