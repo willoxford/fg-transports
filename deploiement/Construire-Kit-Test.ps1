@@ -13,13 +13,13 @@ if (Test-Path $kit) { Remove-Item $kit -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $contenu | Out-Null
 
 Write-Host "Logiciel…"
-dotnet publish (Join-Path $racine "src\FgTransports.Client\FgTransports.Client.csproj") -c Release -r win-x64 --self-contained true `
+dotnet publish (Join-Path $racine "src\FgTransports.Client\FgTransports.Client.csproj") -c Release -r win-x64 --self-contained true -m:1 --disable-build-servers `
     -p:Version=$Version -p:DebugType=none -o (Join-Path $contenu "logiciel")
 if ($LASTEXITCODE -ne 0) { throw "Échec de la publication du logiciel" }
 
 Write-Host "Outils (installer, mettre à jour, sauvegarder…)…"
 $outils = Join-Path $artefacts "outils-test"
-dotnet publish (Join-Path $racine "src\FgTransports.PosteWindows\FgTransports.PosteWindows.csproj") -c Release -r win-x64 --self-contained true `
+dotnet publish (Join-Path $racine "src\FgTransports.PosteWindows\FgTransports.PosteWindows.csproj") -c Release -r win-x64 --self-contained true -m:1 --disable-build-servers `
     -p:Version=$Version -p:DebugType=none -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true -o $outils
 if ($LASTEXITCODE -ne 0) { throw "Échec de la publication des outils" }
