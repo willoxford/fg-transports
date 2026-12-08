@@ -21,6 +21,11 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 5. Montants en décimal exact. Une facture émise ne se modifie jamais.
 6. La base Winfret n'est **jamais** modifiée. On la lit en lecture seule, avec un compte en lecture seule, jamais avec le compte administrateur. Aucun identifiant, mot de passe ou adresse de serveur dans le dépôt.
 
+## Phase de test (en cours)
+- **Ne rien installer sur le serveur de l'entreprise pour l'instant.** Tout tourne en local sur le PC Windows de Ludovic (voir §3 bis du cahier des charges).
+- Il doit avoir des **fichiers à double-cliquer** : Installer, Lancer, Mettre à jour (sans perte de données, avec retour arrière possible), Sauvegarder / Restaurer, Réinitialiser les données de test, Désinstaller. Jamais de commande à taper.
+- Le passage au serveur ne doit demander qu'un réglage, et se fait seulement quand Ludovic le demande.
+
 ## Façon de travailler
 - Avance **lot par lot**, selon le §20 du cahier des charges. À la fin de chaque lot, livre une version installable avec des données d'exemple et une notice de test simple, puis attends le retour de Ludovic.
 - Écris des tests automatiques pour tous les calculs et toutes les règles métier.
