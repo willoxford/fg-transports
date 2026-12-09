@@ -148,6 +148,17 @@ public class FacturationTests
     }
 
     [Fact]
+    public void FacturX_une_remise_a_un_prix_positif_et_une_quantite_negative()
+    {
+        var f = Facture();
+        var remise = new LigneFactureDoc("10600001", null, "990", "REMISE", 1, -10.5m, -10.5m, 20m);
+        var xml = Encoding.UTF8.GetString(FacturX.Xml(f with { Lignes = [.. f.Lignes, remise] }));
+        Assert.DoesNotContain("<ram:ChargeAmount>-", xml);                       // BR-27
+        Assert.Contains("<ram:BilledQuantity unitCode=\"C62\">-1</ram:BilledQuantity>", xml);
+        Assert.Contains("<ram:LineTotalAmount>-10.50</ram:LineTotalAmount>", xml);
+    }
+
+    [Fact]
     public void Lettre_de_relance_et_mise_en_demeure()
     {
         var c = new ClientFactureDoc("ATLAN33MER", new AdresseDoc("ATLANTIQUE FRET", ["12 avenue de l'Europe"], "33700", "Mérignac", "FR"), null, null, null);

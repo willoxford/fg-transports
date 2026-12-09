@@ -75,9 +75,9 @@ public static class FacturX
                 string.IsNullOrWhiteSpace(l.ArticleCode) ? null : new XElement(Ram + "SellerAssignedID", l.ArticleCode),
                 new XElement(Ram + "Name", l.Libelle)),
             new XElement(Ram + "SpecifiedLineTradeAgreement",
-                new XElement(Ram + "NetPriceProductTradePrice", new XElement(Ram + "ChargeAmount", Montant(l.PrixUnitaire)))),
+                new XElement(Ram + "NetPriceProductTradePrice", new XElement(Ram + "ChargeAmount", Montant(Math.Abs(l.PrixUnitaire))))),   // BR-27 : prix jamais négatif
             new XElement(Ram + "SpecifiedLineTradeDelivery",
-                new XElement(Ram + "BilledQuantity", new XAttribute("unitCode", "C62"), (l.Quantite * signe).ToString("0.###", CultureInfo.InvariantCulture))),
+                new XElement(Ram + "BilledQuantity", new XAttribute("unitCode", "C62"), (l.Quantite * signe * (l.PrixUnitaire < 0 ? -1 : 1)).ToString("0.###", CultureInfo.InvariantCulture))),   // une remise : quantité négative
             new XElement(Ram + "SpecifiedLineTradeSettlement",
                 new XElement(Ram + "ApplicableTradeTax",
                     new XElement(Ram + "TypeCode", "VAT"),
@@ -91,7 +91,8 @@ public static class FacturX
             return new XElement(Ram + "ApplicableTradeTax",
                 new XElement(Ram + "CalculatedAmount", Montant(v.Montant * signe)),
                 new XElement(Ram + "TypeCode", "VAT"),
-                cat is "AE" or "G" or "E" ? new XElement(Ram + "ExemptionReason", d.MentionTva ?? "Exonération") : null,
+                cat is "AE" or "G" ? new XElement(Ram + "ExemptionReason", d.MentionTva ?? "Exonération")
+                    : cat == "E" ? new XElement(Ram + "ExemptionReason", "Exonération de TVA") : null,   // la mention France parle d'encaissements, pas d'exonération
                 new XElement(Ram + "BasisAmount", Montant(v.Base * signe)),
                 new XElement(Ram + "CategoryCode", cat),
                 cat == "S" ? new XElement(Ram + "DueDateTypeCode", "72") : null,   // TVA acquittée sur les encaissements
