@@ -72,6 +72,9 @@ public class FacturationTests
         Assert.Equal("Réglée en partie", RegleFacturation.Etat(false, 100, 40, auj, 0, auj).Etat);
         Assert.Equal("Réglée", RegleFacturation.Etat(false, 100, 0, auj, 3, auj).Etat);
         Assert.Equal("Avoir", RegleFacturation.Etat(true, -100, -100, auj, 0, auj).Etat);
+        Assert.Equal("Annulée par avoir", RegleFacturation.Etat(false, 100, 0, auj, 0, auj, avoirs: -100).Etat);
+        Assert.Equal("Avoir à rembourser", RegleFacturation.Etat(false, 100, -40, auj, 0, auj, avoirs: -40).Etat);
+        Assert.Equal("Échue", RegleFacturation.Etat(false, 100, 60, auj.AddDays(-1), 0, auj, avoirs: -40).Etat);   // avoir partiel : pas un règlement
     }
 
     [Fact]

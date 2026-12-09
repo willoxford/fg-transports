@@ -56,11 +56,14 @@ public static class RegleFacturation
     }
 
     /// <summary>État d'une facture dans le suivi, et sa couleur.</summary>
-    public static (string Etat, string Couleur) Etat(bool avoir, decimal ttc, decimal reste, DateTime echeance, int relances, DateTime aujourdhui)
+    /// <param name="avoirs">Total (négatif) des avoirs faits sur la facture : ils viennent en déduction de ce qui est dû.</param>
+    public static (string Etat, string Couleur) Etat(bool avoir, decimal ttc, decimal reste, DateTime echeance, int relances, DateTime aujourdhui,
+        decimal avoirs = 0)
     {
         if (avoir) return ("Avoir", "#6B7280");
-        if (reste == 0) return ("Réglée", "#16A34A");
-        if (reste != ttc) return (relances > 0 ? $"Partielle — relance {relances}" : "Réglée en partie", "#F59E0B");
+        if (reste < 0) return ("Avoir à rembourser", "#6B7280");
+        if (reste == 0) return (avoirs != 0 && ttc + avoirs == 0 ? "Annulée par avoir" : "Réglée", "#16A34A");
+        if (reste != ttc + avoirs) return (relances > 0 ? $"Partielle — relance {relances}" : "Réglée en partie", "#F59E0B");
         if (relances >= 4) return ("Mise en demeure", "#7F1D1D");
         if (relances > 0) return ($"Relance {relances}", "#DC2626");
         if (aujourdhui.Date > echeance.Date) return ("Échue", "#EA580C");

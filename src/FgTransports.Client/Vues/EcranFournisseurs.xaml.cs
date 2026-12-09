@@ -235,8 +235,11 @@ public partial class EcranFournisseurs : UserControl
     private async void Reprendre_Click(object sender, RoutedEventArgs e)
     {
         if (await FactureChoisieAsync() is not { } f) return;
-        if (!Dialogues.Confirmer($"Remettre la facture {f.Numero} en « reçue » (actuellement « {f.EtatLibelle} ») ?")) return;
-        await ChangerAsync(f, "RECUE", null, $"Facture {f.Numero} remise en « reçue ».");
+        var litige = f.Etat == "LITIGE";
+        if (!Dialogues.Confirmer(litige
+                ? $"Sortir la facture {f.Numero} du litige ? Elle retrouve l'état qu'elle avait avant (reçue, validée ou payée)."
+                : $"Remettre la facture {f.Numero} en « reçue » (actuellement « {f.EtatLibelle} ») ?")) return;
+        await ChangerAsync(f, "RECUE", null, litige ? $"Facture {f.Numero} sortie du litige." : $"Facture {f.Numero} remise en « reçue ».");
     }
 
     private async void Supprimer_Click(object sender, RoutedEventArgs e)
@@ -253,9 +256,13 @@ public partial class EcranFournisseurs : UserControl
     {
         if (_ctx is null) return;
         var debut = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-1);
-        var choix = Dialogues.Choisir($"Exporter vers EBP les factures de sous-traitants validées ou payées, datées du {debut:dd/MM/yyyy} à aujourd'hui ?\n\n"
-                                      + "Oui : seulement celles qui n'ont pas encore été exportées.\nNon : toutes, y compris celles déjà exportées.", "Export comptable des achats");
+        var choix = Dialogues.Choisir("Exporter vers EBP les factures de sous-traitants validées ou payées ?\n\n"
+                                      + "Oui : toutes celles qui n'ont pas encore été exportées, quelle que soit leur date.\n"
+                                      + $"Non : toutes celles datées du {debut:dd/MM/yyyy} à aujourd'hui, y compris celles déjà exportées (pour refaire un fichier).",
+                                      "Export comptable des achats");
         if (choix is null) return;
+        // Une facture validée en retard (datée d'un mois plus ancien) doit partir aussi : pas de date de début pour les « non exportées ».
+        if (choix == true) debut = new DateTime(2000, 1, 1);
         await Dialogues.EssayerAsync(async () =>
         {
             var (contenu, ids, nb) = await _ctx.Fournisseurs.ExportEbpAsync(debut, DateTime.Today, choix == false);

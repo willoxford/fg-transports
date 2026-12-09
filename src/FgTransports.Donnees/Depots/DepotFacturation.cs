@@ -61,10 +61,12 @@ public sealed class LigneSuiviFacture
     public decimal Reste { get; set; }
     public DateTime? DernierReglement { get; set; }
     public int NbDossiers { get; set; }
+    /// <summary>Total (négatif) des avoirs faits sur cette facture.</summary>
+    public decimal Avoirs { get; set; }
     public bool EstAvoir => Nature == "AVOIR";
     public int Relances => new[] { Relance1Le, Relance2Le, Relance3Le, Relance4Le }.TakeWhile(r => r is not null).Count();
-    public string Etat => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today).Etat;
-    public string Couleur => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today).Couleur;
+    public string Etat => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today, Avoirs).Etat;
+    public string Couleur => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today, Avoirs).Couleur;
     public string EcheanceTexte => DateEcheance <= DateFacture ? "À réception" : DateEcheance.ToString("dd/MM/yyyy");
     public DateTime? EnvoyeeLeLocal => EnvoyeeLe?.ToLocalTime();
 }

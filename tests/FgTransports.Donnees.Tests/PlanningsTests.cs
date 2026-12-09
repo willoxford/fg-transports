@@ -157,6 +157,19 @@ public class PlanningsTests(BaseDeTest bdd)
     }
 
     [Fact]
+    public async Task Transbordement_avec_enlevement_sous_traite_la_livraison_apparait()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var st = await Tiers(e, "SOUST33TRB", sousTraitant: true);
+        var d = await Dossier(e, "LILLE_LIV", "STANDARD", x => { x.Transbordement = true; x.EnlevementParId = st; });
+        var lignes = await Lignes(e, d);
+        // Le sous-traitant fait l'enlèvement et la traction : ni l'un ni l'autre dans nos plannings, mais la livraison, si.
+        Assert.DoesNotContain(lignes, l => l.Nature == "RAMASSE");
+        Assert.DoesNotContain(lignes, l => l.Nature == "TRACTION");
+        Assert.Contains(lignes, l => l.Nature == "LIVRAISON");
+    }
+
+    [Fact]
     public async Task Statut_d_une_etape_seulement()
     {
         await using var e = await bdd.ConnecterAsync("exploit");

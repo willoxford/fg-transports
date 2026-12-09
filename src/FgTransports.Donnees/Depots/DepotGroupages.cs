@@ -110,8 +110,9 @@ public sealed class DepotGroupages(Base b)
           left join fg.vehicules m on m.id = g.remorque_id
           left join fg.utilisateurs u on u.id = g.cree_par
           left join lateral (
-              select count(distinct ds.id) as lots, sum(ds.quantite) as colis, sum(coalesce(ds.poids_kg, 0)) as poids, sum(ds.ml) as ml, sum(ds.total_vente) as ca
-                from fg.etapes et join fg.dossiers ds on ds.id = et.dossier_id where et.groupage_id = g.id) x on true
+              -- Chaque dossier compte une fois, même si deux de ses étapes sont dans le groupage (ramasse et livraison).
+              select count(*) as lots, sum(ds.quantite) as colis, sum(coalesce(ds.poids_kg, 0)) as poids, sum(ds.ml) as ml, sum(ds.total_vente) as ca
+                from fg.dossiers ds where ds.id in (select et.dossier_id from fg.etapes et where et.groupage_id = g.id)) x on true
         """;
 
     public Task<IReadOnlyList<GroupageLigne>> ListerAsync(FiltreGroupages f)

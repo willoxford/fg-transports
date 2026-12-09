@@ -376,6 +376,8 @@ public sealed class DepotDossiers(Base b)
         d.Id = 0; d.Version = 0; d.Numero = ""; d.StatutId = null; d.LivreLe = null; d.FactureLe = null; d.Verrouille = false;
         d.EnlevementParId = null; d.LivraisonParId = null;
         foreach (var m in d.Marchandises) m.Id = 0;
+        // La ligne de hausse gasoil n'est pas recopiée : elle est recalculée pour le nouveau dossier selon sa date.
+        d.Prefacturation.RemoveAll(p => p.HausseGasoilId is not null);
         foreach (var p in d.Prefacturation) p.Id = 0;
         return d;
     }
@@ -407,22 +409,12 @@ public sealed class DepotDossiers(Base b)
     /// Un dossier facturé (verrouillé) n'est pas changé. Retourne le nombre de dossiers changés et de dossiers verrouillés laissés tels quels.
     /// </summary>
     public Task<(int Changes, int Verrouilles)> ChangerFacturableAsync(IEnumerable<long> dossiers, bool facturable)
-        => b.EnTransactionAsync(async (c, tx) =>
+        => b.AvecConnexionAsync(async c =>
         {
-            var ids = dossiers.Distinct().ToArray();
-            var verrouilles = await c.ExecuteScalarAsync<int>(
-                "select count(*)::int from fg.dossiers where id = any(@ids) and facturable <> @facturable and verrouille", new { ids, facturable }, tx);
-            var changes = await c.ExecuteAsync("""
-                update fg.dossiers d set facturable = @facturable,
-                  statut_id = case
-                    when not @facturable and d.statut_id in (select id from fg.statuts where a_facturer)
-                      then coalesce((select id from fg.statuts where marque_livre and actif order by ordre limit 1), d.statut_id)
-                    when @facturable and d.livre_le is not null and d.facture_le is null and d.statut_id in (select id from fg.statuts where marque_livre)
-                      then coalesce((select id from fg.statuts where a_facturer and actif order by ordre limit 1), d.statut_id)
-                    else d.statut_id end
-                where d.id = any(@ids) and d.facturable <> @facturable and not d.verrouille
-                """, new { ids, facturable }, tx);
-            return (changes, verrouilles);
+            // Fonction de la base : le changement de statut qui suit est noté dans l'historique des statuts.
+            var r = await c.QuerySingleAsync<(int, int)>("select changes, verrouilles from fg.changer_facturable(@ids, @facturable)",
+                new { ids = dossiers.Distinct().ToArray(), facturable });
+            return r;
         });
 
     public Task<IReadOnlyList<HistoriqueStatut>> HistoriqueStatutsAsync(long dossierId)

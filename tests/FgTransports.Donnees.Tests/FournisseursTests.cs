@@ -86,14 +86,14 @@ public class FournisseursTests(BaseDeTest bdd)
         lue = (await f.LireAsync(id))!;
         Assert.Equal("PAYEE", lue.Etat);
 
-        // Litige à tout moment, avec un motif ; on en sort en « reçue ».
+        // Litige à tout moment, avec un motif ; à la sortie, la facture retrouve son état.
         await Assert.ThrowsAsync<ErreurMetier>(() => f.ChangerEtatAsync(id, lue.Version, "LITIGE", " "));
         await f.ChangerEtatAsync(id, lue.Version, "LITIGE", "Palette cassée");
         lue = (await f.LireAsync(id))!;
         Assert.Equal("LITIGE", lue.Etat);
         await f.ChangerEtatAsync(id, lue.Version, "RECUE", "Réglé avec le chauffeur");
         lue = (await f.LireAsync(id))!;
-        await f.ChangerEtatAsync(id, lue.Version, "VALIDEE", null);
+        Assert.Equal("PAYEE", lue.Etat);   // à la sortie du litige, elle retrouve son état d'avant
 
         // Export EBP : équilibré, puis plus de retour en arrière.
         var (contenu, ids, nb) = await f.ExportEbpAsync(DateTime.Today, DateTime.Today, false);

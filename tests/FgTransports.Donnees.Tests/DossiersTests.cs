@@ -116,6 +116,7 @@ public class DossiersTests(BaseDeTest bdd)
         Assert.Equal(1, verrouilles);
         Assert.False((await depot.LireAsync(ids[0]))!.Facturable);
         Assert.Equal("LIVRÉ", (await depot.LireLigneAsync(ids[0]))!.StatutLibelle);   // plus « à facturer »
+        Assert.Equal("LIVRÉ", (await depot.HistoriqueStatutsAsync(ids[0])).OrderByDescending(h => h.Quand).First().Statut);   // noté dans l'historique
         Assert.True((await depot.LireAsync(ids[1]))!.Facturable);                    // facturé : pas touché
         Assert.False((await depot.LireAsync(ids[2]))!.Facturable);
 
