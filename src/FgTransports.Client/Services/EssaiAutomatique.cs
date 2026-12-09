@@ -95,6 +95,13 @@ public static class EssaiAutomatique
                 var menuOk = await nouveau.EssaiMenuEmballageAsync();
                 Etape(menuOk ? "Menu des emballages : reste ouvert pendant la saisie" : "ÉCHEC : le menu des emballages se referme tout seul");
                 if (!menuOk) ok = false;
+                if (Descendants(nouveau).OfType<System.Windows.Controls.DatePicker>().FirstOrDefault() is { } champDate)
+                {
+                    var probleme = await SaisieDates.EssayerAsync(champDate);
+                    Etape(probleme is null ? "Champ date : saisie rapide, calendrier et « Aujourd'hui » fonctionnent" : "ÉCHEC : champ date : " + probleme);
+                    if (probleme is not null) ok = false;
+                }
+                else { ok = false; Etape("ÉCHEC : aucun champ date dans la fiche dossier"); }
             }
             var recherche = new FenetreRecherche(ctx) { Owner = fenetre };
             recherche.Show();
@@ -290,5 +297,15 @@ public static class EssaiAutomatique
         lock (liaisons.Erreurs) lignes.AddRange(liaisons.Erreurs.Distinct().Take(200));
         await File.WriteAllLinesAsync(FichierResultat, lignes);
         return ok ? 0 : 4;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var enfant = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            yield return enfant;
+            foreach (var d in Descendants(enfant)) yield return d;
+        }
     }
 }

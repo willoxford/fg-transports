@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib"
-                    xmlns:c="clr-namespace:FgTransports.Client.Controles">
+                    xmlns:c="clr-namespace:FgTransports.Client.Controles"
+                    xmlns:prim="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework">
 
     <c:TexteVersInfobulle x:Key="TexteVersInfobulle" />
     <c:BoolVersVisibilite x:Key="BoolVersVisibilite" />
@@ -433,6 +434,306 @@
                 <DataTemplate>
                     <TextBlock Text="{Binding}" TextWrapping="Wrap" />
                 </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- ================================================================== dates
+         Même allure que les autres champs, jour de la semaine affiché, « jj/mm/aaaa » quand c'est vide,
+         grand calendrier aux couleurs du logiciel avec « Aujourd'hui » et « Effacer » (voir Services/SaisieDates.cs). -->
+
+    <Style x:Key="BoutonIconeDate" TargetType="Button">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="Transparent" CornerRadius="4" Padding="6,3">
+                        <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource Icones}"
+                                   FontSize="14" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource PrimaireSurvol}" />
+                            <Setter Property="Foreground" Value="{StaticResource Primaire}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource PrimaireClair}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="prim:DatePickerTextBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="prim:DatePickerTextBox">
+                    <Grid>
+                        <TextBlock x:Name="indication" Text="jj/mm/aaaa" Foreground="#A0AAB8" VerticalAlignment="Center" Margin="2,0,0,0"
+                                   IsHitTestVisible="False" Visibility="Collapsed" />
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="0,4" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="indication" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="Text" Value="{x:Null}">
+                            <Setter TargetName="indication" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="BoutonEnteteCalendrier" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="8,5">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{StaticResource PrimaireSurvol}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.35" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="JourCalendrier" TargetType="CalendarDayButton">
+        <Setter Property="MinWidth" Value="36" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Margin" Value="1" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CalendarDayButton">
+                    <Grid>
+                        <Border x:Name="fond" CornerRadius="6" Background="Transparent" />
+                        <Border x:Name="aujourdhui" CornerRadius="6" BorderBrush="{StaticResource Accent}" BorderThickness="2" Visibility="Collapsed" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4,3" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireSurvol}" />
+                        </Trigger>
+                        <Trigger Property="IsInactive" Value="True">
+                            <Setter Property="Foreground" Value="#A0AAB8" />
+                        </Trigger>
+                        <Trigger Property="IsToday" Value="True">
+                            <Setter TargetName="aujourdhui" Property="Visibility" Value="Visible" />
+                            <Setter Property="FontWeight" Value="Bold" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="{StaticResource Primaire}" />
+                            <Setter Property="Foreground" Value="White" />
+                            <Setter Property="FontWeight" Value="Bold" />
+                        </Trigger>
+                        <Trigger Property="IsBlackedOut" Value="True">
+                            <Setter Property="Opacity" Value="0.3" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MoisCalendrier" TargetType="CalendarButton">
+        <Setter Property="MinWidth" Value="62" />
+        <Setter Property="MinHeight" Value="46" />
+        <Setter Property="Margin" Value="2" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CalendarButton">
+                    <Grid>
+                        <Border x:Name="fond" CornerRadius="6" Background="Transparent" />
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="4" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="{StaticResource PrimaireSurvol}" />
+                        </Trigger>
+                        <Trigger Property="IsInactive" Value="True">
+                            <Setter Property="Foreground" Value="#A0AAB8" />
+                        </Trigger>
+                        <Trigger Property="HasSelectedDays" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="{StaticResource Primaire}" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MoisAfficheCalendrier" TargetType="CalendarItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CalendarItem">
+                    <ControlTemplate.Resources>
+                        <DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}">
+                            <TextBlock Text="{Binding}" Foreground="{StaticResource TexteDiscret}" FontSize="11" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Margin="0,2,0,4" />
+                        </DataTemplate>
+                    </ControlTemplate.Resources>
+                    <Grid x:Name="PART_Root">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="PART_PreviousButton" Style="{StaticResource BoutonEnteteCalendrier}" Focusable="False" ToolTip="Mois précédent">
+                                <TextBlock Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="12" />
+                            </Button>
+                            <Button x:Name="PART_HeaderButton" Grid.Column="1" Style="{StaticResource BoutonEnteteCalendrier}" Focusable="False"
+                                    ToolTip="Cliquez pour choisir un autre mois ou une autre année" />
+                            <Button x:Name="PART_NextButton" Grid.Column="2" Style="{StaticResource BoutonEnteteCalendrier}" Focusable="False" ToolTip="Mois suivant">
+                                <TextBlock Text="&#xE76C;" FontFamily="{StaticResource Icones}" FontSize="12" />
+                            </Button>
+                        </Grid>
+                        <Grid x:Name="PART_MonthView" Grid.Row="1" HorizontalAlignment="Center" Visibility="Visible">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <Grid x:Name="PART_YearView" Grid.Row="1" HorizontalAlignment="Center" Visibility="Hidden">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                        </Grid>
+                        <Rectangle x:Name="PART_DisabledVisual" Grid.RowSpan="2" Fill="White" Opacity="0" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Calendar}}}" Value="Year">
+                            <Setter TargetName="PART_MonthView" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="PART_YearView" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Calendar}}}" Value="Decade">
+                            <Setter TargetName="PART_MonthView" Property="Visibility" Value="Hidden" />
+                            <Setter TargetName="PART_YearView" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="PART_DisabledVisual" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_DisabledVisual" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CalendrierFg" TargetType="Calendar">
+        <Setter Property="CalendarItemStyle" Value="{StaticResource MoisAfficheCalendrier}" />
+        <Setter Property="CalendarDayButtonStyle" Value="{StaticResource JourCalendrier}" />
+        <Setter Property="CalendarButtonStyle" Value="{StaticResource MoisCalendrier}" />
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Calendar">
+                    <Border Margin="0,4,14,14" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="1" CornerRadius="8"
+                            Padding="10,8" Effect="{StaticResource Ombre}">
+                        <StackPanel x:Name="PART_Root">
+                            <CalendarItem x:Name="PART_CalendarItem" Style="{TemplateBinding CalendarItemStyle}" />
+                            <Border BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,8,0,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <Button x:Name="BoutonAujourdhui" Content="Aujourd'hui" Tag="&#xE787;" MinWidth="0" Padding="10,4" Focusable="False" />
+                                    <Button x:Name="BoutonEffacer" Content="Effacer" Tag="&#xE894;" MinWidth="0" Padding="10,4" Margin="0" Focusable="False" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="Calendar" BasedOn="{StaticResource CalendrierFg}" />
+
+    <Style TargetType="DatePicker">
+        <Setter Property="Foreground" Value="{StaticResource Texte}" />
+        <Setter Property="Background" Value="White" />
+        <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+        <Setter Property="MinWidth" Value="150" />
+        <Setter Property="IsTodayHighlighted" Value="True" />
+        <Setter Property="SelectedDateFormat" Value="Short" />
+        <Setter Property="CalendarStyle" Value="{StaticResource CalendrierFg}" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="900" />
+        <Setter Property="ToolTip" Value="Tapez la date (10/12/2026) ou plus vite : « 10 » = le 10 du mois, « 1012 » = le 10/12, « a » = aujourd'hui, « d » = demain, « +3 » = dans 3 jours. Flèches haut / bas : un jour de plus ou de moins." />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePicker">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="5" Padding="5,0,1,0">
+                        <Grid x:Name="PART_Root">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <prim:DatePickerTextBox x:Name="PART_TextBox" Foreground="{TemplateBinding Foreground}" />
+                            <TextBlock x:Name="jour" Grid.Column="1" Margin="4,0,2,0" VerticalAlignment="Center" FontSize="12"
+                                       Foreground="{StaticResource TexteDiscret}"
+                                       Text="{Binding SelectedDate, RelativeSource={RelativeSource TemplatedParent}, StringFormat={}{0:ddd}}" />
+                            <Button x:Name="PART_Button" Grid.Column="2" Style="{StaticResource BoutonIconeDate}" Tag="&#xE787;"
+                                    ToolTip="Ouvrir le calendrier" />
+                            <Popup x:Name="PART_Popup" PlacementTarget="{Binding ElementName=b}" Placement="Bottom" StaysOpen="False"
+                                   AllowsTransparency="True" PopupAnimation="Fade" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="#9FB4CF" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                            <Setter TargetName="b" Property="BorderThickness" Value="2" />
+                            <Setter TargetName="b" Property="Padding" Value="4,0,0,0" />
+                            <Setter TargetName="b" Property="Background" Value="#FFFDF3" />
+                        </Trigger>
+                        <Trigger Property="IsDropDownOpen" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.6" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>

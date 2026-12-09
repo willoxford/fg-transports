@@ -24,6 +24,7 @@ public partial class App : Application
             new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
 
         DispatcherUnhandledException += ErreurNonPrevue;
+        SaisieDates.Installer();
         TaskScheduler.UnobservedTaskException += (_, a) => a.SetObserved();
 
         if (e.Args.Contains("--verifier-ecrans"))

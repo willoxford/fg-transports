@@ -101,6 +101,9 @@ Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
     sens, service, donneur d'ordre (code incomplet + Entrée = petite liste), expéditeur, destinataire
     (« * » puis Entrée = adresse ponctuelle), quantité + emballage (le ml se calcule), poids,
     dates et références, enlèvement par / livraison par, instructions, km.
+- Champs date (partout dans le logiciel) : le jour de la semaine s'affiche à côté de la date. Saisie rapide : « 10 » = le 10
+  du mois, « 1012 » = le 10/12, « a » = aujourd'hui, « d » = demain, « +3 » = dans 3 jours ; flèches haut / bas = un jour
+  de plus / de moins. L'icône calendrier ouvre un grand calendrier avec « Aujourd'hui » et « Effacer ».
 - Choisissez un donneur d'ordre qui a des lignes de préfacturation par défaut (ATLAN33MER) :
   elles apparaissent dans l'onglet Préfacturation. Tapez un prix : la marge se calcule.
 - Glissez un PDF n'importe où sur le dossier (onglet Commande, Préfacturation…) : une petite fenêtre demande ce que c'est
