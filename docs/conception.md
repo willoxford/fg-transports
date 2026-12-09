@@ -361,6 +361,31 @@ Registre : `.security-audit/` (constats, corrections, preuves). Rapport design :
 - **CI** : écriture sur le dépôt réservée à l'étape de publication.
 - Restent à faire **au passage serveur** : certificat PostgreSQL et `Ssl = Require`, droits du dossier de configuration.
 
+### Audit de nuit (version 1.12.0, migration 0019)
+Rapport : `docs/audits/2026-12-audit-nuit.md`.
+- **Restauration en deux temps** (`GestionnaireLocal.RestaurerAsync`) : `pg_restore` dans la base `fgtransports_restauration`,
+  contrôle de `fg.migrations` (présente, pas plus récente que le logiciel), puis échange des bases par renommage. Un
+  échec ne touche pas la base en service.
+- **Mise à jour interrompue** : `etat.json` porte `MiseAJourEnCours` et `SauvegardeMiseAJourEnCours` entre la sauvegarde
+  et la fin de la migration ; `ReparerMiseAJourInterrompueAsync` (au lancement et avant « Revenir ») restaure cette
+  sauvegarde, remet les outils et supprime la version à moitié copiée.
+- **Purge** : `MoteurSauvegarde.Purger` ne touche qu'aux noms `fgtransports_AAAAMMJJ_HHMMSS.dump` (programmées).
+- **Avoirs** : `v_factures_suivi.reste` d'une facture = TTC − réglé + avoirs (colonne `avoirs`) ; reste d'un avoir
+  rattaché = − réglé. Verrous `for update` dans `emettre_avoir` et `enregistrer_reglement`.
+- **Date de facture** : `exiger_date_chronologique` refuse aussi une date au-delà de `current_date +
+  facture.jours_avance_max` (paramètre, 0 par défaut).
+- **Factures fournisseurs** : sortie de litige vers `etat_avant_litige` ; modification et suppression refusées dès que
+  `validee_le` ou `exportee_le` est renseigné.
+- **Dossier facturé** : `poser_statut` ignore les statuts automatiques et exige `dossiers.factures` en manuel.
+- **PAY/FOC** : fonction `fg.changer_facturable` (historique des statuts).
+- **Fusion de tiers** : doublons `hausses_gasoil_tiers` supprimés, doublons de factures fournisseurs refusés avec un
+  message, `fg.documents` (objet `tiers`) et `soumis_hausse_gasoil` repris, gasoil recalculé.
+- **Plannings** : `v_planning` montre la livraison d'un transbordement dont l'enlèvement est sous-traité.
+- **Base** : fuseau `Europe/Paris` fixé au niveau de la base.
+- **Écrans** : fenêtres inscrites avant chargement (une par fiche), contrôle de version avant statut/document joint,
+  identifiants remis à zéro si un enregistrement échoue (`DepotDossiers.Annulation`), filtre `FiltreDossiers.Ids` pour
+  relire en temps réel avec les filtres de la liste.
+
 ## 8. Migrations
 - Fichiers `src/FgTransports.Donnees/Migrations/NNNN_nom.sql`, appliqués dans l'ordre par `FgOutils migrer`,
   chacun dans une transaction, une seule fois (table `fg.migrations` avec empreinte : une migration déjà appliquée ne

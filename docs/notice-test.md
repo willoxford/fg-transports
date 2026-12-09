@@ -326,6 +326,21 @@ D. Paramètres > Emballages, nouvelle colonne « Compte pour (palettes) » : pal
   d'outils ou sur l'accueil : le bouton sélectionné est encadré en bleu.
 
 
+17 ter. AUDIT DE NUIT (version 1.12.0)
+-------------------------------------
+Rien de nouveau à apprendre. Quelques vérifications simples :
+- Facturation : faites un avoir total sur une facture. Dans le suivi des factures, elle passe « Annulée par avoir » et
+  n'apparaît plus dans les relances.
+- Émettez une facture en tapant une date de l'an prochain : refusé, avec un message clair. Rien n'est émis.
+- Avec JORDAN (exploitation), ouvrez un dossier facturé et changez son statut : refusé. Avec COLINE (compta) : possible.
+- Factures des sous-traitants : validez une facture, mettez-la en litige, puis « Remettre en reçue » : elle redevient
+  « validée ».
+- Groupages : retirez une étape d'un groupage : le chauffeur disparaît de « Enlèvement par » du dossier.
+- Fiche d'un dossier : tapez quelque chose sans enregistrer, changez le statut, puis fermez : le logiciel vous prévient
+  toujours que la fiche n'est pas enregistrée.
+- « Restaurer » : choisissez un fichier qui n'est pas une sauvegarde (un PDF renommé en .dump) : refusé, et vos
+  données sont toujours là.
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.
