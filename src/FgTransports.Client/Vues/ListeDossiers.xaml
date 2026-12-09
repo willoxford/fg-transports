@@ -47,7 +47,7 @@
             </StackPanel>
         </DockPanel>
 
-        <c:GrilleTableur x:Name="Grille" NomDisposition="d-route" TitreExport="D-ROUTE" MouseDoubleClick="Grille_MouseDoubleClick"
+        <c:GrilleTableur x:Name="Grille" NomDisposition="d-route" TitreExport="Dossiers" MouseDoubleClick="Grille_MouseDoubleClick"
                          PreviewKeyDown="Grille_PreviewKeyDown" SelectionChanged="Grille_SelectionChanged">
             <c:GrilleTableur.ContextMenu>
                 <ContextMenu x:Name="MenuContextuel" Opened="MenuContextuel_Opened">

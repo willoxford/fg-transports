@@ -96,7 +96,7 @@ Double-cliquez deux fois sur « FG Transports » et connectez-vous avec deux com
 9. LOT 2 : LES DOSSIERS (version 1.2.0)
 ---------------------------------------
 Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
-- Onglet D-ROUTE : filtres en haut (période, utilisateur, agence, tiers, CP/ville, pays), totaux en bas.
+- Onglet Dossiers : filtres en haut (période, utilisateur, agence, tiers, CP/ville, pays), totaux en bas.
 - Alt+A (de n'importe où) : nouveau dossier. Tapez au clavier, Entrée passe au champ suivant :
     sens, service, donneur d'ordre (code incomplet + Entrée = petite liste), expéditeur, destinataire
     (« * » puis Entrée = adresse ponctuelle), quantité + emballage (le ml se calcule), poids,
@@ -121,8 +121,8 @@ Pour avoir des exemples : « Réinitialiser les données de test ».
   Ouvrez un dossier du groupage : « Enlèvement par » est rempli.
 - Groupez la traction d'un dossier : sa livraison apparaît dans « Distribution Lille ».
 - Clic droit > Changer le statut > À CHARGER : seule la ligne choisie change (pas la livraison du même dossier).
-- Dans un dossier, cochez « Enlèvement ON TRUCK » : la ramasse disparaît du planning.
-- Onglet G-ROUTE : tous les groupages. Onglet Arrivages : choisissez Lesquin, la traction de ce matin et sa semi.
+- Dans un dossier, cochez « Enlevé sur la route » : la ramasse disparaît du planning.
+- Onglet Groupages : tous les groupages. Onglet Arrivages : choisissez Lesquin, la traction de ce matin et sa semi.
 
 
 11. LOT 4 : LES DOCUMENTS (version 1.4.0)
@@ -195,7 +195,7 @@ repris est mis à jour, rien n'est doublé, et une facture déjà reprise ne bou
 A. Sans accès à Winfret (à faire tout de suite) :
 - Onglet « 2. Reprise et contrôle » > « Essayer avec les données de démonstration ». Quelques secondes plus tard :
   le rapport de contrôle (Winfret / FG Transports, aucun écart attendu) et la liste des anomalies.
-- Vérifiez dans D-ROUTE les dossiers 10500001 à 10500005 :
+- Vérifiez dans Dossiers les dossiers 10500001 à 10500005 :
   10500002 était en LILLEINTRA → il est en LILLE_LIV + REGIONAL ; 10500003 était en STOCK → PRESTA ;
   10500004 était en FOC → non facturable ; 10500005 avait un destinataire NON_AFFECTE → adresse ponctuelle (M. DUPONT).
   Seul 10500005 (en cours) apparaît dans les plannings : l'historique n'encombre pas vos plannings.

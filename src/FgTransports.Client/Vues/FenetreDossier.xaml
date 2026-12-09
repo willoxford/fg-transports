@@ -212,9 +212,10 @@
                                     <TextBlock Grid.Row="3" Grid.Column="2" Text="Immat." Style="{StaticResource Libelle}" />
                                     <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Immatriculation, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" />
                                     <WrapPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3">
-                                        <CheckBox Content="Enlèvement ON TRUCK" IsChecked="{Binding EnlOnTruck}" Click="Recalculer"
+                                        <CheckBox Content="Enlevé sur la route" IsChecked="{Binding EnlOnTruck}" Click="Recalculer"
                                                   ToolTip="L'enlèvement disparaît des plannings (ex. lot annulé mais facturé)" />
-                                        <CheckBox Content="Livraison ON TRUCK" IsChecked="{Binding LivOnTruck}" Click="Recalculer" />
+                                        <CheckBox Content="Livré sur la route" IsChecked="{Binding LivOnTruck}" Click="Recalculer"
+                                                  ToolTip="La livraison disparaît des plannings" />
                                     </WrapPanel>
                                 </Grid>
                             </Border>

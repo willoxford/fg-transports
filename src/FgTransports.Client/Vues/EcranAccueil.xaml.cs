@@ -30,7 +30,7 @@ public partial class EcranAccueil : UserControl
         if (ctx.Droits.A(Droits.TiersCreer))
             Tuile("", "Nouveau tiers", "", "Créer une fiche (touche Inser)", principale.NouveauTiers);
         if (ctx.Droits.A(Droits.DossiersConsulter))
-            _valeurDossiers = Tuile("\uE8A5", "Dossiers du jour", "…", "D-ROUTE : saisie des lots (Alt+A)", principale.OuvrirDossiers);
+            _valeurDossiers = Tuile("\uE8A5", "Dossiers du jour", "…", "Saisie des lots (Alt+A)", principale.OuvrirDossiers);
         if (ctx.Droits.A(Droits.PlanningsConsulter))
             Tuile("\uE787", "Plannings", "", "Ramasses, tractions, livraisons", principale.OuvrirPlannings);
         if (ctx.Droits.A(Droits.FacturesConsulter))

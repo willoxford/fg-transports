@@ -85,7 +85,7 @@ public static class AlertesDossier
         if (d.ReferenceObligatoire && string.IsNullOrWhiteSpace(d.ReferenceEnlevement)) a.Add("Ce client exige une référence sur la facture : référence d'enlèvement vide.");
         if (d.PalettesConsignees && d.NombrePalettes is null or <= 0) a.Add("Palettes consignées : nombre de palettes non indiqué.");
         if (d.Adr && string.IsNullOrWhiteSpace(d.NumeroOnu)) a.Add("Matières dangereuses : n° ONU non indiqué.");
-        if (d.OnTruck && string.IsNullOrWhiteSpace(d.Commentaires)) a.Add("ON TRUCK coché : précisez la raison en commentaire (ex. « annulé, à facturer »).");
+        if (d.OnTruck && string.IsNullOrWhiteSpace(d.Commentaires)) a.Add("« Enlevé / Livré sur la route » coché : précisez la raison en commentaire (ex. « annulé, à facturer »).");
         return a;
     }
 }

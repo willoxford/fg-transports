@@ -140,7 +140,7 @@ public sealed class GabaritManifeste(ManifesteDoc d) : IGabarit
         {
             t.NouvellePage(297, 210);
             t.Texte(15, 10, 110, 14, d.Chauffeur ?? "", Police.Sans(22));
-            t.Texte(125, 11, 95, 6, $"Manifeste : G-ROUTE / {d.Numero}", Police.Sans(10, true));
+            t.Texte(125, 11, 95, 6, $"Manifeste groupage n° {d.Numero}", Police.Sans(10, true));
             t.CodeBarres(232, 10, 50, 7, d.Numero);
             t.Cadre(125, 19, 85, 5, remplissage: "#D9D9D9", trait: null);
             t.Texte(127, 19.5, 80, 4, "Destinataire", Police.Sans(8, true));

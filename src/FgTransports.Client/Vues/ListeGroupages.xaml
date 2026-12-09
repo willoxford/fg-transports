@@ -34,7 +34,7 @@
                 <Button x:Name="BoutonExport" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
             </StackPanel>
         </DockPanel>
-        <c:GrilleTableur x:Name="Grille" NomDisposition="g-route" TitreExport="G-ROUTE" MouseDoubleClick="Grille_MouseDoubleClick" PreviewKeyDown="Grille_PreviewKeyDown">
+        <c:GrilleTableur x:Name="Grille" NomDisposition="g-route" TitreExport="Groupages" MouseDoubleClick="Grille_MouseDoubleClick" PreviewKeyDown="Grille_PreviewKeyDown">
             <c:GrilleTableur.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
