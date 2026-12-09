@@ -103,8 +103,6 @@
                                     <TextBlock Grid.Column="2" Text="Service" Style="{StaticResource LibelleObligatoire}" />
                                     <ComboBox x:Name="ChampService" Grid.Column="3" DisplayMemberPath="Code" SelectedValuePath="Id" SelectedValue="{Binding ServiceId}" />
                                     <CheckBox Grid.Row="1" Grid.Column="1" Content="Facturable" IsChecked="{Binding Facturable}" ToolTip="Décochez pour un transport non facturé (ex. transport de service)" />
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Agence" Style="{StaticResource Libelle}" />
-                                    <ComboBox x:Name="ChampAgence" Grid.Row="1" Grid.Column="3" DisplayMemberPath="Libelle" SelectedValuePath="Id" SelectedValue="{Binding AgenceId}" />
                                     <TextBlock Grid.Row="2" Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
                                     <c:SelecteurTiers x:Name="ChampDonneurOrdre" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
                                     <TextBlock Grid.Row="3" Text="Expéditeur" Style="{StaticResource LibelleObligatoire}" />

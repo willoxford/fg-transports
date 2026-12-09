@@ -120,7 +120,6 @@ public partial class FenetreDossier : Window, IEnregistrable
             ChampSens.ItemsSource = await dep.SensAsync();
             ChampService.ItemsSource = await dep.ServicesAsync();
             var agences = await dep.AgencesAsync();
-            ChampAgence.ItemsSource = agences;
             ChampQuai.ItemsSource = agences.Prepend(new ElementCode { Id = -1, Libelle = "(aucun)" }).ToList();
             var emballages = await dep.EmballagesAsync();
             ColonneEmballage.ItemsSource = emballages;
