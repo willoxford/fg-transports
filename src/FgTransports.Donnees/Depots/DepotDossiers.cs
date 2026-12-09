@@ -171,7 +171,11 @@ public sealed class DepotDossiers(Base b)
                and (@Au::date is null or coalesce(d.date_enlevement, d.cree_le::date) <= @Au)
                and (@UtilisateurId::bigint is null or d.cree_par = @UtilisateurId)
                and (@AgenceId::bigint is null or d.agence_id = @AgenceId)
-               and (@TiersId::bigint is null or @TiersId in (d.donneur_ordre_id, d.expediteur_id, d.destinataire_id, d.enlevement_par_id, d.livraison_par_id))
+               and (@TiersId::bigint is null or @TiersId in (d.donneur_ordre_id, d.expediteur_id, d.destinataire_id, d.enlevement_par_id, d.livraison_par_id)
+                    -- chauffeur, sous-traitant ou correspondant d'une étape (traction affectée, groupage)
+                    or exists (select 1 from fg.etapes et left join fg.groupages g on g.id = et.groupage_id
+                                where et.dossier_id = d.id
+                                  and @TiersId in (et.affecte_id, g.chauffeur_id, g.correspondant_id, g.expediteur_id, g.destinataire_id)))
                and (@CpOuVille::text is null or concat_ws(' ', e.code_postal, e.ville, x.code_postal, x.ville,
                         d.expediteur_ponctuel->>'CodePostal', d.expediteur_ponctuel->>'Ville',
                         d.destinataire_ponctuel->>'CodePostal', d.destinataire_ponctuel->>'Ville') ilike '%' || @CpOuVille || '%')

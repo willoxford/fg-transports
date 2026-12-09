@@ -16,6 +16,8 @@
                     <ComboBoxItem Content="Ce mois" IsSelected="True" />
                     <ComboBoxItem Content="Mois dernier" />
                     <ComboBoxItem Content="3 derniers mois" />
+                    <ComboBoxItem Content="Cette année" />
+                    <ComboBoxItem Content="Année dernière" />
                     <ComboBoxItem Content="Tout" />
                     <ComboBoxItem Content="Dates choisies" />
                 </ComboBox>
@@ -26,7 +28,8 @@
                 <TextBlock Text="Agence" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
                 <ComboBox x:Name="Agence" Width="160" DisplayMemberPath="Libelle" SelectionChanged="Filtre_Changed" />
                 <TextBlock Text="Tiers" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
-                <c:SelecteurTiers x:Name="FiltreTiers" Width="330" />
+                <c:SelecteurTiers x:Name="FiltreTiers" Width="330"
+                                  ToolTip="Tous les dossiers où ce tiers apparaît : donneur d'ordre, expéditeur, destinataire, enlèvement / livraison par, chauffeur ou correspondant d'un groupage, traction affectée." />
                 <TextBlock Text="CP / ville" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
                 <TextBox x:Name="CpVille" Width="100" LostFocus="Filtre_Changed" KeyDown="ChampFiltre_KeyDown" />
                 <TextBlock Text="Pays" Style="{StaticResource Libelle}" Margin="14,0,6,0" />

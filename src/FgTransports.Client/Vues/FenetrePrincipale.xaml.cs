@@ -205,6 +205,15 @@ public partial class FenetrePrincipale : Window
         if (_dossiers is not null) Onglets.SelectedItem = OngletDossiers;
     }
 
+    /// <summary>Onglet Dossiers filtré sur un tiers, toutes dates (depuis la fiche tiers).</summary>
+    public void OuvrirDossiersDuTiers(Donnees.Depots.TiersLigne t)
+    {
+        if (_dossiers is null) return;
+        Activate();
+        Onglets.SelectedItem = OngletDossiers;
+        _dossiers.FiltrerSurTiers(t);
+    }
+
     public void CreerDossier()
     {
         if (_ctx is not null) FenetreDossier.Nouveau(_ctx, this);

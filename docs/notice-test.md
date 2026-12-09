@@ -97,6 +97,9 @@ Double-cliquez deux fois sur « FG Transports » et connectez-vous avec deux com
 ---------------------------------------
 Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
 - Onglet Dossiers : filtres en haut (période, utilisateur, agence, tiers, CP/ville, pays), totaux en bas.
+- Filtre « Tiers » : tapez un code (ou le début + Entrée) : tous les dossiers où il apparaît, quel que soit son rôle
+  (donneur d'ordre, expéditeur, destinataire, enlèvement / livraison par, chauffeur ou correspondant d'un groupage,
+  traction). Période « Tout », « Cette année », « Année dernière »… Depuis une fiche tiers : bouton « Voir ses dossiers ».
 - Alt+A (de n'importe où) : nouveau dossier. Tapez au clavier, Entrée passe au champ suivant :
     sens, service, donneur d'ordre (code incomplet + Entrée = petite liste), expéditeur, destinataire
     (« * » puis Entrée = adresse ponctuelle), quantité + emballage (le ml se calcule), poids,

@@ -67,6 +67,19 @@ public partial class ListeDossiers : UserControl
 
     public async void ExporterExcel() => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
 
+    private const int IndexTout = 8, IndexDatesChoisies = 9;
+
+    /// <summary>Affiche tous les dossiers d'un tiers, quelle que soit la date (bouton « Voir ses dossiers » de la fiche tiers).</summary>
+    public void FiltrerSurTiers(TiersLigne t)
+    {
+        var pret = _pret; // écran pas encore affiché : il chargera lui-même avec ces filtres
+        _pret = false;
+        Periode.SelectedIndex = IndexTout;
+        FiltreTiers.Choisir(t);
+        _pret = pret;
+        if (pret) _ = ChargerAsync();
+    }
+
     private (DateTime? Du, DateTime? Au) Bornes()
     {
         var auj = DateTime.Today;
@@ -80,7 +93,9 @@ public partial class ListeDossiers : UserControl
             3 => (mois, mois.AddMonths(1).AddDays(-1)),
             4 => (mois.AddMonths(-1), mois.AddDays(-1)),
             5 => (mois.AddMonths(-2), mois.AddMonths(1).AddDays(-1)),
-            6 => (null, null),
+            6 => (new DateTime(auj.Year, 1, 1), new DateTime(auj.Year, 12, 31)),
+            7 => (new DateTime(auj.Year - 1, 1, 1), new DateTime(auj.Year - 1, 12, 31)),
+            IndexTout => (null, null),
             _ => (Du.SelectedDate, Au.SelectedDate),
         };
     }
@@ -135,7 +150,7 @@ public partial class ListeDossiers : UserControl
     {
         // Appelé aussi pendant la construction de l'écran, avant que tous les champs existent.
         if (Du is null || Au is null || Periode is null) return;
-        var dates = Periode.SelectedIndex == 7;
+        var dates = Periode.SelectedIndex == IndexDatesChoisies;
         Du.Visibility = Au.Visibility = dates ? Visibility.Visible : Visibility.Collapsed;
         if (_pret) _ = ChargerAsync();
     }

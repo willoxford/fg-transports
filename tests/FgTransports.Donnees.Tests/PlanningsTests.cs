@@ -134,6 +134,29 @@ public class PlanningsTests(BaseDeTest bdd)
     }
 
     [Fact]
+    public async Task Filtre_tiers_des_dossiers_trouve_le_chauffeur_de_traction_et_le_correspondant()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var tracteur = await Tiers(e, "TRACT33FIL", chauffeur: true);
+        var relais = await Tiers(e, "RELAI45FIL", sousTraitant: true);
+        var d = await Dossier(e, "LILLE_LIV", "STANDARD");
+        var traction = (await Lignes(e, d)).Single(l => l.Nature == "TRACTION");
+        var dossiers = new DepotDossiers(e);
+
+        Assert.DoesNotContain(await dossiers.ListerAsync(new FiltreDossiers(null, null, TiersId: tracteur)), l => l.Id == d.Id);
+        await new DepotGroupages(e).CreerAsync(new FicheGroupage { Nature = "TRACTION", ChauffeurId = tracteur, CorrespondantId = relais }, [traction.EtapeId]);
+
+        // Le chauffeur d'une traction n'est ni « enlèvement par » ni « livraison par » : on le trouve par le groupage.
+        var fiche = (await dossiers.LireAsync(d.Id))!;
+        Assert.NotEqual(tracteur, fiche.EnlevementParId);
+        Assert.NotEqual(tracteur, fiche.LivraisonParId);
+        Assert.Contains(await dossiers.ListerAsync(new FiltreDossiers(null, null, TiersId: tracteur)), l => l.Id == d.Id);
+        Assert.Contains(await dossiers.ListerAsync(new FiltreDossiers(null, null, TiersId: relais)), l => l.Id == d.Id);
+        // Le filtre de dates s'applique toujours.
+        Assert.DoesNotContain(await dossiers.ListerAsync(new FiltreDossiers(DateTime.Today.AddYears(-3), DateTime.Today.AddYears(-2), TiersId: tracteur)), l => l.Id == d.Id);
+    }
+
+    [Fact]
     public async Task Statut_d_une_etape_seulement()
     {
         await using var e = await bdd.ConnecterAsync("exploit");

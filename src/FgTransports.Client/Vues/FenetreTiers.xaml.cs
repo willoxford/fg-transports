@@ -197,6 +197,7 @@ public partial class FenetreTiers : Window, IEnregistrable
 
     private void MettreAJourEntete()
     {
+        BoutonVoirDossiers.IsEnabled = _fiche.Id != 0;
         TitreFiche.Text = _fiche.Id == 0
             ? "Nouveau tiers"
             : $"{_fiche.Code} — {_fiche.RaisonSociale}" + (_fiche.FusionneDansId is not null ? "  (fusionné : fiche archivée)" : "");
@@ -520,6 +521,13 @@ public partial class FenetreTiers : Window, IEnregistrable
     // ------------------------------------------------------------------ fermeture
 
     private void Fermer_Click(object sender, RoutedEventArgs e) => Close();
+
+    private async void VoirDossiers_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || _fiche.Id == 0) return;
+        if (await _ctx.Tiers.LireLigneAsync(_fiche.Id) is not { } t) return;
+        Application.Current.Windows.OfType<FenetrePrincipale>().FirstOrDefault()?.OuvrirDossiersDuTiers(t);
+    }
 
     /// <summary>Pour la fermeture du logiciel : faux si la fiche a des modifications non enregistrées.</summary>
     public bool PeutFermer()
