@@ -43,6 +43,12 @@
     <SolidColorBrush x:Key="FondAlerte" Color="#FFF6DB" />
     <SolidColorBrush x:Key="Succes" Color="#1E7B34" />
     <SolidColorBrush x:Key="FondSucces" Color="#E7F5EA" />
+    <!-- Texte et voyants posés sur le bandeau bleu (contraste vérifié ≥ 4,5:1 sur le dégradé) -->
+    <SolidColorBrush x:Key="TexteSurPrimaire" Color="#C8D8EE" />
+    <SolidColorBrush x:Key="VoyantOk" Color="#7FE39A" />
+    <SolidColorBrush x:Key="VoyantKo" Color="#FFB3A7" />
+    <!-- Fond d'un encadré mis en avant -->
+    <SolidColorBrush x:Key="FondMisEnAvant" Color="#F7FAFE" />
     <LinearGradientBrush x:Key="DegradeEntete" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#123A69" Offset="0" />
         <GradientStop Color="#1B4F8C" Offset="0.6" />
@@ -141,6 +147,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <Border x:Name="survol" Background="{StaticResource Primaire}" CornerRadius="6" Opacity="0" />
+                        <Border x:Name="cadreFocus" BorderBrush="{StaticResource Primaire}" BorderThickness="2" CornerRadius="6" Visibility="Collapsed" />
                         <StackPanel Margin="8,5,8,4" HorizontalAlignment="Center">
                             <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="{StaticResource Icones}"
                                        FontSize="18" HorizontalAlignment="Center" Foreground="{StaticResource Primaire}" />
@@ -166,6 +173,10 @@
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="survol" Property="Opacity" Value="0.22" />
+                        </Trigger>
+                        <!-- Navigation au clavier (Tab) : on voit toujours où l'on est -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="cadreFocus" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.35" />
@@ -215,6 +226,10 @@
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="carte" Property="BorderBrush" Value="{StaticResource Primaire}" />
+                            <Setter TargetName="carte" Property="BorderThickness" Value="2" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5" />
@@ -595,7 +610,7 @@
                 <ControlTemplate TargetType="CalendarItem">
                     <ControlTemplate.Resources>
                         <DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}">
-                            <TextBlock Text="{Binding}" Foreground="{StaticResource TexteDiscret}" FontSize="11" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding}" Foreground="{StaticResource TexteDiscret}" FontSize="12" FontWeight="SemiBold"
                                        HorizontalAlignment="Center" Margin="0,2,0,4" />
                         </DataTemplate>
                     </ControlTemplate.Resources>

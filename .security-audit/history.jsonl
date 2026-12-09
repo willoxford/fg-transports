@@ -1,0 +1,24 @@
+{"date": "2026-12-09", "run": "R1", "id": "SEC-001", "event": "created", "by": "Claude Code", "note": "Les RIB (IBAN) des tiers sont lisibles par tout utilisateur connecté, directement dans la base"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-002", "event": "created", "by": "Claude Code", "note": "Le journal d'audit donne les identifiants de session des autres utilisateurs (usurpation possible)"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-003", "event": "created", "by": "Claude Code", "note": "Les mises à jour sont installées sans vérifier leur empreinte, y compris un fichier pris dans Téléchargements"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-004", "event": "created", "by": "Claude Code", "note": "Les documents joints peuvent être des programmes, ouverts directement au double-clic"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-005", "event": "created", "by": "Claude Code", "note": "Composant System.IO.Packaging 6.0.0 vulnérable (lecture de fichiers Excel)"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-006", "event": "created", "by": "Claude Code", "note": "Fonctions de lecture accessibles sans session ouverte"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-007", "event": "created", "by": "Claude Code", "note": "Table des documents joints sans contrôle de droit en base"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-008", "event": "created", "by": "Claude Code", "note": "Mots de passe techniques en clair dans les fichiers de configuration du poste"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-009", "event": "created", "by": "Claude Code", "note": "Intégration continue : droit d'écriture donné à toutes les étapes, actions non figées"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-010", "event": "created", "by": "Claude Code", "note": "Dépendances vulnérables dans les projets de tests"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-011", "event": "created", "by": "Claude Code", "note": "Liaisons réseau chiffrées sans vérification du certificat (PostgreSQL « Prefer », Winfret « faire confiance »)"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-012", "event": "created", "by": "Claude Code", "note": "Comptes d'exemple avec un mot de passe connu (essa••••2026)"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-013", "event": "created", "by": "Claude Code", "note": "Messages d'erreur détaillés et compte bloqué identifiable"}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-001", "event": "fixed", "by": "Claude Code", "note": "Règle de lecture en base : fg.tiers_rib visible seulement avec le droit tiers.rib (migration 0018)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-002", "event": "fixed", "by": "Claude Code", "note": "Droit de lecture par colonne sur fg.journal, sans session_id (migration 0018)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-003", "event": "fixed", "by": "Claude Code", "note": "Empreinte SHA-256 comparée à celle publiée par GitHub ; adresse de téléchargement limitée aux versions du projet ; fichier de Téléchargements non vérifiable installé seulement après confirmation (MisesAJourEnLigne.cs, FenetreAction.xaml.cs)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-004", "event": "fixed", "by": "Claude Code", "note": "Programmes refusés à l'ajout et à l'ouverture, nom de copie nettoyé, chemin contenu dans le dossier des documents (FichiersJoints.cs, DepotDocuments.cs)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-005", "event": "fixed", "by": "Claude Code", "note": "Référence directe à System.IO.Packaging 8.0.1 (Client, Reprise)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-006", "event": "fixed", "by": "Claude Code", "note": "Contrôle fg.session_valide() ajouté (migration 0018)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-007", "event": "fixed", "by": "Claude Code", "note": "Contrainte documents_chemin_range (année/mois/identifiant) en plus du contrôle dans le logiciel."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-008", "event": "accept-proposed", "by": "Claude Code", "note": "Phase de test : base locale sur le PC de Ludovic, seul utilisateur. À revoir au passage serveur (droits du dossier de configuration)."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-009", "event": "fixed", "by": "Claude Code", "note": "contents: read par défaut, contents: write seulement pour l'étape de publication."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-010", "event": "fixed", "by": "Claude Code", "note": "System.Net.Http 4.3.4 et System.Text.RegularExpressions 4.3.1 référencés dans les tests."}
+{"date": "2026-12-09", "run": "R1", "id": "SEC-011", "event": "accept-proposed", "by": "Claude Code", "note": "Phase de test : tout est sur le même PC, rien ne circule sur le réseau. À corriger au passage serveur (certificat PostgreSQL, Ssl = Require)."}

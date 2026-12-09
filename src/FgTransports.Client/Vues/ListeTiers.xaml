@@ -49,11 +49,11 @@
                     <Setter Property="ToolTip" Value="{Binding InfoInfobulle, Converter={StaticResource TexteVersInfobulle}}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Actif}" Value="False">
-                            <Setter Property="Foreground" Value="#8A94A3" />
+                            <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
                             <Setter Property="FontStyle" Value="Italic" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Bloque}" Value="True">
-                            <Setter Property="Foreground" Value="#B42318" />
+                            <Setter Property="Foreground" Value="{StaticResource Danger}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

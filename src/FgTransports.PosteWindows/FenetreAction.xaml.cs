@@ -300,6 +300,15 @@ public partial class FenetreAction : Window
                 await new MisesAJourEnLigne().TelechargerAsync(url, zip,
                     new Progress<double>(x => { Progression.Value = x * 100; Etat.Text = $"Téléchargement… {x:P0}"; }));
             }
+            DebutProgression("Vérification du fichier…");
+            if (!await VerifierFichierAsync(zip, telecharge: _fichierLocal is null))
+            {
+                _enCours = false;
+                FinProgression();
+                BoutonPrincipal.IsEnabled = true;
+                BoutonFermer.IsEnabled = true;
+                return;
+            }
             DebutProgression("Préparation…");
             var dossier = await Task.Run(() => MisesAJourEnLigne.Decompresser(zip));
             var installateur = Directory.GetFiles(dossier, "*.exe").FirstOrDefault()
@@ -320,6 +329,34 @@ public partial class FenetreAction : Window
             BoutonFermer.IsEnabled = true;
             Erreur("La mise à jour n'a pas pu être téléchargée : " + ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Le fichier de mise à jour doit être exactement celui publié sur la page des versions (même empreinte SHA-256).
+    /// Un fichier pris dans Téléchargements qu'on ne peut pas vérifier (pas d'internet) n'est installé qu'après confirmation.
+    /// </summary>
+    private async Task<bool> VerifierFichierAsync(string zip, bool telecharge)
+    {
+        var attendue = _enLigne?.EmpreintePour(zip);
+        if (attendue is not null)
+        {
+            if (await Task.Run(() => MisesAJourEnLigne.EstIntact(zip, attendue))) return true;
+            if (telecharge) try { File.Delete(zip); } catch { /* fichier temporaire */ }
+            Erreur(telecharge
+                ? "Le fichier téléchargé est abîmé ou ne correspond pas à la version publiée. Rien n'a été installé.\nRéessayez « Mettre à jour » dans un moment."
+                : $"Le fichier « {Path.GetFileName(zip)} » du dossier Téléchargements ne correspond pas à la version publiée. Rien n'a été installé.\n" +
+                  "Supprimez-le, puis relancez « Mettre à jour ».");
+            return false;
+        }
+        if (telecharge)
+        {
+            Erreur("La page des versions n'a pas donné l'empreinte du fichier : par sécurité, rien n'a été installé.");
+            return false;
+        }
+        return MessageBox.Show(this,
+            $"Le fichier « {Path.GetFileName(zip)} » (dossier Téléchargements) n'a pas pu être vérifié, faute d'accès à la page des versions.\n\n" +
+            "Ne continuez que si vous l'avez téléchargé vous-même depuis la page des versions de FG Transports.\n\nInstaller ce fichier ?",
+            "Fichier non vérifié", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
 
     // ------------------------------------------------------------------ exécution commune

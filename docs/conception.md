@@ -347,6 +347,20 @@ Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 - `Imprevus_conflits_duplication_groupage_avoir_gasoil` : modification simultanée, duplication, retrait / remise en
   groupage, suppression, hausse gasoil puis annulation après facturation, avoir + correction + refacturation, règlement.
 
+### Sécurité — audit R1 (version 1.11.1)
+Registre : `.security-audit/` (constats, corrections, preuves). Rapport design : `docs/audits/2026-12-audit-design.md`.
+- **RIB** : règle de lecture en base (`fg.tiers_rib` visible seulement avec `tiers.rib`), en plus de l'écran.
+- **Journal** : `fg_app` lit le journal colonne par colonne, sans `session_id` (l'identifiant de session est le jeton
+  qui authentifie chaque connexion : il ne doit jamais être lisible par un autre utilisateur).
+- **Fonctions de lecture** `security definer` : toutes exigent une session valide quand l'appelant est `fg_app`.
+- **Documents joints** : `Domaine/Securite/FichiersJoints` (types exécutables refusés à l'ajout et à l'ouverture, nom de
+  copie nettoyé, chemin contenu dans le dossier des documents) ; contrainte `documents_chemin_range` en base.
+- **Mise à jour** : téléchargement limité à `github.com/willoxford/fg-transports/releases/download/`, empreinte SHA-256
+  comparée au `digest` publié par GitHub pour le fichier ; fichier local non vérifiable installé seulement après accord.
+- **Dépendances** : `System.IO.Packaging` 8.0.1 imposé (ClosedXML tirait la 6.0.0 vulnérable).
+- **CI** : écriture sur le dépôt réservée à l'étape de publication.
+- Restent à faire **au passage serveur** : certificat PostgreSQL et `Ssl = Require`, droits du dossier de configuration.
+
 ## 8. Migrations
 - Fichiers `src/FgTransports.Donnees/Migrations/NNNN_nom.sql`, appliqués dans l'ordre par `FgOutils migrer`,
   chacun dans une transaction, une seule fois (table `fg.migrations` avec empreinte : une migration déjà appliquée ne

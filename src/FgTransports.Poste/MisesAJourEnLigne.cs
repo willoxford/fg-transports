@@ -6,7 +6,14 @@ using FgTransports.Domaine.Systeme;
 
 namespace FgTransports.Poste;
 
-public sealed record VersionPubliee(string Version, string Notes, string? UrlMiseAJour, string? UrlComplet, long Taille, string Source);
+public sealed record VersionPubliee(string Version, string Notes, string? UrlMiseAJour, string? UrlComplet, long Taille, string Source)
+{
+    /// <summary>Empreinte SHA-256 publiée par GitHub pour chaque fichier de la version (nom du fichier → empreinte en hexadécimal).</summary>
+    public IReadOnlyDictionary<string, string> Empreintes { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>L'empreinte attendue pour ce fichier, s'il fait partie de la version.</summary>
+    public string? EmpreintePour(string nomFichier) => Empreintes.TryGetValue(Path.GetFileName(nomFichier), out var e) ? e : null;
+}
 
 /// <summary>
 /// Cherche la dernière version publiée : d'abord sur la page des versions du projet (GitHub),
@@ -36,15 +43,43 @@ public sealed partial class MisesAJourEnLigne(HttpClient? http = null)
         var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
         var notes = doc.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
         string? maj = null, complet = null; long taille = 0;
+        var empreintes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
         {
             var nom = a.GetProperty("name").GetString() ?? "";
             var url = a.GetProperty("browser_download_url").GetString();
+            if (!UrlDeConfiance(url)) continue;
+            if (a.TryGetProperty("digest", out var dg) && LireEmpreinte(dg.GetString()) is { } e) empreintes[nom] = e;
             if (nom.StartsWith(PrefixeMiseAJour, StringComparison.OrdinalIgnoreCase)) { maj = url; taille = a.GetProperty("size").GetInt64(); }
             else if (nom.StartsWith(PrefixeComplet, StringComparison.OrdinalIgnoreCase)) complet = url;
         }
-        return new VersionPubliee(tag.TrimStart('v', 'V'), notes, maj, complet, taille, "en ligne");
+        return new VersionPubliee(tag.TrimStart('v', 'V'), notes, maj, complet, taille, "en ligne") { Empreintes = empreintes };
     }
+
+    /// <summary>On ne télécharge que depuis la page des versions du projet, en HTTPS.</summary>
+    public static bool UrlDeConfiance(string? url)
+        => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
+           && u.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+           && u.AbsolutePath.StartsWith($"/{Depot}/releases/download/", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>« sha256:abcd… » (format de GitHub) → « abcd… » ; null si ce n'est pas une empreinte SHA-256.</summary>
+    public static string? LireEmpreinte(string? digest)
+    {
+        if (digest is null || !digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) return null;
+        var h = digest[7..].Trim().ToLowerInvariant();
+        return h.Length == 64 && h.All(Uri.IsHexDigit) ? h : null;
+    }
+
+    /// <summary>Empreinte SHA-256 d'un fichier, en hexadécimal minuscule.</summary>
+    public static string Empreinte(string fichier)
+    {
+        using var f = File.OpenRead(fichier);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(f)).ToLowerInvariant();
+    }
+
+    /// <summary>Vrai si le fichier est exactement celui publié (même empreinte).</summary>
+    public static bool EstIntact(string fichier, string? empreinteAttendue)
+        => empreinteAttendue is not null && string.Equals(Empreinte(fichier), empreinteAttendue, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Le fichier de version le plus récent dans un dossier (Téléchargements), s'il y en a un.</summary>
     public static (string Fichier, string Version)? DansDossier(string dossier)
@@ -72,6 +107,7 @@ public sealed partial class MisesAJourEnLigne(HttpClient? http = null)
 
     public async Task TelechargerAsync(string url, string destination, IProgress<double>? progression, CancellationToken ct = default)
     {
+        if (!UrlDeConfiance(url)) throw new InvalidDataException("Adresse de téléchargement inattendue : la mise à jour est refusée.");
         using var r = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
         r.EnsureSuccessStatusCode();
         var total = r.Content.Headers.ContentLength ?? 0;

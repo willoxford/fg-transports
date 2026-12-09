@@ -1,0 +1,761 @@
+{
+  "schema": "security-audit-register/1",
+  "project": "FG Transports",
+  "approver": "Ludovic Gagnerot (co-gérant)",
+  "gate": {
+    "blocking": [
+      "Critical",
+      "High"
+    ],
+    "medium": "fix-or-accept",
+    "maxAcceptDays": 90,
+    "criticalAcceptable": false
+  },
+  "nextId": 14,
+  "runs": [
+    {
+      "id": "R1",
+      "date": "2026-12-09",
+      "commit": "bb05c59",
+      "type": "full",
+      "coverage": "Reduced",
+      "tools": [
+        {
+          "name": "dotnet list package --vulnerable",
+          "version": "SDK 8.0.428"
+        },
+        {
+          "name": "git grep (motifs de secrets)",
+          "version": "git"
+        }
+      ],
+      "agent": "Claude Code",
+      "gate": "pending (5 Moyens corrigés ; 2 Faibles en attente de l’accord de Ludovic)"
+    }
+  ],
+  "findings": [
+    {
+      "id": "SEC-001",
+      "title": "Les RIB (IBAN) des tiers sont lisibles par tout utilisateur connecté, directement dans la base",
+      "severity": "Medium",
+      "confidence": "Confirmed",
+      "owasp": "A01:2025",
+      "cwe": "CWE-285",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/Migrations/0001_socle.sql",
+          "line": 933,
+          "symbol": "fg.tiers_rib",
+          "fingerprint": "11246a5fa6f0afce",
+          "fpInput": "CWE-285|src/FgTransports.Donnees/Migrations/0001_socle.sql|fg.tiers_rib|call fg.equiper_table('fg.tiers_rib', 'tiers.rib', 'tiers.rib', 'tiers.rib');",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "La table fg.tiers_rib n'a que la règle « session valide » en lecture ; le droit « tiers.rib » n'est vérifié qu'en écriture (déclencheur) et, pour la lecture, seulement par l'écran (onglet RIB masqué).",
+      "impact": "Un salarié sans le droit RIB, qui récupère le mot de passe technique du logiciel (fichier connexion.json du poste) et ouvre sa propre session, peut lire tous les IBAN avec un outil comme Excel ou psql.",
+      "fix": "Ajouter une règle de lecture en base : fg.tiers_rib visible seulement avec le droit tiers.rib.",
+      "compliance": [
+        "Données bancaires",
+        "RGPD"
+      ],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Accès aux RIB contrôlé seulement par l'écran, pas par la base.",
+      "fixNote": "Règle de lecture en base : fg.tiers_rib visible seulement avec le droit tiers.rib (migration 0018).",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Règle de lecture en base : fg.tiers_rib visible seulement avec le droit tiers.rib (migration 0018).",
+        "test": "test : SecuriteTests.SEC001_les_RIB_ne_se_lisent_en_base_qu_avec_le_droit_RIB, réussi"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-002",
+      "title": "Le journal d'audit donne les identifiants de session des autres utilisateurs (usurpation possible)",
+      "severity": "Medium",
+      "confidence": "Confirmed",
+      "owasp": "A07:2025",
+      "cwe": "CWE-200",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/Migrations/0001_socle.sql",
+          "line": 956,
+          "symbol": "fg.journal",
+          "fingerprint": "c8c6400dd488aa3c",
+          "fpInput": "CWE-200|src/FgTransports.Donnees/Migrations/0001_socle.sql|fg.journal|grant select on fg.journal to fg_app;",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "fg_app peut lire la colonne fg.journal.session_id ; l'identifiant de session est le seul jeton qui authentifie une connexion (paramètre fg.session).",
+      "impact": "Un utilisateur qui a le droit de consulter le journal et le mot de passe technique peut reprendre la session ouverte d'un administrateur et agir en son nom.",
+      "fix": "Retirer la colonne session_id de ce que le logiciel peut lire dans le journal (droits par colonne).",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Colonne session_id du journal lisible par le rôle du logiciel.",
+      "fixNote": "Droit de lecture par colonne sur fg.journal, sans session_id (migration 0018).",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Droit de lecture par colonne sur fg.journal, sans session_id (migration 0018).",
+        "test": "test : SecuriteTests.SEC002_le_journal_ne_montre_pas_les_identifiants_de_session, réussi"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-003",
+      "title": "Les mises à jour sont installées sans vérifier leur empreinte, y compris un fichier pris dans Téléchargements",
+      "severity": "Medium",
+      "confidence": "Confirmed",
+      "owasp": "A08:2025",
+      "cwe": "CWE-494",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.PosteWindows/FenetreAction.xaml.cs",
+          "line": 97,
+          "symbol": "PreparerMiseAJourAsync",
+          "fingerprint": "00a118e0ffdbffbe",
+          "fpInput": "CWE-494|src/FgTransports.PosteWindows/FenetreAction.xaml.cs|PreparerMiseAJourAsync|var local = MisesAJourEnLigne.DansDossier(OutilsWindows.Telechargements);",
+          "resolved": false
+        },
+        {
+          "file": "src/FgTransports.PosteWindows/FenetreAction.xaml.cs",
+          "line": 307,
+          "symbol": "MettreAJourAsync",
+          "fingerprint": "a1fbd65a44a09cf8",
+          "fpInput": "CWE-494|src/FgTransports.PosteWindows/FenetreAction.xaml.cs|MettreAJourAsync|OutilsWindows.RetirerMarqueInternet(dossier);",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "Le zip téléchargé (ou le plus récent « FG-Transports-*.zip » trouvé dans Téléchargements) est décompressé, la marque « venant d'internet » est retirée et son programme est lancé, sans contrôle d'empreinte ni de signature.",
+      "impact": "Un fichier piégé déposé dans Téléchargements (téléchargement forcé par un site, pièce jointe enregistrée) serait exécuté au clic sur « Mettre à jour ».",
+      "fix": "Comparer l'empreinte SHA-256 du fichier à celle que GitHub publie pour la version ; demander une confirmation explicite si l'empreinte ne peut pas être vérifiée.",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Aucun contrôle d'intégrité avant d'exécuter le programme de mise à jour.",
+      "fixNote": "Empreinte SHA-256 comparée à celle publiée par GitHub ; adresse de téléchargement limitée aux versions du projet ; fichier de Téléchargements non vérifiable installé seulement après confirmation (MisesAJourEnLigne.cs, FenetreAction.xaml.cs).",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Empreinte SHA-256 comparée à celle publiée par GitHub ; adresse de téléchargement limitée aux versions du projet ; fichier de Téléchargements non vérifiable installé seulement après confirmation (MisesAJourEnLigne.cs, FenetreAction.xaml.cs).",
+        "test": "tests : SecuriteTests.SEC003_* (empreinte, adresse, fichier modifié), réussis ; écran Windows vérifié par le CI"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-004",
+      "title": "Les documents joints peuvent être des programmes, ouverts directement au double-clic",
+      "severity": "Medium",
+      "confidence": "Confirmed",
+      "owasp": "A06:2025",
+      "cwe": "CWE-434",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Client/Vues/FenetreDossier.xaml.cs",
+          "line": 673,
+          "symbol": "OuvrirDocument_Click",
+          "fingerprint": "077d8ba5c992c45b",
+          "fpInput": "CWE-434|src/FgTransports.Client/Vues/FenetreDossier.xaml.cs|OuvrirDocument_Click|Process.Start(new ProcessStartInfo(copie) { UseShellExecute = true });",
+          "resolved": false
+        },
+        {
+          "file": "src/FgTransports.Client/Vues/FenetreTiers.xaml.cs",
+          "line": 515,
+          "symbol": "OuvrirDocument_Click",
+          "fingerprint": "080d1691928e3a07",
+          "fpInput": "CWE-434|src/FgTransports.Client/Vues/FenetreTiers.xaml.cs|OuvrirDocument_Click|Process.Start(new ProcessStartInfo(copie) { UseShellExecute = true });",
+          "resolved": false
+        },
+        {
+          "file": "src/FgTransports.Donnees/Depots/DepotDocuments.cs",
+          "line": 113,
+          "symbol": "CheminAsync",
+          "fingerprint": "75c489f56134da2e",
+          "fpInput": "CWE-22|src/FgTransports.Donnees/Depots/DepotDocuments.cs|CheminAsync|var chemin = Path.Combine(await DossierRacineAsync(), d.CheminRelatif.Replace('/', Path.DirectorySeparatorChar));",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "Aucun contrôle du type de fichier à l'ajout ; l'ouverture passe par l'explorateur Windows (ShellExecute). Le nom et le chemin du fichier viennent de la base sans vérification qu'ils restent dans le dossier des documents.",
+      "impact": "Un .exe, .bat, .js, .lnk… joint à un dossier (volontairement ou depuis un mail piégé) s'exécute sur le PC du collègue qui l'ouvre.",
+      "fix": "Refuser les types exécutables à l'ajout et à l'ouverture ; n'ouvrir que des fichiers rangés sous le dossier des documents, avec un nom nettoyé.",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Pas de liste de types refusés, ouverture par l'explorateur, chemin non contenu.",
+      "fixNote": "Programmes refusés à l'ajout et à l'ouverture, nom de copie nettoyé, chemin contenu dans le dossier des documents (FichiersJoints.cs, DepotDocuments.cs).",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Programmes refusés à l'ajout et à l'ouverture, nom de copie nettoyé, chemin contenu dans le dossier des documents (FichiersJoints.cs, DepotDocuments.cs).",
+        "test": "tests : FichiersJointsTests (Domaine) et SecuriteTests.SEC004_SEC007_*, réussis"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-005",
+      "title": "Composant System.IO.Packaging 6.0.0 vulnérable (lecture de fichiers Excel)",
+      "severity": "Medium",
+      "confidence": "Confirmed",
+      "owasp": "A03:2025",
+      "cwe": "CWE-1395",
+      "llm": null,
+      "locations": [
+        {
+          "file": "(dépendance)",
+          "line": null,
+          "symbol": "System.IO.Packaging",
+          "fingerprint": "6977c297859d3925",
+          "fpInput": "dep|nuget|System.IO.Packaging",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "dotnet-list-package:GHSA-f32c-w444-8ppv",
+        "dotnet-list-package:GHSA-qj66-m88j-hmgj"
+      ],
+      "evidence": "Dépendance indirecte de ClosedXML 0.102.3 (Client, Reprise) ; deux avis de sécurité « High ».",
+      "impact": "Un fichier Excel piégé (exports Winfret, imports) peut bloquer ou faire planter le logiciel.",
+      "fix": "Référencer directement System.IO.Packaging 8.0.1.",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Version vulnérable tirée indirectement par ClosedXML.",
+      "fixNote": "Référence directe à System.IO.Packaging 8.0.1 (Client, Reprise).",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Référence directe à System.IO.Packaging 8.0.1 (Client, Reprise).",
+        "test": "dotnet list package --vulnerable : plus aucun paquet vulnérable"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-006",
+      "title": "Fonctions de lecture accessibles sans session ouverte",
+      "severity": "Low",
+      "confidence": "Confirmed",
+      "owasp": "A01:2025",
+      "cwe": "CWE-862",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/Migrations/0014_grilles_tarifaires.sql",
+          "line": 157,
+          "symbol": "fg.tarif_proposer",
+          "fingerprint": "69b5d4b21179ca91",
+          "fpInput": "CWE-862|src/FgTransports.Donnees/Migrations/0014_grilles_tarifaires.sql|fg.tarif_proposer|language sql stable security definer set search_path = fg, pg_temp as $$",
+          "resolved": false
+        },
+        {
+          "file": "src/FgTransports.Donnees/Migrations/0009_palettes_gasoil.sql",
+          "line": 186,
+          "symbol": "fg.gasoil_dossiers_concernes",
+          "fingerprint": "02433d30deae3496",
+          "fpInput": "CWE-862|src/FgTransports.Donnees/Migrations/0009_palettes_gasoil.sql|fg.gasoil_dossiers_concernes|language sql stable security definer set search_path = fg, pg_temp as $$",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "Fonctions « security definer » données au rôle fg_app sans vérifier fg.session_valide().",
+      "impact": "Avec le seul mot de passe technique, sans se connecter, on peut lire des prix de grilles et une liste de dossiers.",
+      "fix": "Ajouter le contrôle de session dans ces fonctions.",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Contrôle de session absent de deux fonctions de lecture.",
+      "fixNote": "Contrôle fg.session_valide() ajouté (migration 0018).",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Contrôle fg.session_valide() ajouté (migration 0018).",
+        "test": "test : SecuriteTests.SEC006_*, réussi"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-007",
+      "title": "Table des documents joints sans contrôle de droit en base",
+      "severity": "Low",
+      "confidence": "Confirmed",
+      "owasp": "A01:2025",
+      "cwe": "CWE-862",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/Migrations/0001_socle.sql",
+          "line": 935,
+          "symbol": "fg.documents",
+          "fingerprint": "8b947ba8cb655d10",
+          "fpInput": "CWE-862|src/FgTransports.Donnees/Migrations/0001_socle.sql|fg.documents|call fg.equiper_table('fg.documents');",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "fg.documents n'a pas de déclencheur de droits ; le chemin du fichier n'est pas contraint.",
+      "impact": "Un utilisateur connecté peut, hors logiciel, modifier le chemin d'un document pour faire ouvrir un autre fichier.",
+      "fix": "Contraindre le chemin relatif au format produit par le logiciel (année/mois/identifiant).",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Chemin des documents non contraint en base.",
+      "fixNote": "Contrainte documents_chemin_range (année/mois/identifiant) en plus du contrôle dans le logiciel.",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "Contrainte documents_chemin_range (année/mois/identifiant) en plus du contrôle dans le logiciel.",
+        "test": "test : SecuriteTests.SEC004_SEC007_*, réussi"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-008",
+      "title": "Mots de passe techniques en clair dans les fichiers de configuration du poste",
+      "severity": "Low",
+      "confidence": "Confirmed",
+      "owasp": "A04:2025",
+      "cwe": "CWE-256",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Poste/InstallationLocale.cs",
+          "line": null,
+          "symbol": "MotDePasseAdmin",
+          "fingerprint": "4b27e82dfd7cfb39",
+          "fpInput": "CWE-256|src/FgTransports.Poste/InstallationLocale.cs|MotDePasseAdmin",
+          "resolved": false
+        },
+        {
+          "file": "src/FgTransports.Donnees/ParametresConnexion.cs",
+          "line": null,
+          "symbol": "MotDePasse",
+          "fingerprint": "495f48d2dd4b60ee",
+          "fpInput": "CWE-256|src/FgTransports.Donnees/ParametresConnexion.cs|MotDePasse",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "installation.json (mot de passe du super-administrateur de la base de test) et connexion.json (mot de passe technique fg_app) sont en clair.",
+      "impact": "Toute personne qui utilise le PC peut lire ces fichiers et accéder directement à la base de test.",
+      "fix": "Phase de test : acceptable (PC personnel, base locale). Au passage serveur : connexion.json en lecture pour les seuls utilisateurs du logiciel ; la sécurité repose sur les contrôles en base (déjà en place).",
+      "compliance": [],
+      "status": "Accepted risk (pending approval)",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": null,
+      "fixNote": null,
+      "fixCommit": null,
+      "verification": null,
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": {
+        "reason": "Phase de test : base locale sur le PC de Ludovic, seul utilisateur. À revoir au passage serveur (droits du dossier de configuration).",
+        "compensatingControl": "Contrôles des droits faits par la base elle-même (RLS, déclencheurs).",
+        "proposedBy": "Claude Code",
+        "expiresRequested": "2027-03-09",
+        "approverRequired": "Ludovic Gagnerot",
+        "approver": null,
+        "date": null,
+        "expires": null
+      },
+      "ticket": null
+    },
+    {
+      "id": "SEC-009",
+      "title": "Intégration continue : droit d'écriture donné à toutes les étapes, actions non figées",
+      "severity": "Low",
+      "confidence": "Confirmed",
+      "owasp": "A08:2025",
+      "cwe": "CWE-1357",
+      "llm": null,
+      "locations": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": null,
+          "symbol": "permissions",
+          "fingerprint": "12b0fcb5f4c7ff32",
+          "fpInput": "CWE-1357|.github/workflows/ci.yml|permissions",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "permissions: contents: write au niveau du fichier ; actions référencées par étiquette (@v4) et non par empreinte.",
+      "impact": "Une action tierce compromise pourrait modifier le dépôt ou publier une version piégée.",
+      "fix": "Donner l'écriture seulement à l'étape de publication.",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Permission d'écriture déclarée pour tout le fichier de CI.",
+      "fixNote": "contents: read par défaut, contents: write seulement pour l'étape de publication.",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "contents: read par défaut, contents: write seulement pour l'étape de publication.",
+        "test": "à confirmer par la prochaine publication de version"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-010",
+      "title": "Dépendances vulnérables dans les projets de tests",
+      "severity": "Low",
+      "confidence": "Confirmed",
+      "owasp": "A03:2025",
+      "cwe": "CWE-1395",
+      "llm": null,
+      "locations": [
+        {
+          "file": "(dépendance)",
+          "line": null,
+          "symbol": "System.Net.Http",
+          "fingerprint": "fff7a7611ebc1256",
+          "fpInput": "dep|nuget|System.Net.Http",
+          "resolved": false
+        },
+        {
+          "file": "(dépendance)",
+          "line": null,
+          "symbol": "System.Text.RegularExpressions",
+          "fingerprint": "8bc2bded02d6a197",
+          "fpInput": "dep|nuget|System.Text.RegularExpressions",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "dotnet-list-package:GHSA-7jgj-8wvc-jh57",
+        "dotnet-list-package:GHSA-cmhx-cq75-c4mj"
+      ],
+      "evidence": "Anciennes versions tirées par les outils de test (jamais livrées dans le logiciel).",
+      "impact": "Aucun sur les postes ; seulement l'environnement de construction.",
+      "fix": "Référencer System.Net.Http 4.3.4 et System.Text.RegularExpressions 4.3.1 dans les tests.",
+      "compliance": [],
+      "status": "Fixed",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": "Anciennes dépendances des outils de test.",
+      "fixNote": "System.Net.Http 4.3.4 et System.Text.RegularExpressions 4.3.1 référencés dans les tests.",
+      "fixCommit": "(version 1.11.1)",
+      "verification": {
+        "run": "R1",
+        "commit": "(version 1.11.1)",
+        "evidence": "System.Net.Http 4.3.4 et System.Text.RegularExpressions 4.3.1 référencés dans les tests.",
+        "test": "dotnet list package --vulnerable : plus aucun paquet vulnérable"
+      },
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-011",
+      "title": "Liaisons réseau chiffrées sans vérification du certificat (PostgreSQL « Prefer », Winfret « faire confiance »)",
+      "severity": "Low",
+      "confidence": "Needs check",
+      "owasp": "A04:2025",
+      "cwe": "CWE-295",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/ParametresConnexion.cs",
+          "line": null,
+          "symbol": "Ssl",
+          "fingerprint": "cec5847af4b29b12",
+          "fpInput": "CWE-295|src/FgTransports.Donnees/ParametresConnexion.cs|Ssl",
+          "resolved": false
+        },
+        {
+          "file": "src/FgTransports.Reprise/ConnexionWinfret.cs",
+          "line": null,
+          "symbol": "FaireConfianceAuCertificat",
+          "fingerprint": "07d4b21103d566c9",
+          "fpInput": "CWE-295|src/FgTransports.Reprise/ConnexionWinfret.cs|FaireConfianceAuCertificat",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "Par défaut, la connexion à PostgreSQL accepte une liaison non chiffrée ; celle à Winfret accepte tout certificat.",
+      "impact": "Sur le réseau interne ou le VPN, quelqu'un placé entre le poste et le serveur pourrait lire le trafic. Sans effet en phase de test (tout est sur le même PC).",
+      "fix": "Au passage sur le serveur : certificat sur PostgreSQL et Ssl = Require (ou VerifyFull) dans connexion.json.",
+      "compliance": [],
+      "status": "Accepted risk (pending approval)",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": null,
+      "fixNote": null,
+      "fixCommit": null,
+      "verification": null,
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": {
+        "reason": "Phase de test : tout est sur le même PC, rien ne circule sur le réseau. À corriger au passage serveur (certificat PostgreSQL, Ssl = Require).",
+        "compensatingControl": "Contrôles des droits faits par la base elle-même (RLS, déclencheurs).",
+        "proposedBy": "Claude Code",
+        "expiresRequested": "2027-03-09",
+        "approverRequired": "Ludovic Gagnerot",
+        "approver": null,
+        "date": null,
+        "expires": null
+      },
+      "ticket": null
+    },
+    {
+      "id": "SEC-012",
+      "title": "Comptes d'exemple avec un mot de passe connu (essa••••2026)",
+      "severity": "Info",
+      "confidence": "Confirmed",
+      "owasp": "A07:2025",
+      "cwe": "CWE-1393",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/Installation/DonneesExemple.cs",
+          "line": 12,
+          "symbol": "DonneesExemple",
+          "fingerprint": "9d10e5e8a6dcbe4e",
+          "fpInput": "CWE-1393|src/FgTransports.Donnees/Installation/DonneesExemple.cs|DonneesExemple|public const string MotDePasse = \"essa••••2026\";",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "Mot de passe d'essai documenté, non provisoire.",
+      "impact": "Sans effet en test ; à ne jamais charger sur la base réelle.",
+      "fix": "Ne pas charger les données d'exemple au passage serveur (le programme d'installation serveur ne le fait que sur demande).",
+      "compliance": [],
+      "status": "Open",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": null,
+      "fixNote": null,
+      "fixCommit": null,
+      "verification": null,
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    },
+    {
+      "id": "SEC-013",
+      "title": "Messages d'erreur détaillés et compte bloqué identifiable",
+      "severity": "Info",
+      "confidence": "Confirmed",
+      "owasp": "A10:2025",
+      "cwe": "CWE-209",
+      "llm": null,
+      "locations": [
+        {
+          "file": "src/FgTransports.Donnees/ParametresConnexion.cs",
+          "line": null,
+          "symbol": "IncludeErrorDetail",
+          "fingerprint": "353f053858af0c0f",
+          "fpInput": "CWE-209|src/FgTransports.Donnees/ParametresConnexion.cs|IncludeErrorDetail",
+          "resolved": false
+        }
+      ],
+      "sources": [
+        "ai-review"
+      ],
+      "evidence": "Le détail des erreurs PostgreSQL est transmis au poste ; le message de blocage révèle qu'un identifiant existe.",
+      "impact": "Faible : utilisateurs internes, et ces détails aident au dépannage.",
+      "fix": "Rien à faire pour l'instant.",
+      "compliance": [],
+      "status": "Open",
+      "owner": null,
+      "firstSeen": {
+        "run": "R1",
+        "commit": "bb05c59",
+        "date": "2026-12-09"
+      },
+      "lastSeen": {
+        "run": "R1",
+        "commit": "bb05c59"
+      },
+      "rootCause": null,
+      "fixNote": null,
+      "fixCommit": null,
+      "verification": null,
+      "secret": null,
+      "falsePositive": null,
+      "acceptedRisk": null,
+      "ticket": null
+    }
+  ],
+  "triageDismissals": [
+    {
+      "run": "R1",
+      "source": "ai-review",
+      "location": "src/FgTransports.Donnees/Parametrage/DepotParametrage.cs:31",
+      "reason": "SQL construit avec des noms de tables/colonnes issus de définitions du code, mis entre guillemets (Q) ; aucune saisie utilisateur."
+    },
+    {
+      "run": "R1",
+      "source": "ai-review",
+      "location": "src/FgTransports.Reprise/GardeLecture.cs",
+      "reason": "Requêtes Winfret modifiables, mais filtrées (SELECT seul) ET exécutées avec un compte vérifié en lecture seule."
+    }
+  ]
+}

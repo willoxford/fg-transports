@@ -156,7 +156,9 @@ public partial class FenetrePrincipale : Window
         {
             TexteTempsReel.Text = ok ? "Temps réel actif" : "Liaison interrompue — reconnexion…";
             TexteTempsReel.Foreground = (Brush)FindResource(ok ? "Succes" : "Danger");
-            IndicateurTempsReel.Foreground = ok ? new SolidColorBrush(Color.FromRgb(0x7F, 0xE3, 0x9A)) : Brushes.OrangeRed;
+            IndicateurTempsReel.Foreground = (Brush)FindResource(ok ? "VoyantOk" : "VoyantKo");
+            IndicateurTempsReel.ToolTip = ok ? "Temps réel : les modifications des collègues s'affichent automatiquement."
+                                             : "Liaison temps réel interrompue : reconnexion en cours…";
         };
         ctx.SessionInvalide += () =>
         {

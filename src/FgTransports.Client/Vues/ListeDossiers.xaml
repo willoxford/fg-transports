@@ -66,7 +66,7 @@
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Verrouille}" Value="True">
-                            <Setter Property="Foreground" Value="#6B7684" />
+                            <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
                             <Setter Property="ToolTip" Value="Dossier facturé : verrouillé" />
                         </DataTrigger>
                     </Style.Triggers>

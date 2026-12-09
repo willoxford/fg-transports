@@ -16,7 +16,7 @@
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal" Margin="4,3">
                         <Border Background="{StaticResource PrimaireClair}" CornerRadius="8" Padding="8,1" Width="70" Margin="0,0,10,0">
-                            <TextBlock Text="{Binding Type}" FontSize="11" Foreground="{StaticResource Primaire}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding Type}" FontSize="12" Foreground="{StaticResource Primaire}" HorizontalAlignment="Center" />
                         </Border>
                         <TextBlock Text="{Binding Titre}" FontWeight="SemiBold" Margin="0,0,10,0" />
                         <TextBlock Text="{Binding Detail}" Foreground="{StaticResource TexteDiscret}" />

@@ -37,8 +37,8 @@
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding EnAnomalie}" Value="True">
-                            <Setter Property="Background" Value="#FDECEC" />
-                            <Setter Property="Foreground" Value="#B42318" />
+                            <Setter Property="Background" Value="{StaticResource FondDanger}" />
+                            <Setter Property="Foreground" Value="{StaticResource Danger}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

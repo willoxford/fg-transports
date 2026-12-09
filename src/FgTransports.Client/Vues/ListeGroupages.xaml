@@ -39,7 +39,7 @@
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Cloture}" Value="True">
-                            <Setter Property="Foreground" Value="#6B7684" />
+                            <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding SemiManquante}" Value="True">
                             <Setter Property="ToolTip" Value="Traction sans semi renseignée" />

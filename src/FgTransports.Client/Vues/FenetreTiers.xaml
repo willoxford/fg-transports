@@ -60,7 +60,7 @@
 
         <!-- Boutons -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
-            <TextBlock x:Name="TexteTrace" DockPanel.Dock="Left" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" FontSize="11" />
+            <TextBlock x:Name="TexteTrace" DockPanel.Dock="Left" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" FontSize="12" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BoutonVoirDossiers" Content="Voir ses dossiers" Tag="&#xE8A1;" Click="VoirDossiers_Click"
                         ToolTip="Ouvre l'onglet Dossiers avec tous les dossiers de ce tiers (donneur d'ordre, expéditeur, destinataire, chauffeur, sous-traitant, correspondant…)" />

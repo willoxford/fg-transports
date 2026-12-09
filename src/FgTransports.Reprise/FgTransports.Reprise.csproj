@@ -9,6 +9,8 @@
     <PackageReference Include="ExcelDataReader" Version="3.7.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
     <PackageReference Include="ClosedXML" Version="0.102.3" />
+    <!-- Sécurité : remplace la version 6.0.0 vulnérable tirée par ClosedXML (GHSA-f32c-w444-8ppv, GHSA-qj66-m88j-hmgj). -->
+    <PackageReference Include="System.IO.Packaging" Version="8.0.1" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Requetes\*.sql" />

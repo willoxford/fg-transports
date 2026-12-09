@@ -505,13 +505,7 @@ public partial class FenetreTiers : Window, IEnregistrable
         if (_ctx is null || GrilleDocuments.SelectedItem is not DocumentJoint d) return;
         await Dialogues.EssayerAsync(async () =>
         {
-            var source = await _ctx.Documents.CheminAsync(d);
-            // On ouvre une copie : le document conservé sur le serveur ne peut pas être modifié par mégarde.
-            var dossier = Path.Combine(Path.GetTempPath(), "FgTransports", d.Id.ToString());
-            Directory.CreateDirectory(dossier);
-            var copie = Path.Combine(dossier, d.NomFichier);
-            File.Copy(source, copie, overwrite: true);
-            File.SetAttributes(copie, FileAttributes.ReadOnly);
+            var copie = await _ctx.Documents.CopieAOuvrirAsync(d);
             Process.Start(new ProcessStartInfo(copie) { UseShellExecute = true });
         });
     }

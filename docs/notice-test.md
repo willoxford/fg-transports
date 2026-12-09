@@ -313,6 +313,19 @@ D. Paramètres > Emballages, nouvelle colonne « Compte pour (palettes) » : pal
    peut être désactivé (plus aucun prix proposé).
 
 
+17 bis. SÉCURITÉ (version 1.11.1)
+--------------------------------
+- Connectez-vous avec JORDAN (exploitation) : fiche d'un tiers, l'onglet RIB n'apparaît pas. Avec COLINE (compta),
+  il apparaît.
+- Fiche d'un dossier ou d'un tiers, Documents : essayez de joindre un fichier « .exe » ou « .bat » : refusé avec un
+  message clair. Un PDF, une photo, un mail se joignent et s'ouvrent comme avant.
+- « Mettre à jour » : la recherche, le téléchargement et l'installation se passent comme avant (la vérification du
+  fichier est faite en plus, sans rien vous demander). Si vous avez laissé un fichier de version dans
+  Téléchargements et que le PC n'a pas internet, le logiciel vous demande votre accord avant de l'installer.
+- Affichage : dans Tiers, les tiers inactifs (gris italique) sont plus lisibles. Appuyez sur Tab dans la barre
+  d'outils ou sur l'accueil : le bouton sélectionné est encadré en bleu.
+
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

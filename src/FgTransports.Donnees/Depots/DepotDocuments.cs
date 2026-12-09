@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Dapper;
+using FgTransports.Domaine.Securite;
 
 namespace FgTransports.Donnees.Depots;
 
@@ -63,6 +64,9 @@ public sealed class DepotDocuments(Base b)
     {
         var info = new FileInfo(cheminSource);
         if (!info.Exists) throw new ErreurMetier($"Fichier introuvable : {cheminSource}");
+        if (FichiersJoints.EstExecutable(info.Name))
+            throw new ErreurMetier($"« {info.Name} » est un programme : par sécurité, on ne joint pas ce type de fichier. " +
+                                   "Joignez plutôt un PDF, une image, un document Word ou Excel, ou un mail.");
         var racine = await DossierRacineAsync();
         var maintenant = DateTime.Now;
         var relatif = Path.Combine(maintenant.ToString("yyyy"), maintenant.ToString("MM"), $"{Guid.NewGuid():N}{info.Extension.ToLowerInvariant()}");
@@ -110,7 +114,8 @@ public sealed class DepotDocuments(Base b)
     /// <summary>Chemin complet du fichier sur le serveur, après vérification de son empreinte.</summary>
     public async Task<string> CheminAsync(DocumentJoint d, bool verifier = true)
     {
-        var chemin = Path.Combine(await DossierRacineAsync(), d.CheminRelatif.Replace('/', Path.DirectorySeparatorChar));
+        var chemin = FichiersJoints.CheminDansRacine(await DossierRacineAsync(), d.CheminRelatif)
+                     ?? throw new ErreurMetier($"Le fichier « {d.NomFichier} » n'est pas rangé dans le dossier des documents : il ne sera pas ouvert.");
         if (!File.Exists(chemin)) throw new ErreurMetier($"Le fichier « {d.NomFichier} » est introuvable sur le serveur.");
         if (verifier)
         {
@@ -119,6 +124,25 @@ public sealed class DepotDocuments(Base b)
             if (h != d.EmpreinteSha256) throw new ErreurMetier($"Le fichier « {d.NomFichier} » a été altéré sur le serveur.");
         }
         return chemin;
+    }
+
+    /// <summary>
+    /// Copie locale, en lecture seule, du document à ouvrir (le document conservé sur le serveur ne peut pas être modifié
+    /// par mégarde). Refuse d'ouvrir un programme.
+    /// </summary>
+    public async Task<string> CopieAOuvrirAsync(DocumentJoint d)
+    {
+        var nom = FichiersJoints.NomSur(d.NomFichier);
+        if (FichiersJoints.EstExecutable(nom) || FichiersJoints.EstExecutable(d.CheminRelatif))
+            throw new ErreurMetier($"« {nom} » est un programme : par sécurité, il ne sera pas ouvert.");
+        var source = await CheminAsync(d);
+        var dossier = Path.Combine(Path.GetTempPath(), "FgTransports", "doc" + d.Id);
+        Directory.CreateDirectory(dossier);
+        var copie = Path.Combine(dossier, nom);
+        if (File.Exists(copie)) File.SetAttributes(copie, FileAttributes.Normal);
+        File.Copy(source, copie, overwrite: true);
+        File.SetAttributes(copie, FileAttributes.ReadOnly);
+        return copie;
     }
 
     /// <summary>Retire le document de la fiche. Le fichier reste sur le serveur (il peut servir de preuve).</summary>

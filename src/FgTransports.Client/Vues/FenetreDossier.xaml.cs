@@ -663,13 +663,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         if (_ctx is null || GrilleDocuments.SelectedItem is not DocumentJoint d) return;
         await Dialogues.EssayerAsync(async () =>
         {
-            var source = await _ctx.Documents.CheminAsync(d);
-            var dossier = Path.Combine(Path.GetTempPath(), "FgTransports", "doc" + d.Id);
-            Directory.CreateDirectory(dossier);
-            var copie = Path.Combine(dossier, d.NomFichier);
-            if (File.Exists(copie)) File.SetAttributes(copie, FileAttributes.Normal);
-            File.Copy(source, copie, overwrite: true);
-            File.SetAttributes(copie, FileAttributes.ReadOnly);
+            var copie = await _ctx.Documents.CopieAOuvrirAsync(d);
             Process.Start(new ProcessStartInfo(copie) { UseShellExecute = true });
         });
     }

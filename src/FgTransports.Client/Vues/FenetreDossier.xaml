@@ -18,19 +18,19 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <StackPanel Margin="18,0,0,0">
-                        <TextBlock Text="CA" Foreground="{StaticResource TexteDiscret}" FontSize="11" />
+                        <TextBlock Text="CA" Foreground="{StaticResource TexteDiscret}" FontSize="12" />
                         <TextBlock x:Name="EnteteCa" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel Margin="18,0,0,0">
-                        <TextBlock Text="Coût" Foreground="{StaticResource TexteDiscret}" FontSize="11" />
+                        <TextBlock Text="Coût" Foreground="{StaticResource TexteDiscret}" FontSize="12" />
                         <TextBlock x:Name="EnteteCout" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel Margin="18,0,0,0">
-                        <TextBlock Text="Marge" Foreground="{StaticResource TexteDiscret}" FontSize="11" />
+                        <TextBlock Text="Marge" Foreground="{StaticResource TexteDiscret}" FontSize="12" />
                         <TextBlock x:Name="EnteteMarge" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
                     <StackPanel Margin="18,0,0,0">
-                        <TextBlock Text="Mètres linéaires" Foreground="{StaticResource TexteDiscret}" FontSize="11" />
+                        <TextBlock Text="Mètres linéaires" Foreground="{StaticResource TexteDiscret}" FontSize="12" />
                         <TextBlock x:Name="EnteteMl" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
                 </StackPanel>
@@ -48,7 +48,7 @@
         <!-- Boutons -->
         <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,1,0,0" Padding="16,8">
             <DockPanel>
-                <TextBlock x:Name="TexteTrace" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" FontSize="11" />
+                <TextBlock x:Name="TexteTrace" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" FontSize="12" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button x:Name="BoutonImprimer" Content="Imprimer…" Tag="&#xE749;" Click="Imprimer_Click" ToolTip="CMR, étiquettes, confirmation d'affrètement (Ctrl+P)" />
                     <Button x:Name="BoutonEnregistrer" Content="Enregistrer et fermer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
@@ -300,7 +300,7 @@
                         <Button Content="Ouvrir" Tag="&#xE8E5;" Click="OuvrirDocument_Click" />
                         <Button Content="Retirer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerDocument_Click" />
                     </WrapPanel>
-                    <Border BorderBrush="{StaticResource Primaire}" BorderThickness="2" CornerRadius="8" Background="#F7FAFE">
+                    <Border BorderBrush="{StaticResource Primaire}" BorderThickness="2" CornerRadius="8" Background="{StaticResource FondMisEnAvant}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Margin="10,8" Foreground="{StaticResource Primaire}" TextWrapping="Wrap"
                                        Text="Glissez un fichier (PDF, Word, Excel ou mail Outlook) n'importe où sur le dossier, quel que soit l'onglet : le logiciel vous demande ce que c'est (commande, CMR signée, BL…). La commande met le dossier en OTCLIENT, la CMR signée en LIVRÉ." />
