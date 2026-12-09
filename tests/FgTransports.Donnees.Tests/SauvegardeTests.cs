@@ -105,8 +105,13 @@ public class SauvegardeTests(BaseDeTest bdd)
                 File.WriteAllText(f, "x");
                 File.SetLastWriteTime(f, DateTime.Now.AddDays(-100 + i));
             }
+            // Les copies de sécurité nommées ne sont jamais purgées.
+            var copie = Path.Combine(d, $"{MoteurSauvegarde.PrefixeFichier}20250101_120000_avant-retour-a-la-version-1.0.0.dump");
+            File.WriteAllText(copie, "x");
+            File.SetLastWriteTime(copie, DateTime.Now.AddDays(-400));
             Assert.Equal(2, MoteurSauvegarde.Purger(d, 30));
-            Assert.Equal(3, Directory.GetFiles(d).Length);
+            Assert.Equal(4, Directory.GetFiles(d).Length);
+            Assert.True(File.Exists(copie));
         }
         finally { Directory.Delete(d, true); }
     }

@@ -34,37 +34,64 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         if (inst.EstInstallee) throw new InvalidOperationException($"FG Transports est déjà installé dans {inst.Racine}.");
         if (Directory.Exists(inst.DossierDonnees))
             throw new InvalidOperationException($"Le dossier {inst.Racine} contient déjà une base. Choisissez un autre dossier, ou désinstallez d'abord.");
+        if (!DossierInstallable(inst.Racine))
+            throw new InvalidOperationException($"Le dossier {inst.Racine} contient déjà d'autres fichiers. Choisissez un dossier vide " +
+                                                "(par exemple « FG-Transports-Test ») : la désinstallation supprime tout ce qu'il contient.");
 
-        p?.Report("Copie des fichiers…");
-        Directory.CreateDirectory(inst.Racine);
-        foreach (var d in new[] { inst.DossierJournaux, inst.DossierVersions, inst.DossierOutils, inst.DossierConfig, inst.DossierSauvegardes, inst.DossierDocuments })
-            Directory.CreateDirectory(d);
-        var pgSource = Path.Combine(dossierContenu, "pgsql");
-        if (Directory.Exists(pgSource)) CopierDossier(pgSource, inst.DossierPostgres);
-        CopierDossier(Path.Combine(dossierContenu, "logiciel"), inst.DossierVersion(version));
-        if (programmeOutils is not null) File.Copy(programmeOutils, Path.Combine(inst.DossierOutils, NomOutils), overwrite: true);
-
-        var etat = new EtatInstallation
+        try
         {
-            Port = ServeurLocal.TrouverPortLibre(),
-            MotDePasseAdmin = InstallationLocale.MotDePasseAleatoire(),
-            MotDePasseApp = InstallationLocale.MotDePasseAleatoire(),
-            MotDePasseSauvegarde = InstallationLocale.MotDePasseAleatoire(),
-            VersionActuelle = version,
-            InstalleeLe = DateTime.Now,
-        };
+            p?.Report("Copie des fichiers…");
+            Directory.CreateDirectory(inst.Racine);
+            foreach (var d in new[] { inst.DossierJournaux, inst.DossierVersions, inst.DossierOutils, inst.DossierConfig, inst.DossierSauvegardes, inst.DossierDocuments })
+                Directory.CreateDirectory(d);
+            var pgSource = Path.Combine(dossierContenu, "pgsql");
+            if (Directory.Exists(pgSource)) CopierDossier(pgSource, inst.DossierPostgres);
+            CopierDossier(Path.Combine(dossierContenu, "logiciel"), inst.DossierVersion(version));
+            if (programmeOutils is not null) File.Copy(programmeOutils, Path.Combine(inst.DossierOutils, NomOutils), overwrite: true);
 
-        p?.Report("Création de la base de données de test…");
-        await Serveur.InitialiserAsync(etat.Port, etat.MotDePasseAdmin, ct);
-        p?.Report("Démarrage de la base de données…");
-        await Serveur.DemarrerAsync(ct);
-        p?.Report("Préparation des données d'exemple…");
-        await PreparerBaseAsync(etat, ct);
-        EcrireFichiersConnexion(etat);
-        inst.EcrireEtat(etat);
-        inst.Noter($"Installation de la version {version} terminée (port {etat.Port}).");
-        p?.Report("Installation terminée.");
+            var etat = new EtatInstallation
+            {
+                Port = ServeurLocal.TrouverPortLibre(),
+                MotDePasseAdmin = InstallationLocale.MotDePasseAleatoire(),
+                MotDePasseApp = InstallationLocale.MotDePasseAleatoire(),
+                MotDePasseSauvegarde = InstallationLocale.MotDePasseAleatoire(),
+                VersionActuelle = version,
+                InstalleeLe = DateTime.Now,
+            };
+
+            p?.Report("Création de la base de données de test…");
+            await Serveur.InitialiserAsync(etat.Port, etat.MotDePasseAdmin, ct);
+            p?.Report("Démarrage de la base de données…");
+            await Serveur.DemarrerAsync(ct);
+            p?.Report("Préparation des données d'exemple…");
+            await PreparerBaseAsync(etat, ct);
+            EcrireFichiersConnexion(etat);
+            inst.EcrireEtat(etat);
+            inst.Noter($"Installation de la version {version} terminée (port {etat.Port}).");
+            p?.Report("Installation terminée.");
+        }
+        catch (Exception ex)
+        {
+            // Rien de bancal ne doit rester : on retire ce qui a été créé, pour pouvoir relancer l'installation.
+            inst.Noter("Échec de l'installation, retrait de ce qui a été créé : " + ex);
+            try { await Serveur.ArreterAsync(CancellationToken.None); } catch { /* déjà arrêtée */ }
+            NpgsqlConnection.ClearAllPools();
+            foreach (var d in new[] { inst.DossierDonnees, inst.DossierConfig, inst.DossierVersions, inst.DossierOutils, inst.DossierDocuments })
+                try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch { /* fichier verrouillé : le dossier sera nettoyé à la réinstallation */ }
+            try { if (Directory.Exists(inst.DossierSauvegardes) && !Directory.EnumerateFileSystemEntries(inst.DossierSauvegardes).Any()) Directory.Delete(inst.DossierSauvegardes); } catch { }
+            throw;
+        }
     }
+
+    /// <summary>
+    /// On n'installe que dans un dossier neuf (ou qui ne contient que le dossier « systeme » d'une installation
+    /// interrompue) : la désinstallation supprime ce dossier.
+    /// </summary>
+    public static bool DossierInstallable(string racine)
+        => !Directory.Exists(racine)
+           || Directory.EnumerateFileSystemEntries(racine).All(e => Path.GetFileName(e).Equals("systeme", StringComparison.OrdinalIgnoreCase)
+                                                                   || Path.GetFileName(e).Equals("Sauvegardes", StringComparison.OrdinalIgnoreCase)
+                                                                      && !Directory.EnumerateFileSystemEntries(e).Any());
 
     public const string NomOutils = "FgPoste.exe";
     public string ProgrammeOutils => Path.Combine(inst.DossierOutils, NomOutils);
@@ -107,8 +134,9 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// <summary>Démarre la base si besoin et donne le programme à lancer.</summary>
     public async Task<string> PreparerLancementAsync(CancellationToken ct = default)
     {
-        var etat = inst.LireEtat();
         await Serveur.DemarrerAsync(ct);
+        await ReparerMiseAJourInterrompueAsync(null, ct);
+        var etat = inst.LireEtat();
         var programme = inst.ProgrammeClient(etat.VersionActuelle);
         if (!File.Exists(programme)) throw new InvalidOperationException($"Le logiciel est introuvable ({programme}). Réinstallez-le.");
         return programme;
@@ -138,8 +166,13 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         }
         File.Move(tmp, fichier);
         // Les documents joints sont recopiés à côté.
+        // Une copie gardée ailleurs (désinstallation) emporte ses documents ; sinon ils sont dans Sauvegardes\documents.
         if (Directory.Exists(inst.DossierDocuments))
-            MoteurSauvegarde.CopierNouveauxFichiers(inst.DossierDocuments, Path.Combine(inst.DossierSauvegardes, "documents"));
+        {
+            var dansSauvegardes = Path.GetFullPath(dossier).StartsWith(Path.GetFullPath(inst.DossierSauvegardes), StringComparison.OrdinalIgnoreCase);
+            MoteurSauvegarde.CopierNouveauxFichiers(inst.DossierDocuments,
+                Path.Combine(dansSauvegardes ? inst.DossierSauvegardes : dossier, "documents"));
+        }
         inst.Noter($"Sauvegarde : {fichier}");
         return fichier;
     }
@@ -172,10 +205,12 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
 
     /// <summary>
     /// Remet la base dans l'état d'une sauvegarde. Une copie de l'état actuel est faite avant, au cas où.
-    /// Le logiciel doit être fermé.
+    /// La sauvegarde est d'abord remise dans une base à part, vérifiée, puis seulement mise à la place de l'actuelle :
+    /// une sauvegarde abîmée ou d'une version plus récente du logiciel ne fait rien perdre.
+    /// Une sauvegarde d'une version plus ancienne est mise à jour (<paramref name="migrer"/>). Le logiciel doit être fermé.
     /// </summary>
     public async Task<string> RestaurerAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default,
-        bool copieAvant = true)
+        bool copieAvant = true, bool migrer = true, bool controler = true)
     {
         if (!File.Exists(fichier)) throw new FileNotFoundException("Sauvegarde introuvable.", fichier);
         string? securite = null;
@@ -184,18 +219,78 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             p?.Report("Copie de sécurité de l'état actuel…");
             securite = await SauvegarderAsync("avant restauration", ct: ct);
         }
+        var garde = securite is null ? "" : $"\nVos données d'avant sont aussi gardées dans {Path.GetFileName(securite)}.";
         p?.Report("Restauration…");
         var etat = inst.LireEtat();
-        await RecreerBaseVideAsync(etat, ct);
+        await Serveur.DemarrerAsync(ct);
+        NpgsqlConnection.ClearAllPools();
+        await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, "postgres")))
+        {
+            await c.OpenAsync(ct);
+            await c.ExecuteAsync($"drop database if exists {BaseTemporaire} with (force)");
+            await c.ExecuteAsync($"create database {BaseTemporaire} encoding 'UTF8' template template0");
+        }
         var (code, sortie) = await Serveur.ExecuterAsync("pg_restore",
             ["--exit-on-error", "--host", "localhost", "--port", ServeurLocal.Port(etat.Port), "--username", "postgres",
-             "--dbname", InstallationLocale.NomBase, "--no-password", fichier], etat.MotDePasseAdmin, ct);
-        if (code != 0) throw new InvalidOperationException("La restauration a échoué : " + sortie +
-            (securite is null ? "" : $"\nL'état d'avant est conservé dans {Path.GetFileName(securite)}."));
+             "--dbname", BaseTemporaire, "--no-password", fichier], etat.MotDePasseAdmin, ct);
+        if (code != 0)
+        {
+            await SupprimerBaseTemporaireAsync(etat);
+            throw new InvalidOperationException("Cette sauvegarde n'a pas pu être relue : vos données actuelles n'ont pas été touchées.\n\nDétail : " + sortie);
+        }
+        if (controler && await ControlerVersionSauvegardeAsync(etat) is { } refus)
+        {
+            await SupprimerBaseTemporaireAsync(etat);
+            throw new InvalidOperationException(refus + "\nVos données actuelles n'ont pas été touchées.");
+        }
+
+        NpgsqlConnection.ClearAllPools();
+        await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, "postgres")))
+        {
+            await c.OpenAsync(ct);
+            await c.ExecuteAsync($"drop database if exists {InstallationLocale.NomBase} with (force)");
+            await c.ExecuteAsync($"alter database {BaseTemporaire} rename to {InstallationLocale.NomBase}");
+        }
+        if (migrer)
+        {
+            try { await Migrateur.MigrerAsync(Serveur.ChaineAdmin(etat), ct); }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("La sauvegarde a été remise, mais sa mise à niveau pour cette version a échoué : " + ex.Message + garde, ex);
+            }
+        }
         // Les comptes du logiciel gardent leurs mots de passe (ils sont propres au PC, pas à la sauvegarde).
         inst.Noter($"Restauration de {fichier}");
         p?.Report("Restauration terminée.");
         return securite ?? "";
+    }
+
+    private const string BaseTemporaire = InstallationLocale.NomBase + "_restauration";
+
+    private async Task SupprimerBaseTemporaireAsync(EtatInstallation etat)
+    {
+        try
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, "postgres"));
+            await c.OpenAsync();
+            await c.ExecuteAsync($"drop database if exists {BaseTemporaire} with (force)");
+        }
+        catch { /* sera remplacée à la prochaine restauration */ }
+    }
+
+    /// <summary>Null si la sauvegarde remise dans la base temporaire peut servir avec ce logiciel, sinon la raison.</summary>
+    private async Task<string?> ControlerVersionSauvegardeAsync(EtatInstallation etat)
+    {
+        await using var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, BaseTemporaire));
+        await c.OpenAsync();
+        if (await c.ExecuteScalarAsync<string?>("select to_regclass('fg.migrations')::text") is null)
+            return "Ce fichier n'est pas une sauvegarde de FG Transports.";
+        var derniere = await c.ExecuteScalarAsync<int?>("select max(numero) from fg.migrations") ?? 0;
+        var connue = Migrateur.MigrationsDisponibles().Max(m => m.Numero);
+        return derniere > connue
+            ? "Cette sauvegarde vient d'une version plus récente du logiciel que celle installée. Mettez d'abord le logiciel à jour, puis restaurez-la."
+            : null;
     }
 
     private async Task RecreerBaseVideAsync(EtatInstallation etat, CancellationToken ct)
@@ -232,46 +327,105 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     public async Task AppliquerMiseAJourAsync(string dossierContenu, string version, string? programmeOutils,
         IProgress<string>? p = null, CancellationToken ct = default)
     {
+        await ReparerMiseAJourInterrompueAsync(p, ct);
         var etat = inst.LireEtat();
         if (etat.VersionActuelle == version) throw new InvalidOperationException($"La version {version} est déjà installée.");
 
         p?.Report("Sauvegarde des données avant la mise à jour…");
         var sauvegarde = await SauvegarderAsync($"avant mise a jour {version}", inst.DossierSauvegardesMisesAJour, ct);
+        // Si le PC s'éteint pendant la suite, le prochain lancement remet tout comme avant (voir ReparerMiseAJourInterrompueAsync).
+        etat.MiseAJourEnCours = version;
+        etat.SauvegardeMiseAJourEnCours = sauvegarde;
+        inst.EcrireEtat(etat);
 
-        p?.Report($"Installation de la version {version}…");
         var cible = inst.DossierVersion(version);
-        if (Directory.Exists(cible)) Directory.Delete(cible, true);
-        CopierDossier(Path.Combine(dossierContenu, "logiciel"), cible);
-
-        p?.Report("Mise à jour de la base de données (vos données sont conservées)…");
+        var outilsRemplaces = false;
         try
         {
+            p?.Report($"Installation de la version {version}…");
+            if (Directory.Exists(cible)) Directory.Delete(cible, true);
+            CopierDossier(Path.Combine(dossierContenu, "logiciel"), cible);
+
+            p?.Report("Mise à jour de la base de données (vos données sont conservées)…");
             await Migrateur.MigrerAsync(Serveur.ChaineAdmin(etat), ct);
+
+            if (programmeOutils is not null && Path.GetFullPath(programmeOutils) != Path.GetFullPath(ProgrammeOutils))
+            {
+                Directory.CreateDirectory(inst.DossierOutilsPrecedents);
+                if (File.Exists(ProgrammeOutils)) File.Copy(ProgrammeOutils, Path.Combine(inst.DossierOutilsPrecedents, NomOutils), overwrite: true);
+                outilsRemplaces = true;
+                File.Copy(programmeOutils, ProgrammeOutils, overwrite: true);
+            }
         }
         catch (Exception ex)
         {
-            inst.Noter("Échec de la mise à jour de la base : " + ex);
+            inst.Noter("Échec de la mise à jour : " + ex);
             p?.Report("Problème : retour à l'état d'avant la mise à jour…");
-            await RestaurerAsync(sauvegarde, ct: ct, copieAvant: false);
-            try { Directory.Delete(cible, true); } catch { }
+            try
+            {
+                await RestaurerAsync(sauvegarde, ct: CancellationToken.None, copieAvant: false, migrer: false, controler: false);
+                var precedent = Path.Combine(inst.DossierOutilsPrecedents, NomOutils);
+                if (outilsRemplaces && File.Exists(precedent)) File.Copy(precedent, ProgrammeOutils, overwrite: true);
+                try { Directory.Delete(cible, true); } catch { }
+                etat.MiseAJourEnCours = null;
+                etat.SauvegardeMiseAJourEnCours = null;
+                inst.EcrireEtat(etat);
+            }
+            catch (Exception ex2)
+            {
+                inst.Noter("Échec de la remise en état : " + ex2);
+                throw new InvalidOperationException(
+                    $"La mise à jour vers {version} a échoué, et la remise en état aussi.\n\n" +
+                    $"Vos données sont en sécurité dans la sauvegarde « {Path.GetFileName(sauvegarde)} » (dossier Sauvegardes\\Avant mises a jour).\n" +
+                    "Relancez « Lancer FG Transports » : la remise en état sera refaite automatiquement.\n\n" +
+                    $"Détail : {ex.Message} / {ex2.Message}", ex);
+            }
             throw new InvalidOperationException($"La mise à jour vers {version} a échoué. Rien n'est perdu : tout a été remis comme avant.\n\nDétail : {ex.Message}", ex);
-        }
-
-        if (programmeOutils is not null && Path.GetFullPath(programmeOutils) != Path.GetFullPath(ProgrammeOutils))
-        {
-            Directory.CreateDirectory(inst.DossierOutilsPrecedents);
-            if (File.Exists(ProgrammeOutils)) File.Copy(ProgrammeOutils, Path.Combine(inst.DossierOutilsPrecedents, NomOutils), overwrite: true);
-            File.Copy(programmeOutils, ProgrammeOutils, overwrite: true);
         }
 
         etat.VersionPrecedente = etat.VersionActuelle;
         etat.VersionActuelle = version;
         etat.SauvegardeAvantMiseAJour = sauvegarde;
         etat.DateMiseAJour = DateTime.Now;
+        etat.MiseAJourEnCours = null;
+        etat.SauvegardeMiseAJourEnCours = null;
         inst.EcrireEtat(etat);
         NettoyerVersions(etat);
+        NettoyerSauvegardesMisesAJour(etat);
         inst.Noter($"Mise à jour vers {version} terminée.");
         p?.Report($"Version {version} installée.");
+    }
+
+    /// <summary>
+    /// Une mise à jour a été interrompue (PC éteint, programme arrêté) : on remet les données d'avant la mise à jour
+    /// et la version d'avant. Sans effet s'il n'y a rien à réparer.
+    /// </summary>
+    public async Task<bool> ReparerMiseAJourInterrompueAsync(IProgress<string>? p = null, CancellationToken ct = default)
+    {
+        var etat = inst.LireEtat();
+        if (etat.MiseAJourEnCours is null) return false;
+        p?.Report("Une mise à jour a été interrompue : remise en état…");
+        if (etat.SauvegardeMiseAJourEnCours is { } s && File.Exists(s))
+            await RestaurerAsync(s, ct: ct, copieAvant: false, migrer: false, controler: false);
+        if (etat.MiseAJourEnCours != etat.VersionActuelle)
+            try { Directory.Delete(inst.DossierVersion(etat.MiseAJourEnCours), true); } catch { }
+        inst.Noter($"Mise à jour interrompue vers {etat.MiseAJourEnCours} : données et version {etat.VersionActuelle} remises.");
+        etat.MiseAJourEnCours = null;
+        etat.SauvegardeMiseAJourEnCours = null;
+        inst.EcrireEtat(etat);
+        return true;
+    }
+
+    /// <summary>Garde les 5 dernières sauvegardes « avant mise à jour » (et celle qui sert au retour arrière).</summary>
+    private void NettoyerSauvegardesMisesAJour(EtatInstallation e)
+    {
+        if (!Directory.Exists(inst.DossierSauvegardesMisesAJour)) return;
+        foreach (var f in new DirectoryInfo(inst.DossierSauvegardesMisesAJour).GetFiles(MoteurSauvegarde.PrefixeFichier + "*.dump")
+                     .OrderByDescending(f => f.Name).Skip(5))
+        {
+            if (e.SauvegardeAvantMiseAJour is { } garde && Path.GetFullPath(garde) == f.FullName) continue;
+            try { f.Delete(); } catch { }
+        }
     }
 
     /// <summary>Ce que l'utilisateur perdra s'il revient en arrière (pour le prévenir).</summary>
@@ -290,12 +444,18 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// </summary>
     public async Task<string> RevenirAsync(IProgress<string>? p = null, CancellationToken ct = default)
     {
+        await ReparerMiseAJourInterrompueAsync(p, ct);
         var etat = inst.LireEtat();
         if (RetourPossible() is not { } retour) throw new InvalidOperationException("Il n'y a pas de version précédente à remettre.");
         p?.Report("Copie de sécurité des données actuelles…");
         var securite = await SauvegarderAsync($"avant retour a la version {retour.Version}", ct: ct);
         p?.Report("Remise des données d'avant la mise à jour…");
-        await RestaurerAsync(etat.SauvegardeAvantMiseAJour!, ct: ct, copieAvant: false);
+        try { await RestaurerAsync(etat.SauvegardeAvantMiseAJour!, ct: ct, copieAvant: false, migrer: false, controler: false); }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Le retour à la version {retour.Version} a échoué ; la version actuelle reste en place " +
+                $"et vos données actuelles sont gardées dans « {Path.GetFileName(securite)} ».\n\nDétail : {ex.Message}", ex);
+        }
         var precedent = Path.Combine(inst.DossierOutilsPrecedents, NomOutils);
         if (File.Exists(precedent)) File.Copy(precedent, ProgrammeOutils, overwrite: true);
         var abandonnee = etat.VersionActuelle;
@@ -331,16 +491,36 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             copie = await SauvegarderAsync("avant desinstallation", garderCopieDans, ct);
         }
         p?.Report("Arrêt de la base de test…");
-        try { await Serveur.ArreterAsync(ct); } catch { }
+        try { await Serveur.ArreterAsync(ct); } catch (Exception ex) { inst.Noter("Arrêt de la base : " + ex.Message); }
+        if (await Serveur.EstDemarreAsync(ct))
+            throw new InvalidOperationException("La base de test ne s'arrête pas : rien n'a été supprimé. Redémarrez le PC, puis relancez « Désinstaller ».");
         NpgsqlConnection.ClearAllPools();
         p?.Report("Suppression des fichiers…");
-        for (var essai = 0; essai < 10 && Directory.Exists(inst.Racine); essai++)
+        // Seulement ce que FG Transports a créé ; la configuration en dernier (sans elle, plus de désinstallation possible).
+        var systeme = Path.Combine(inst.Racine, "systeme");
+        var aSupprimer = (Directory.Exists(systeme) ? Directory.GetDirectories(systeme) : [])
+            .Where(d => !Path.GetFullPath(d).Equals(Path.GetFullPath(inst.DossierConfig), StringComparison.OrdinalIgnoreCase))
+            .Append(inst.DossierSauvegardes).Append(inst.DossierConfig).Append(systeme);
+        foreach (var d in aSupprimer)
+            await SupprimerAvecPatienceAsync(() => { if (Directory.Exists(d)) Directory.Delete(d, true); }, ct);
+        foreach (var f in Directory.Exists(inst.Racine) ? Directory.GetFiles(inst.Racine) : [])
         {
-            try { Directory.Delete(inst.Racine, true); }
-            catch (Exception) when (essai < 9) { await Task.Delay(1000, ct); }
+            var nom = Path.GetFileName(f);
+            if (nom.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || nom is "Notice de test.txt" or "Nouveautés de la version.txt")
+                await SupprimerAvecPatienceAsync(() => File.Delete(f), ct);
         }
+        if (Directory.Exists(inst.Racine) && !Directory.EnumerateFileSystemEntries(inst.Racine).Any()) Directory.Delete(inst.Racine);
         p?.Report("FG Transports est désinstallé.");
         return copie;
+    }
+
+    private static async Task SupprimerAvecPatienceAsync(Action suppression, CancellationToken ct)
+    {
+        for (var essai = 0; ; essai++)
+        {
+            try { suppression(); return; }
+            catch (Exception) when (essai < 9) { await Task.Delay(1000, ct); }
+        }
     }
 
     // ================================================================ outils

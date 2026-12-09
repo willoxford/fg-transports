@@ -56,6 +56,19 @@ public static class Operations
         return await new GestionnaireLocal(inst).RevenirAsync(p);
     }
 
+    /// <summary>Les sauvegardes programmées sont suspendues pendant une restauration ou une réinitialisation.</summary>
+    public static async Task RestaurerAsync(InstallationLocale inst, string fichier, IProgress<string> p)
+    {
+        OutilsWindows.ArreterPlanificateur();
+        await new GestionnaireLocal(inst).RestaurerAsync(fichier, p);
+    }
+
+    public static async Task ReinitialiserAsync(InstallationLocale inst, IProgress<string> p)
+    {
+        OutilsWindows.ArreterPlanificateur();
+        await new GestionnaireLocal(inst).ReinitialiserAsync(p);
+    }
+
     public static async Task<string?> DesinstallerAsync(InstallationLocale inst, bool garderCopie, IProgress<string> p)
     {
         OutilsWindows.ArreterPlanificateur();

@@ -36,11 +36,11 @@ public static class Silencieux
                 case ModeAction.Restaurer:
                     OutilsWindows.FermerLogiciels();
                     var g = new GestionnaireLocal(Exiger(inst));
-                    await g.RestaurerAsync(App.Option("--fichier") ?? g.ListerSauvegardes()[0].Fichier, p);
+                    await Operations.RestaurerAsync(g.Installation, App.Option("--fichier") ?? g.ListerSauvegardes()[0].Fichier, p);
                     break;
                 case ModeAction.Reinitialiser:
                     OutilsWindows.FermerLogiciels();
-                    await new GestionnaireLocal(Exiger(inst)).ReinitialiserAsync(p);
+                    await Operations.ReinitialiserAsync(Exiger(inst), p);
                     break;
                 case ModeAction.Desinstaller:
                     OutilsWindows.FermerLogiciels();

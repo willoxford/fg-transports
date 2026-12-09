@@ -132,11 +132,16 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
         return new ResultatSauvegarde(reussie, chemin, taille, string.Join(" ", messages));
     }
 
-    /// <summary>Supprime les sauvegardes plus anciennes que la durée de conservation. Garde toujours les 3 plus récentes.</summary>
+    /// <summary>
+    /// Supprime les sauvegardes programmées plus anciennes que la durée de conservation. Garde toujours les 3 plus récentes.
+    /// Les copies de sécurité nommées (« avant restauration », « avant retour… », manuelles) ne sont jamais supprimées.
+    /// </summary>
     public static int Purger(string dossier, int retentionJours)
     {
         var limite = DateTime.Now.AddDays(-retentionJours);
-        var fichiers = new DirectoryInfo(dossier).GetFiles(PrefixeFichier + "*.dump").OrderByDescending(f => f.Name).ToList();
+        var fichiers = new DirectoryInfo(dossier).GetFiles(PrefixeFichier + "*.dump")
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name, "^" + PrefixeFichier + @"\d{8}_\d{6}\.dump$"))
+            .OrderByDescending(f => f.Name).ToList();
         var n = 0;
         foreach (var f in fichiers.Skip(3).Where(f => f.LastWriteTime < limite))
         {

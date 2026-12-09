@@ -155,6 +155,85 @@ public class PosteLocalTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Une_mise_a_jour_interrompue_est_reparee_au_lancement_suivant()
+    {
+        if (!Possible) return;
+        var g = Nouveau();
+        try
+        {
+            await g.InstallerAsync(Contenu("1.0.0"), "1.0.0", null);
+            await Creer(g, "AVANT33BOR");
+            // Comme si le PC s'était éteint en pleine mise à jour : sauvegarde faite, marqueur posé, base à moitié changée.
+            var sauvegarde = await g.SauvegarderAsync("avant mise a jour 1.1.0", g.Installation.DossierSauvegardesMisesAJour);
+            var etat = g.Installation.LireEtat();
+            etat.MiseAJourEnCours = "1.1.0";
+            etat.SauvegardeMiseAJourEnCours = sauvegarde;
+            g.Installation.EcrireEtat(etat);
+            GestionnaireLocal.CopierDossier(Path.Combine(Contenu("1.1.0"), "logiciel"), g.Installation.DossierVersion("1.1.0"));
+            await Creer(g, "MOITIE33BOR");
+
+            Assert.Equal("client 1.0.0", File.ReadAllText(await g.PreparerLancementAsync()));
+            var codes = await Codes(g);
+            Assert.Contains("AVANT33BOR", codes);
+            Assert.DoesNotContain("MOITIE33BOR", codes);
+            Assert.Null(g.Installation.LireEtat().MiseAJourEnCours);
+            Assert.False(Directory.Exists(g.Installation.DossierVersion("1.1.0")));
+            Assert.False(await g.ReparerMiseAJourInterrompueAsync());
+        }
+        finally
+        {
+            try { await g.Serveur.ArreterAsync(); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task Une_sauvegarde_illisible_ou_trop_recente_ne_fait_rien_perdre()
+    {
+        if (!Possible) return;
+        var g = Nouveau();
+        try
+        {
+            await g.InstallerAsync(Contenu("1.0.0"), "1.0.0", null);
+            await Creer(g, "GARDE33BOR");
+
+            // Fichier abîmé : refusé, les données actuelles sont intactes.
+            var abime = Path.Combine(g.Installation.DossierSauvegardes, "fgtransports_20260101_120000_abimee.dump");
+            File.WriteAllText(abime, "pas une sauvegarde");
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => g.RestaurerAsync(abime));
+            Assert.Contains("pas été touchées", ex.Message);
+            Assert.Contains("GARDE33BOR", await Codes(g));
+
+            // Sauvegarde d'une version plus récente du logiciel : refusée aussi.
+            var etat = g.Installation.LireEtat();
+            await using (var c = new NpgsqlConnection(g.Serveur.ChaineAdmin(etat)))
+                await c.ExecuteAsync("insert into fg.migrations (numero, nom, empreinte) values (99999, '99999_futur.sql', 'x')");
+            var future = await g.SauvegarderAsync("future");
+            await using (var c = new NpgsqlConnection(g.Serveur.ChaineAdmin(etat)))
+                await c.ExecuteAsync("delete from fg.migrations where numero = 99999");
+            await Creer(g, "ENCORE33BOR");
+            ex = await Assert.ThrowsAsync<InvalidOperationException>(() => g.RestaurerAsync(future));
+            Assert.Contains("plus récente", ex.Message);
+            var codes = await Codes(g);
+            Assert.Contains("ENCORE33BOR", codes);
+        }
+        finally
+        {
+            try { await g.Serveur.ArreterAsync(); } catch { }
+        }
+    }
+
+    [Fact]
+    public void On_n_installe_pas_dans_un_dossier_qui_contient_deja_des_fichiers()
+    {
+        var d = Path.Combine(_racineTemp, "Documents");
+        Assert.True(GestionnaireLocal.DossierInstallable(d));
+        Directory.CreateDirectory(Path.Combine(d, "systeme", "pgsql"));
+        Assert.True(GestionnaireLocal.DossierInstallable(d));
+        File.WriteAllText(Path.Combine(d, "facture client.pdf"), "x");
+        Assert.False(GestionnaireLocal.DossierInstallable(d));
+    }
+
     [Theory]
     [InlineData("FG-Transports-Test-1.2.3.zip", "1.2.3")]
     [InlineData("FG-Transports-MiseAJour-1.0.10.zip", "1.0.10")]

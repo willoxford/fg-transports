@@ -89,4 +89,7 @@ public sealed class EtatInstallation
     public string? SauvegardeAvantMiseAJour { get; set; }
     public DateTime? DateMiseAJour { get; set; }
     public DateTime InstalleeLe { get; set; }
+    /// <summary>Mise à jour commencée et pas encore terminée (version visée) : à réparer au prochain lancement.</summary>
+    public string? MiseAJourEnCours { get; set; }
+    public string? SauvegardeMiseAJourEnCours { get; set; }
 }

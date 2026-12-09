@@ -215,7 +215,7 @@ public partial class FenetreAction : Window
                 "Restaurer", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         await Executer(async p =>
         {
-            await new GestionnaireLocal(_inst!).RestaurerAsync(s.Fichier, p);
+            await Operations.RestaurerAsync(_inst!, s.Fichier, p);
             return $"Les données du {s.Date:dd/MM/yyyy à HH:mm} sont remises.";
         }, fermerLogiciel: true, lancerApres: true);
     }
@@ -232,7 +232,7 @@ public partial class FenetreAction : Window
                         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
                 await Executer(async p =>
                 {
-                    await new GestionnaireLocal(_inst!).ReinitialiserAsync(p);
+                    await Operations.ReinitialiserAsync(_inst!, p);
                     return "Les données de test sont remises à neuf.";
                 }, fermerLogiciel: true, lancerApres: true);
             });
