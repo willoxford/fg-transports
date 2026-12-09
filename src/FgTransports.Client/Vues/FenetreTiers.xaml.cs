@@ -18,7 +18,8 @@ namespace FgTransports.Client.Vues;
 /// </summary>
 public partial class FenetreTiers : Window, IEnregistrable
 {
-    public bool ADesModifications => _ctx is not null && IsLoaded && Modifiee;
+    public bool ADesModifications => _ctx is not null && IsLoaded
+        && (SaisieEnCours.Dans(this, GrillePrefact) || JsonSerializer.Serialize(_fiche) != _instantane || PrefactModifiee);
     public string Nom => Title;
     Task<bool> IEnregistrable.EnregistrerAsync() => EnregistrerAsync();
 
@@ -361,7 +362,7 @@ public partial class FenetreTiers : Window, IEnregistrable
             if (actuelle is null) AfficherModifieAilleurs("Ce tiers vient d'être supprimé ou fusionné par un collègue.");
             else if (actuelle.Version > _fiche.Version)
             {
-                if (!Modifiee) await Recharger();
+                if (!ADesModifications) await Recharger();
                 else AfficherModifieAilleurs("Cette fiche vient d'être modifiée par un collègue. Rechargez-la pour voir ses changements (vos modifications non enregistrées seront perdues).");
             }
         }

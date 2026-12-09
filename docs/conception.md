@@ -321,3 +321,4 @@ Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 | Logiciel « autonome » (self-contained) | Aucun prérequis à installer sur les postes. |
 | Documents sur le partage | Base légère, sauvegardes rapides ; empreinte SHA-256 pour détecter une altération. |
 | pg_dump au format « custom » | Sauvegarde cohérente sans bloquer ; restauration sélective possible. |
+| Détection des modifications « sans valider » (`SaisieEnCours`) | Ce qui tourne tout seul (indicateur chaque seconde, prix de la grille) ne doit jamais valider la cellule en cours : cela refermait les menus déroulants (corrigé en 1.10.3). Seuls Enregistrer et la fermeture valident la saisie. |

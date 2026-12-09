@@ -89,6 +89,13 @@ public static class EssaiAutomatique
             FenetreDossier.Nouveau(ctx, fenetre);
             await Task.Delay(2500);
             Etape("Fiche nouveau dossier ouverte");
+            if (fenetre.OwnedWindows.OfType<FenetreDossier>().LastOrDefault() is { } nouveau)
+            {
+                nouveau.Activate();
+                var menuOk = await nouveau.EssaiMenuEmballageAsync();
+                Etape(menuOk ? "Menu des emballages : reste ouvert pendant la saisie" : "ÉCHEC : le menu des emballages se referme tout seul");
+                if (!menuOk) ok = false;
+            }
             var recherche = new FenetreRecherche(ctx) { Owner = fenetre };
             recherche.Show();
             await Task.Delay(800);

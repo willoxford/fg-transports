@@ -48,7 +48,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private bool _refObligatoire;
     private IDisposable? _abonnement;
 
-    public bool ADesModifications => _ctx is not null && IsLoaded && Modifie;
+    public bool ADesModifications => _ctx is not null && IsLoaded && ModifieSansValider;
     public string Nom => Title;
     Task<bool> IEnregistrable.EnregistrerAsync() => EnregistrerAsync();
 
@@ -419,6 +419,8 @@ public partial class FenetreDossier : Window, IEnregistrable
     private async Task ProposerPrixAsync()
     {
         if (_ctx is null || !_moduleTarifs || _chargement || _articleTransportId is null) return;
+        // Une cellule est ouverte (quantité, menu des emballages…) : on attend que l'utilisateur ait fini.
+        if (SaisieEnCours.DansTableau(GrilleMarchandises, GrillePrefact)) { DemanderPrixGrille(); return; }
         try
         {
             var des = await Adresse(ChampDestinataire);
@@ -439,7 +441,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             if (p is null) { AfficherPrixGrille($"Grille tarifaire : hors grille ({envoi}) : prix à saisir.", false); return; }
 
             var ligne = _prefact.FirstOrDefault(l => l.ArticleId == _articleTransportId && !l.EstHausseGasoil);
-            var modifiable = BoutonEnregistrer.IsEnabled && !_d.Verrouille && (_d.Id == 0 || Modifie);
+            var modifiable = BoutonEnregistrer.IsEnabled && !_d.Verrouille && (_d.Id == 0 || ModifieSansValider);
             var grille = $"grille « {p.GrilleNom} »{(p.GrilleClient ? " du client" : "")}";
             switch (GrilleTarifaire.Decider(p.Prix, ligne is not null, ligne?.PrixVente, _dernierPrixPropose, modifiable))
             {
@@ -452,7 +454,7 @@ public partial class FenetreDossier : Window, IEnregistrable
                 case ActionPrix.Remplir:
                     ligne!.PrixVente = p.Prix;
                     _dernierPrixPropose = p.Prix;
-                    try { if (GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true)) GrillePrefact.Items.Refresh(); } catch (InvalidOperationException) { }
+                    if (!SaisieEnCours.DansTableau(GrillePrefact)) try { GrillePrefact.Items.Refresh(); } catch (InvalidOperationException) { }
                     AfficherPrixGrille($"Prix de la {grille} mis dans la ligne Transport : {p.Prix:N2} € ({envoi}, tranche {p.Tranche.LibelleLong}). Vous pouvez le changer.", false);
                     Recalculer(this, new RoutedEventArgs());
                     break;
@@ -468,6 +470,31 @@ public partial class FenetreDossier : Window, IEnregistrable
             }
         }
         catch (Exception ex) { AfficherPrixGrille("Grille tarifaire : prix non disponible (" + ex.Message + ")", true); }
+    }
+
+    /// <summary>
+    /// Essai automatique (Windows) : ouvre le menu déroulant des emballages de la première ligne de marchandises,
+    /// attend que tout ce qui tourne tout seul soit passé plusieurs fois (indicateur de la fenêtre principale chaque
+    /// seconde, proposition du prix de la grille), et vérifie que le menu est resté ouvert. Puis annule la saisie.
+    /// </summary>
+    internal async Task<bool> EssaiMenuEmballageAsync()
+    {
+        GrilleMarchandises.Focus();
+        var ligne = _marchandises.FirstOrDefault();
+        if (ligne is null) return false;
+        GrilleMarchandises.ScrollIntoView(ligne, ColonneEmballage);
+        GrilleMarchandises.CurrentCell = new DataGridCellInfo(ligne, ColonneEmballage);
+        GrilleMarchandises.BeginEdit();
+        await Task.Delay(300);
+        var menu = ColonneEmballage.GetCellContent(ligne) as ComboBox;
+        if (menu is null) return false;
+        menu.IsDropDownOpen = true;
+        await Task.Delay(3000);
+        var resteOuvert = menu.IsDropDownOpen && SaisieEnCours.DansTableau(GrilleMarchandises);
+        menu.IsDropDownOpen = false;
+        GrilleMarchandises.CancelEdit(DataGridEditingUnit.Row);
+        GrilleMarchandises.CancelEdit(DataGridEditingUnit.Row);
+        return resteOuvert;
     }
 
     private void DateEnlevement_Changed(object? sender, SelectionChangedEventArgs e) => DemanderPrixGrille();
@@ -632,11 +659,14 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     // ------------------------------------------------------------------ enregistrement
 
-    private void SynchroniserLignes()
+    private void SynchroniserLignes(bool validerSaisie = true)
     {
-        GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
-        GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true);
-        if (Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        if (validerSaisie)
+        {
+            GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
+            GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true);
+            if (Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        }
         _d.Marchandises = _marchandises.ToList();
         _d.Prefacturation = _prefact.ToList();
         _d.DonneurOrdreId = ChampDonneurOrdre.TiersChoisi?.Id;
@@ -660,6 +690,21 @@ public partial class FenetreDossier : Window, IEnregistrable
         get
         {
             SynchroniserLignes();
+            return JsonSerializer.Serialize(_d) != _instantane;
+        }
+    }
+
+    /// <summary>
+    /// Même question que <see cref="Modifie"/>, mais sans valider la saisie en cours : sert à ce qui tourne tout
+    /// seul (indicateur de la fenêtre principale chaque seconde, proposition du prix de la grille). Sinon la cellule
+    /// ou le menu déroulant (emballage…) que l'utilisateur est en train d'utiliser se refermait.
+    /// </summary>
+    private bool ModifieSansValider
+    {
+        get
+        {
+            if (SaisieEnCours.Dans(this, GrilleMarchandises, GrillePrefact)) return true;
+            SynchroniserLignes(validerSaisie: false);
             return JsonSerializer.Serialize(_d) != _instantane;
         }
     }
@@ -740,7 +785,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             if (actuelle is null) { AfficherModifieAilleurs("Ce dossier vient d'être supprimé."); return; }
             var version = await _ctx.Base.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select version from fg.dossiers where id = @Id", _d));
             if (version <= _d.Version) return;
-            if (!Modifie) await Recharger();
+            if (!ModifieSansValider) await Recharger();
             else AfficherModifieAilleurs("Ce dossier vient d'être modifié par un collègue. Rechargez-le pour voir ses changements (vos modifications non enregistrées seront perdues).");
         }
         catch { }
@@ -776,7 +821,7 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     public bool PeutFermer()
     {
-        if (!ADesModifications) return true;
+        if (_ctx is null || !IsLoaded || !Modifie) return true;
         Dialogues.Erreur($"« {Title} » a des modifications non enregistrées. Enregistrez-le ou fermez-le avant de quitter.");
         return false;
     }
