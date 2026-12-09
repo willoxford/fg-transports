@@ -90,6 +90,36 @@ public static class AlertesDossier
     }
 }
 
+/// <summary>Ce qui a été saisi dans un dossier, pour savoir s'il est assez complet (« Enregistrer et nouveau »).</summary>
+public sealed record SaisieDossier(
+    bool DonneurOrdre,
+    bool Expediteur,
+    bool Destinataire,
+    DateTime? DateEnlevement,
+    IReadOnlyList<MarchandiseDossier> Marchandises,
+    bool Facturable,
+    decimal ChiffreAffaires);
+
+/// <summary>
+/// Informations essentielles d'un dossier (choix de Ludovic) : donneur d'ordre, expéditeur, destinataire, date
+/// d'enlèvement, au moins une marchandise (quantité + emballage), prix de vente. Ce qui manque est seulement signalé :
+/// l'utilisateur peut enregistrer quand même.
+/// </summary>
+public static class DossierIncomplet
+{
+    public static IReadOnlyList<string> Manquants(SaisieDossier d)
+    {
+        var m = new List<string>();
+        if (!d.DonneurOrdre) m.Add("le donneur d'ordre");
+        if (!d.Expediteur) m.Add("l'expéditeur");
+        if (!d.Destinataire) m.Add("le destinataire");
+        if (d.DateEnlevement is null) m.Add("la date d'enlèvement");
+        if (!d.Marchandises.Any(l => l.Quantite > 0 && l.EmballageId is not null)) m.Add("la marchandise (quantité et emballage)");
+        if (d.Facturable && d.ChiffreAffaires <= 0) m.Add("le prix de vente");
+        return m;
+    }
+}
+
 /// <summary>Clé d'un trajet mémorisé : on ne calcule (ou ne demande) jamais deux fois les km du même trajet.</summary>
 public sealed record CleTrajet(string PaysDepart, string CpDepart, string VilleDepart, string PaysArrivee, string CpArrivee, string VilleArrivee)
 {

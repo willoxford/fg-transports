@@ -141,9 +141,6 @@ public partial class FenetreDossier : Window, IEnregistrable
             });
             _statuts = await dep.StatutsAsync();
             ChoixStatut.ItemsSource = _statuts.Where(s => s.Manuel).ToList();
-            var categories = await _ctx.Listes.CategoriesDocumentsAsync();
-            ChoixCategorie.ItemsSource = categories;
-            ChoixCategorie.SelectedItem = categories.FirstOrDefault(c => c.Code == "COMMANDE_CLIENT") ?? categories.FirstOrDefault();
 
             if (id is { } i)
             {
@@ -599,13 +596,23 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     // ------------------------------------------------------------------ pièces jointes
 
-    private void Depot_DragOver(object sender, DragEventArgs e)
+    // On peut lâcher un fichier n'importe où sur la fiche (Commande, Préfacturation…) : c'est la seule chose qu'on y
+    // glisse. Le passage « Preview » passe avant les cases de texte, qui refuseraient le fichier.
+    private void Fenetre_PreviewDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = GlisserDeposer.ContientDesFichiers(e.Data) ? DragDropEffects.Copy : DragDropEffects.None;
+        if (!GlisserDeposer.ContientDesFichiers(e.Data)) return; // texte glissé dans une case : comportement normal
+        e.Effects = DragDropEffects.Copy;
         e.Handled = true;
     }
 
-    private async void Depot_Drop(object sender, DragEventArgs e) => await JoindreAsync(GlisserDeposer.Fichiers(e.Data));
+    private async void Fenetre_PreviewDrop(object sender, DragEventArgs e)
+    {
+        if (!GlisserDeposer.ContientDesFichiers(e.Data)) return;
+        e.Handled = true;
+        var fichiers = GlisserDeposer.Fichiers(e.Data);
+        Activate();
+        await JoindreAsync(fichiers);
+    }
 
     private async void Joindre_Click(object sender, RoutedEventArgs e)
     {
@@ -613,25 +620,42 @@ public partial class FenetreDossier : Window, IEnregistrable
         if (dlg.ShowDialog(this) == true) await JoindreAsync(dlg.FileNames);
     }
 
+    /// <summary>
+    /// Joint des fichiers au dossier. Pour chaque fichier, une petite fenêtre demande son type (commande, CMR signée,
+    /// BL…) ; le type peut poser un statut (commande → OTCLIENT, CMR signée → LIVRÉ, réglable dans Paramètres > Statuts).
+    /// </summary>
     private async Task JoindreAsync(IReadOnlyList<string> fichiers)
     {
         if (_ctx is null || fichiers.Count == 0) return;
+        var types = await _ctx.Listes.TypesDocumentsAsync();
+        var parDefaut = types.FirstOrDefault(t => t.Code == "COMMANDE_CLIENT")?.Id;
+        var aJoindre = new List<(string Fichier, TypeDocument Type)>();
+        for (var i = 0; i < fichiers.Count; i++)
+        {
+            var t = FenetreTypeDocument.Choisir(this, fichiers[i], types, parDefaut, i + 1, fichiers.Count);
+            if (t is not null) aJoindre.Add((fichiers[i], t));
+        }
+        if (aJoindre.Count == 0) return;
         if (_d.Id == 0 && !await EnregistrerAsync()) return; // le dossier doit exister pour recevoir des documents
-        var categorie = (ChoixCategorie.SelectedItem as ElementCode)?.Id;
         var modifie = Modifie;
-        foreach (var f in fichiers)
-            await Dialogues.EssayerAsync(() => _ctx.Documents.JoindreAsync("dossiers", _d.Id, f, categorie));
+        var joints = 0;
+        foreach (var (f, t) in aJoindre)
+            if (await Dialogues.EssayerAsync(() => _ctx.Documents.JoindreAsync("dossiers", _d.Id, f, t.Id))) joints++;
         await _ctx.Dossiers.RelireEtatAsync(_d);
         await ChargerAnnexesAsync();
         MettreAJourEntete();
         if (!modifie) PrendreInstantane();
-        Notifications.Afficher($"{fichiers.Count} document(s) joint(s) au dossier {_d.Numero}.");
+        var statut = aJoindre.Any(a => a.Type.StatutPose is not null) && _statuts.FirstOrDefault(s => s.Id == _d.StatutId) is { } st
+            ? $" Statut du dossier : {st.Libelle}." : "";
+        Notifications.Afficher((joints == 1 ? $"« {aJoindre[0].Type.Libelle} » joint au dossier {_d.Numero}." : $"{joints} document(s) joint(s) au dossier {_d.Numero}.") + statut);
         // CMR signée d'un dossier « palettes consignées » : la grille palettes s'ouvre d'elle-même.
-        if (_d.PalettesConsignees && _ctx.Droits.A(Droits.PalettesSaisir) && await _ctx.Palettes.OuvrirGrilleApresJointAsync(categorie)
-            && await _ctx.Palettes.DuDossierAsync(_d.Id) is null)
-        {
-            if (await FenetrePalettes.DossierAsync(_ctx, _d.Id, _d.Numero, this)) await AfficherSoldePalettesAsync();
-        }
+        if (_d.PalettesConsignees && _ctx.Droits.A(Droits.PalettesSaisir))
+            foreach (var categorie in aJoindre.Select(a => (long?)a.Type.Id).Distinct())
+                if (await _ctx.Palettes.OuvrirGrilleApresJointAsync(categorie) && await _ctx.Palettes.DuDossierAsync(_d.Id) is null)
+                {
+                    if (await FenetrePalettes.DossierAsync(_ctx, _d.Id, _d.Numero, this)) await AfficherSoldePalettesAsync();
+                    break;
+                }
     }
 
     private async void OuvrirDocument_Click(object sender, RoutedEventArgs e)
@@ -711,10 +735,29 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     private async void Enregistrer_Click(object sender, RoutedEventArgs e) => await EnregistrerAsync();
 
+    /// <summary>
+    /// Enregistre, ouvre un nouveau dossier pour le même donneur d'ordre et ferme celui-ci (il est enregistré).
+    /// S'il manque une information essentielle, le logiciel le dit d'abord ; on peut enregistrer quand même.
+    /// </summary>
     private async void EnregistrerNouveau_Click(object sender, RoutedEventArgs e)
     {
-        if (_ctx is null || !await EnregistrerAsync()) return;
+        if (_ctx is null || !BoutonEnregistrerNouveau.IsEnabled) return;
+        SynchroniserLignes();
+        var vente = CalculsDossier.MargeTotale(_prefact.Select(l => new LignePrix(l.Quantite, l.PrixVente, l.PrixAchat))).Vente;
+        var manquants = DossierIncomplet.Manquants(new SaisieDossier(
+            ChampDonneurOrdre.TiersChoisi is not null,
+            ChampExpediteur.TiersChoisi is not null || ChampExpediteur.AdressePonctuelle is not null,
+            ChampDestinataire.TiersChoisi is not null || ChampDestinataire.AdressePonctuelle is not null,
+            _d.DateEnlevement, _marchandises.ToList(), _d.Facturable, vente));
+        if (manquants.Count > 0 && !Dialogues.Confirmer(
+                "Il manque des informations dans ce dossier :\n\n• " + string.Join("\n• ", manquants) +
+                "\n\nEnregistrer quand même et passer au dossier suivant ?\n(Non = revenir compléter ce dossier)",
+                "Dossier incomplet"))
+            return;
+        if (!await EnregistrerAsync()) return;
         Nouveau(_ctx, Owner, _apres, _d.DonneurOrdreId);
+        _fermetureAcceptee = true;
+        Close();
     }
 
     public async Task<bool> EnregistrerAsync()

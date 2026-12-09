@@ -5,7 +5,8 @@
         xmlns:c="clr-namespace:FgTransports.Client.Controles"
         Title="Dossier" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
         Width="1180" Height="880" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterOwner"
-        s:Clavier.EntreeCommeTab="True">
+        s:Clavier.EntreeCommeTab="True"
+        AllowDrop="True" PreviewDragOver="Fenetre_PreviewDragOver" PreviewDrop="Fenetre_PreviewDrop">
     <Window.Resources>
         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
         <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
@@ -52,7 +53,7 @@
                     <Button x:Name="BoutonImprimer" Content="Imprimer…" Tag="&#xE749;" Click="Imprimer_Click" ToolTip="CMR, étiquettes, confirmation d'affrètement (Ctrl+P)" />
                     <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                     <Button x:Name="BoutonEnregistrerNouveau" Content="Enregistrer et nouveau" Tag="&#xE710;" Click="EnregistrerNouveau_Click"
-                            ToolTip="Enregistre ce dossier et en ouvre un nouveau pour le même donneur d'ordre (Ctrl+Maj+N)" />
+                            ToolTip="Enregistre ce dossier, le ferme et en ouvre un nouveau pour le même donneur d'ordre (Ctrl+Maj+N)" />
                     <Button Content="Fermer (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0" />
                 </StackPanel>
             </DockPanel>
@@ -295,16 +296,14 @@
             <TabItem x:Name="OngletPieces" Header="Pièces jointes">
                 <DockPanel Margin="6,8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <TextBlock Text="Type du document à joindre :" Style="{StaticResource Libelle}" />
-                        <ComboBox x:Name="ChoixCategorie" Width="220" DisplayMemberPath="Libelle" />
-                        <Button Content="Joindre un fichier…" Tag="&#xE723;" Margin="8,0,6,0" Click="Joindre_Click" />
+                        <Button Content="Joindre un fichier…" Tag="&#xE723;" Margin="0,0,6,0" Click="Joindre_Click" />
                         <Button Content="Ouvrir" Tag="&#xE8E5;" Click="OuvrirDocument_Click" />
                         <Button Content="Retirer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerDocument_Click" />
                     </WrapPanel>
-                    <Border AllowDrop="True" Drop="Depot_Drop" DragOver="Depot_DragOver" BorderBrush="{StaticResource Primaire}" BorderThickness="2" CornerRadius="8" Background="#F7FAFE">
+                    <Border BorderBrush="{StaticResource Primaire}" BorderThickness="2" CornerRadius="8" Background="#F7FAFE">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Margin="10,8" Foreground="{StaticResource Primaire}" TextWrapping="Wrap"
-                                       Text="Glissez ici la commande du client (PDF, Word, Excel ou mail Outlook) ou la CMR signée. La commande pose le statut OTCLIENT, la CMR signée le statut LIVRÉ." />
+                                       Text="Glissez un fichier (PDF, Word, Excel ou mail Outlook) n'importe où sur le dossier, quel que soit l'onglet : le logiciel vous demande ce que c'est (commande, CMR signée, BL…). La commande met le dossier en OTCLIENT, la CMR signée en LIVRÉ." />
                             <DataGrid x:Name="GrilleDocuments" IsReadOnly="True" SelectionMode="Single" BorderThickness="0" MouseDoubleClick="OuvrirDocument_Click">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Type" Binding="{Binding CategorieLibelle}" Width="160" />

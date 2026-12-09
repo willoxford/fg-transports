@@ -20,6 +20,19 @@ public class DossiersTests(BaseDeTest bdd)
     private static async Task<long> Id(Base b, string sql) => await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>(sql));
 
     [Fact]
+    public async Task Types_de_pieces_jointes_avec_le_statut_qu_ils_posent()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var types = await new DepotListes(e).TypesDocumentsAsync();
+        Assert.Equal("OTCLIENT", types.Single(t => t.Code == "COMMANDE_CLIENT").StatutPose);
+        Assert.Equal("LIVRÉ", types.Single(t => t.Code == "CMR_SIGNEE").StatutPose);
+        var bl = types.Single(t => t.Code == "BL");
+        Assert.Equal("Bon de livraison (BL)", bl.Libelle);
+        Assert.Null(bl.StatutPose);
+        Assert.Equal("le dossier passe en OTCLIENT", types.Single(t => t.Code == "COMMANDE_CLIENT").Explication);
+    }
+
+    [Fact]
     public async Task Creer_un_dossier_avec_calculs_numero_et_totaux()
     {
         await using var e = await bdd.ConnecterAsync("exploit");

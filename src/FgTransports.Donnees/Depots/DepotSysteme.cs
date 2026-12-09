@@ -161,6 +161,17 @@ public sealed class ElementCode
     public override string ToString() => Libelle;
 }
 
+/// <summary>Type de pièce jointe, avec le statut que le dossier prend quand on en joint un (s'il y en a un).</summary>
+public sealed class TypeDocument
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string Libelle { get; set; } = "";
+    public string? StatutPose { get; set; }
+    public string Explication => StatutPose is null ? "" : $"le dossier passe en {StatutPose}";
+    public override string ToString() => Libelle;
+}
+
 /// <summary>Listes de choix utilisées dans les fiches.</summary>
 public sealed class DepotListes(Base b)
 {
@@ -179,4 +190,14 @@ public sealed class DepotListes(Base b)
     public Task<IReadOnlyList<ElementCode>> CategoriesDocumentsAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<ElementCode>)(await c.QueryAsync<ElementCode>(
             "select id, code, libelle from fg.categories_documents where actif order by ordre, libelle")).AsList());
+
+    public Task<IReadOnlyList<TypeDocument>> TypesDocumentsAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<TypeDocument>)(await c.QueryAsync<TypeDocument>(
+            """
+            select k.id, k.code, k.libelle,
+                   (select s.libelle from fg.statuts s where s.categorie_document_id = k.id and s.actif order by s.ordre limit 1) as statut_pose
+              from fg.categories_documents k
+             where k.actif
+             order by k.ordre, k.libelle
+            """)).AsList());
 }

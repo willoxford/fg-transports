@@ -169,6 +169,9 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
 - `DepotImpressions` prépare les données (CMR, étiquettes, confirmation d'affrètement, manifeste) et note chaque impression
   (table `impressions`, affichée dans l'historique). Textes et formats dans `parametres` (groupe Documents), logo dans `societes`.
 - Mail : brouillon Outlook par automatisation (`Outlook.Application`), pièce jointe PDF, l'utilisateur envoie.
+- Pièces jointes du dossier (1.10.4) : dépôt n'importe où sur la fiche (`PreviewDrop` au niveau de la fenêtre, avant les
+  cases de texte) ; `FenetreTypeDocument` demande le type pour chaque fichier (`DepotListes.TypesDocumentsAsync`, avec le
+  statut que le type pose via `statuts.categorie_document_id`). Type « BL » ajouté par la migration 0016.
 
 ### Lot 5 — Palettes Europe et hausse gasoil
 - `palettes_mouvements` : un mouvement par dossier (grille saisie au retour de la CMR, `dossier_id` unique) ou une

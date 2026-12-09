@@ -103,11 +103,15 @@ Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
     dates et références, enlèvement par / livraison par, instructions, km.
 - Choisissez un donneur d'ordre qui a des lignes de préfacturation par défaut (ATLAN33MER) :
   elles apparaissent dans l'onglet Préfacturation. Tapez un prix : la marge se calcule.
-- Glissez un PDF dans « Pièces jointes » avec le type « Commande du client » : statut OTCLIENT.
+- Glissez un PDF n'importe où sur le dossier (onglet Commande, Préfacturation…) : une petite fenêtre demande ce que c'est
+  (Commande du client, CMR signée, Bon de livraison…). « Commande du client » met le dossier en OTCLIENT, « CMR signée » en
+  LIVRÉ. Pour regarder les pièces jointes, ouvrez l'onglet « Pièces jointes ». Les types se règlent dans Paramètres > Documents.
   Puis un autre avec le type « CMR signée » : LIVRÉ puis À FACTURER.
 - Dans la liste, clic droit > Changer le statut > À CHARGER (plusieurs dossiers à la fois : Ctrl+clic).
 - Ctrl+K : tapez un n° de dossier, une référence ou une ville.
-- « Enregistrer et nouveau » (Ctrl+Maj+N) : enchaîner les lots d'un même client.
+- « Enregistrer et nouveau » (Ctrl+Maj+N) : enchaîner les lots d'un même client. Le dossier enregistré se ferme. S'il manque
+  une information essentielle (donneur d'ordre, expéditeur, destinataire, date d'enlèvement, marchandise, prix de vente),
+  le logiciel la liste : « Oui » enregistre quand même, « Non » revient compléter.
 - Paramètres > Exploitation : sens, services, statuts (couleurs), trajets mémorisés.
 
 
