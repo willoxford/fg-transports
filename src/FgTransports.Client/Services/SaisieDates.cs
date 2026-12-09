@@ -100,9 +100,21 @@ public static class SaisieDates
             if (dp.SelectedDate != DateTime.Today.AddDays(1)) return $"« d » a donné {dp.SelectedDate:dd/MM/yyyy} au lieu de demain";
             dp.IsDropDownOpen = true;
             await Task.Delay(600);
-            if ((dp.Template.FindName("PART_Popup", dp) as Popup)?.Child is not Calendar cal) return "calendrier introuvable";
+            var popup = dp.Template.FindName("PART_Popup", dp) as Popup;
+            if (popup?.Child is not Calendar cal) return "calendrier introuvable";
             cal.ApplyTemplate();
-            if (cal.Template.FindName("BoutonAujourdhui", cal) is not Button auj) return "bouton « Aujourd'hui » introuvable";
+            cal.UpdateLayout();
+            var auj = cal.Template?.FindName("BoutonAujourdhui", cal) as Button
+                      ?? Descendants(cal).OfType<Button>().FirstOrDefault(x => x.Name == "BoutonAujourdhui");
+            if (auj is null)
+            {
+                var styleFg = Application.Current.TryFindResource("CalendrierFg") as Style;
+                var boutons = string.Join(", ", Descendants(cal).OfType<Button>().Select(x => string.IsNullOrEmpty(x.Name) ? "(sans nom)" : x.Name));
+                return $"bouton « Aujourd'hui » introuvable (calendrier ouvert : {popup.IsOpen}, style : "
+                       + (cal.Style is null ? "aucun" : cal.Style == styleFg ? "CalendrierFg" : "autre")
+                       + $", style demandé par le champ : {(dp.CalendarStyle == styleFg ? "CalendrierFg" : dp.CalendarStyle is null ? "aucun" : "autre")}"
+                       + $", boutons vus : {boutons})";
+            }
             auj.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, auj));
             await Task.Delay(300);
             if (dp.SelectedDate != DateTime.Today) return "le bouton « Aujourd'hui » n'a pas mis la date du jour";
@@ -113,6 +125,16 @@ public static class SaisieDates
         {
             dp.IsDropDownOpen = false;
             Poser(dp, origine);
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var enfant = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            yield return enfant;
+            foreach (var d in Descendants(enfant)) yield return d;
         }
     }
 }
