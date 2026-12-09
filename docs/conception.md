@@ -309,6 +309,14 @@ Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 - Adresse ponctuelle : stockée dans le dossier (lot 2) ; `TransformationAdressePonctuelle.VersFiche` prépare
   « transformer en tiers ».
 
+### Check-up de bout en bout (tests/FgTransports.Donnees.Tests/ParcoursCompletTests.cs)
+- `Cent_commandes_de_la_saisie_a_la_relance` : 100 commandes (5 clients dont 1 belge, 5 combinaisons sens / service,
+  10 affrètements) suivies de la saisie aux plannings, groupages, impressions, CMR signées / livraison, à facturer,
+  factures, achat sous-traitant, règlements, relances, statistiques et export EBP. Les montants sont contrôlés à chaque
+  étape (CA saisi = factures HT = statistiques). Données tirées au hasard avec une graine fixe (reproductible).
+- `Imprevus_conflits_duplication_groupage_avoir_gasoil` : modification simultanée, duplication, retrait / remise en
+  groupage, suppression, hausse gasoil puis annulation après facturation, avoir + correction + refacturation, règlement.
+
 ## 8. Migrations
 - Fichiers `src/FgTransports.Donnees/Migrations/NNNN_nom.sql`, appliqués dans l'ordre par `FgOutils migrer`,
   chacun dans une transaction, une seule fois (table `fg.migrations` avec empreinte : une migration déjà appliquée ne
