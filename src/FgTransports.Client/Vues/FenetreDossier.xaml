@@ -10,7 +10,7 @@
     <Window.Resources>
         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
         <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
-        <Style TargetType="DatePicker"><Setter Property="Margin" Value="0,2,8,2" /></Style>
+        <Style TargetType="DatePicker" BasedOn="{StaticResource {x:Type DatePicker}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
     </Window.Resources>
     <DockPanel>
         <!-- En-tête : n°, statut, chiffres clés -->
