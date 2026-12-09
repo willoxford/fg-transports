@@ -64,7 +64,7 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BoutonVoirDossiers" Content="Voir ses dossiers" Tag="&#xE8A1;" Click="VoirDossiers_Click"
                         ToolTip="Ouvre l'onglet Dossiers avec tous les dossiers de ce tiers (donneur d'ordre, expéditeur, destinataire, chauffeur, sous-traitant, correspondant…)" />
-                <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
+                <Button x:Name="BoutonEnregistrer" Content="Enregistrer et fermer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                 <Button Content="Fermer (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0" />
             </StackPanel>
         </DockPanel>

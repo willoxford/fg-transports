@@ -245,6 +245,13 @@ public partial class ListeDossiers : UserControl
     private void MenuContextuel_Opened(object sender, RoutedEventArgs e)
     {
         MenuStatut.Items.Clear();
+        foreach (var (libelle, valeur) in new[] { ("Facturable (PAY)", true), ("Non facturable (FOC)", false) })
+        {
+            var m = new MenuItem { Header = libelle };
+            m.Click += async (_, _) => await ChangerFacturableAsync(valeur);
+            MenuStatut.Items.Add(m);
+        }
+        MenuStatut.Items.Add(new Separator());
         foreach (var s in _statuts.Where(s => s.Manuel))
         {
             var statut = s;
@@ -258,7 +265,7 @@ public partial class ListeDossiers : UserControl
     {
         MenuContextuel_Opened(sender, e);
         var menu = new ContextMenu { PlacementTarget = BoutonStatut, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
-        foreach (var item in MenuStatut.Items.Cast<MenuItem>().ToList())
+        foreach (var item in MenuStatut.Items.Cast<Control>().ToList())
         {
             MenuStatut.Items.Remove(item);
             menu.Items.Add(item);
@@ -273,6 +280,19 @@ public partial class ListeDossiers : UserControl
         if (ids.Count == 0) return;
         if (await Dialogues.EssayerAsync(() => _ctx.Dossiers.PoserStatutAsync(ids, s.Id)))
             Notifications.Afficher($"{ids.Count} dossier(s) passé(s) en {s.Libelle}.");
+    }
+
+    private async Task ChangerFacturableAsync(bool facturable)
+    {
+        if (_ctx is null) return;
+        var ids = Grille.SelectedItems.OfType<DossierLigne>().Select(d => d.Id).ToList();
+        if (ids.Count == 0) return;
+        var mot = facturable ? "facturables (PAY)" : "non facturables (FOC)";
+        if (ids.Count > 1 && !Dialogues.Confirmer($"Passer les {ids.Count} dossiers sélectionnés en {mot} ?", "Facturable ou non")) return;
+        (int Changes, int Verrouilles) r = default;
+        if (!await Dialogues.EssayerAsync(async () => r = await _ctx.Dossiers.ChangerFacturableAsync(ids, facturable))) return;
+        Notifications.Afficher($"{r.Changes} dossier(s) passé(s) en {mot}." +
+            (r.Verrouilles > 0 ? $" {r.Verrouilles} dossier(s) déjà facturé(s) laissé(s) tel(s) quel(s)." : ""));
     }
 
     private async void Supprimer_Click(object sender, RoutedEventArgs e)

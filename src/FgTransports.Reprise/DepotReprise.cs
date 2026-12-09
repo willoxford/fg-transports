@@ -70,8 +70,22 @@ public sealed class DepotReprise(Base b)
 
     public async Task<(int Crees, int Maj, int Ignores)> IntegrerAsync(long execution, string entite, CancellationToken ct = default)
     {
-        var json = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>(new CommandDefinition(
-            "select fg.reprise_integrer(@execution, @entite)::text", new { execution, entite }, commandTimeout: 0, cancellationToken: ct)), ct);
+        // Statistiques fraîches : l'étape précédente a pu créer des dizaines de milliers de lignes.
+        await b.AvecConnexionAsync(c => c.ExecuteAsync(new CommandDefinition("select fg.reprise_analyser()", commandTimeout: 0, cancellationToken: ct)), ct);
+        // Les tables grossissent pendant l'étape : chaque recherche passe par les index, même si les statistiques
+        // les décrivent encore petites (sinon chaque ligne relit toute la table : des heures au lieu de minutes).
+        var json = await b.AvecConnexionAsync(async c =>
+        {
+            // (la compilation à la volée est coupée : avec ce réglage, chaque requête paraîtrait assez « grosse » pour être compilée)
+            await c.ExecuteAsync("set enable_seqscan = off; set jit = off");
+            try
+            {
+                return await c.ExecuteScalarAsync<string>(new CommandDefinition(
+                    Entites.EtapeExports(entite) ? "select fg.reprise_integrer_exports(@execution, @entite)::text" : "select fg.reprise_integrer(@execution, @entite)::text",
+                    new { execution, entite }, commandTimeout: 0, cancellationToken: ct));
+            }
+            finally { await c.ExecuteAsync("reset enable_seqscan; reset jit"); }
+        }, ct);
         using var d = JsonDocument.Parse(json ?? "{}");
         int V(string k) => d.RootElement.TryGetProperty(k, out var v) ? v.GetInt32() : 0;
         return (V("crees"), V("maj"), V("ignores"));

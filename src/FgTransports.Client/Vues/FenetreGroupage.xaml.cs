@@ -230,7 +230,13 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     private bool Modifie { get { Synchroniser(); return JsonSerializer.Serialize(_g) != _instantane; } }
 
-    private async void Enregistrer_Click(object sender, RoutedEventArgs e) => await EnregistrerAsync();
+    /// <summary>Enregistrer ferme la fiche dès que c'est enregistré (demande de Ludovic).</summary>
+    private async void Enregistrer_Click(object sender, RoutedEventArgs e)
+    {
+        if (!await EnregistrerAsync()) return;
+        _fermetureAcceptee = true;
+        Close();
+    }
 
     public async Task<bool> EnregistrerAsync()
     {

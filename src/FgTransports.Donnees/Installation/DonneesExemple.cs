@@ -149,7 +149,7 @@ public static class DonneesExemple
                 insert into fg.dossiers (numero, agence_id, sens_id, service_id, facturable, donneur_ordre_id, expediteur_id, destinataire_id,
                     quantite, poids_kg, ml, poids_taxable_kg, date_enlevement, date_livraison, ref_enlevement, commentaires, statut_id, livre_le,
                     km, profil_co2_id, palettes_consignees, palettes_nombre, hayon)
-                values (fg.prochain_numero('DOSSIER'),
+                values (@numero,
                     (select id from fg.agences where code = @agence), (select id from fg.sens where code = @sens),
                     (select id from fg.services where code = @service), true,
                     (select id from fg.tiers where code = @do), (select id from fg.tiers where code = @exp), (select id from fg.tiers where code = @des),
@@ -159,6 +159,8 @@ public static class DonneesExemple
                 returning id
                 """, new
             {
+                // Numéros à part (90000001…) : jamais utilisés par Winfret, pour que la reprise de l'historique ne les croise pas.
+                numero = $"9{i + 1:D7}",
                 agence = versLille ? "SUD" : "NORD", sens = versLille ? (regional ? "BORD_LIV" : "LILLE_LIV") : (regional ? "LILLE_LIV" : "BORD_LIV"),
                 service = regional ? "REGIONAL" : "STANDARD", @do = donneurs[r.Next(donneurs.Length)], exp, des, palettes,
                 poids = (decimal)(palettes * r.Next(250, 700)), ml = palettes * 0.40m, jour, livraison = jour.AddDays(regional ? 0 : 1),

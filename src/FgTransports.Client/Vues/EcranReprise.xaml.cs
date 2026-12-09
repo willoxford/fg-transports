@@ -172,6 +172,47 @@ public partial class EcranReprise : UserControl
         await LancerAsync(src);
     }
 
+    private async void Exports_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Choisir les exports de la liste des dossiers Winfret (vous pouvez en choisir plusieurs)",
+            Filter = "Exports Winfret (*.xls;*.xlsx;*.csv)|*.xls;*.xlsx;*.csv|Tous les fichiers (*.*)|*.*",
+            Multiselect = true,
+        };
+        if (dlg.ShowDialog() != true || dlg.FileNames.Length == 0) return;
+        var src = new SourceExportWinfret(dlg.FileNames);
+        ResumeExport? r = null;
+        Progression.Foreground = (Brush)FindResource("TexteDiscret");
+        Progression.Text = "Lecture des fichiers…";
+        BoutonExports.IsEnabled = false;
+        try
+        {
+            if (!await Dialogues.EssayerAsync(async () => r = await src.AnalyserAsync())) { Progression.Text = ""; return; }
+        }
+        finally { BoutonExports.IsEnabled = true; }
+        Progression.Text = "";
+        if (r is null) return;
+        var periode = r.PremiereDate is { } p1 && r.DerniereDate is { } p2 ? $"du {p1:dd/MM/yyyy} au {p2:dd/MM/yyyy}" : "";
+        var controle = r.TotalDossiersWinfret is null
+            ? "Aucune ligne de total Winfret trouvée en bas des fichiers : le contrôle se fera sur les lignes lues."
+            : r.TotauxConformes
+                ? "Les totaux de Winfret (en bas de chaque fichier) correspondent exactement à ce qui a été lu."
+                : $"ATTENTION : les totaux de Winfret ({r.TotalDossiersWinfret:N0} dossiers, {r.TotalCaWinfret:N2} €) ne correspondent pas à ce qui a été lu " +
+                  $"({r.Lignes:N0} lignes, {r.CaToutesLignes:N2} €). Un fichier est peut-être coupé.";
+        if (!Dialogues.Confirmer(
+                $"{r.Fichiers} fichier(s) lu(s) : {r.Dossiers:N0} dossiers {periode}, chiffre d'affaires {r.ChiffreAffaires:N2} € HT." +
+                (r.EnDouble > 0 ? $"\n{r.EnDouble:N0} dossier(s) présent(s) dans deux fichiers : repris une seule fois." : "") +
+                (r.SansNumero > 0 ? $"\n{r.SansNumero:N0} ligne(s) sans numéro de dossier : ignorée(s)." : "") +
+                $"\n\n{controle}\n\n" +
+                "Lancer la reprise de cet historique ?\n\n" +
+                "Les fichiers sont seulement lus. Un dossier ou un tiers qui existe déjà dans FG Transports n'est jamais écrasé. " +
+                "Les dossiers anciens sont considérés comme déjà facturés dans Winfret : ils n'arrivent pas dans « À facturer ». " +
+                "Relancer la reprise met à jour sans rien doubler. Cela peut durer plusieurs minutes.",
+                "Reprise de l'historique Winfret")) return;
+        await LancerAsync(src);
+    }
+
     private async void Demo_Click(object sender, RoutedEventArgs e)
     {
         if (!Dialogues.Confirmer("Essayer la reprise avec un petit jeu de données « comme Winfret » (5 dossiers, 7 tiers, 3 factures) ?\n\n" +
@@ -184,7 +225,7 @@ public partial class EcranReprise : UserControl
     {
         if (_ctx is null) return;
         _arret = new CancellationTokenSource();
-        BoutonReprendre.IsEnabled = BoutonDemo.IsEnabled = false;
+        BoutonReprendre.IsEnabled = BoutonDemo.IsEnabled = BoutonExports.IsEnabled = false;
         BoutonArreter.IsEnabled = true;
         Progression.Foreground = (Brush)FindResource("TexteDiscret");
         try
@@ -207,7 +248,7 @@ public partial class EcranReprise : UserControl
         }
         finally
         {
-            BoutonReprendre.IsEnabled = BoutonDemo.IsEnabled = true;
+            BoutonReprendre.IsEnabled = BoutonDemo.IsEnabled = BoutonExports.IsEnabled = true;
             BoutonArreter.IsEnabled = false;
             _arret.Dispose();
             _arret = null;

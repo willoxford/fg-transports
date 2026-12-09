@@ -287,7 +287,13 @@ public partial class FenetreTiers : Window, IEnregistrable
 
     // ------------------------------------------------------------------ enregistrement
 
-    private async void Enregistrer_Click(object sender, RoutedEventArgs e) => await EnregistrerAsync();
+    /// <summary>Enregistrer ferme la fiche dès que c'est enregistré (demande de Ludovic).</summary>
+    private async void Enregistrer_Click(object sender, RoutedEventArgs e)
+    {
+        if (!await EnregistrerAsync()) return;
+        _fermetureAcceptee = true;
+        Close();
+    }
 
     private async Task<bool> EnregistrerAsync()
     {

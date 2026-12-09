@@ -94,6 +94,38 @@ public class DossiersTests(BaseDeTest bdd)
     }
 
     [Fact]
+    public async Task Plusieurs_dossiers_passes_en_FOC_puis_en_PAY_d_un_coup()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var depot = new DepotDossiers(e);
+        var livre = await Id(e, "select id from fg.statuts where code = 'LIVRE'");
+        var ids = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            var d = await depot.NouveauAsync();
+            d.DonneurOrdreId = await Tiers(e, "FOCPA33BOR");
+            await depot.CreerAsync(d);
+            ids.Add(d.Id);
+        }
+        await depot.PoserStatutAsync([ids[0], ids[1]], livre);   // livrés et facturables : « À FACTURER »
+        await using (var sa = new NpgsqlConnection(bdd.ChaineAdmin))
+            await sa.ExecuteAsync("update fg.dossiers set verrouille = true, facture_le = now() where id = @id", new { id = ids[1] });
+
+        var (changes, verrouilles) = await depot.ChangerFacturableAsync(ids, false);
+        Assert.Equal(2, changes);
+        Assert.Equal(1, verrouilles);
+        Assert.False((await depot.LireAsync(ids[0]))!.Facturable);
+        Assert.Equal("LIVRÉ", (await depot.LireLigneAsync(ids[0]))!.StatutLibelle);   // plus « à facturer »
+        Assert.True((await depot.LireAsync(ids[1]))!.Facturable);                    // facturé : pas touché
+        Assert.False((await depot.LireAsync(ids[2]))!.Facturable);
+
+        (changes, _) = await depot.ChangerFacturableAsync([ids[0], ids[2]], true);
+        Assert.Equal(2, changes);
+        Assert.Equal("À FACTURER", (await depot.LireLigneAsync(ids[0]))!.StatutLibelle);
+        Assert.True((await depot.LireAsync(ids[2]))!.Facturable);
+    }
+
+    [Fact]
     public async Task Statuts_automatiques_par_les_documents_joints()
     {
         var dossierDocs = Path.Combine(Path.GetTempPath(), "fgdocs_" + Guid.NewGuid().ToString("N"));

@@ -23,21 +23,21 @@ public sealed class ImportWinfret(Base b)
         if (!v.LectureSeule)
             throw new ErreurMetier("Reprise refusée : le compte de connexion à Winfret n'est pas en lecture seule.\n" + string.Join("\n", v.Refus));
 
-        var adaptees = await _depot.RequetesAdapteesAsync();
+        var adaptees = source.UtiliseRequetes ? await _depot.RequetesAdapteesAsync() : new Dictionary<string, string>();
         var exec = await _depot.DemarrerAsync(source.Nom);
         var lues = new Dictionary<string, int>();
         var integrees = new Dictionary<string, (int, int, int)>();
         var echecs = new List<string>();
         try
         {
-            foreach (var e in Entites.Toutes)
+            foreach (var e in source.EntitesLues)
             {
                 ct.ThrowIfCancellationRequested();
                 var requete = adaptees.TryGetValue(e.Code, out var a) ? a : e.RequeteParDefaut;
                 Dire($"Lecture : {e.Libelle}…");
                 try
                 {
-                    if (GardeLecture.Verifier(requete) is { } refus) throw new InvalidOperationException($"Requête refusée : {refus}");
+                    if (source.UtiliseRequetes && GardeLecture.Verifier(requete) is { } refus) throw new InvalidOperationException($"Requête refusée : {refus}");
                     var colonnes = await source.ColonnesAsync(e, requete, ct);
                     var manquants = Entites.Manquants(e, colonnes);
                     if (manquants.Count > 0)
@@ -65,10 +65,10 @@ public sealed class ImportWinfret(Base b)
                 }
             }
 
-            foreach (var code in Entites.Integration)
+            foreach (var code in source.EtapesIntegration)
             {
                 ct.ThrowIfCancellationRequested();
-                Dire(code == "fin" ? "Finitions (tiers inactifs, numérotation)…" : $"Intégration : {Entites.Par(code).Libelle}…");
+                Dire(Entites.LibelleEtape(code) + "…");
                 integrees[code] = await _depot.IntegrerAsync(exec, code, ct);
             }
             var message = echecs.Count == 0 ? null : $"{echecs.Count} requête(s) à adapter : {string.Join(", ", echecs)}";

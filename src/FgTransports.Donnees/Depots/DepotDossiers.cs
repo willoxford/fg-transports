@@ -401,6 +401,30 @@ public sealed class DepotDossiers(Base b)
                 await c.ExecuteAsync("select fg.poser_statut(@d, @statutId, 'MANUEL')", new { d, statutId }, tx);
         });
 
+    /// <summary>
+    /// Passe plusieurs dossiers en facturable (PAY) ou non facturable (FOC) d'un coup. Le statut suit : un dossier « à facturer »
+    /// qui passe en FOC revient à « livré » ; un dossier livré non facturé qui passe en PAY devient « à facturer ».
+    /// Un dossier facturé (verrouillé) n'est pas changé. Retourne le nombre de dossiers changés et de dossiers verrouillés laissés tels quels.
+    /// </summary>
+    public Task<(int Changes, int Verrouilles)> ChangerFacturableAsync(IEnumerable<long> dossiers, bool facturable)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            var ids = dossiers.Distinct().ToArray();
+            var verrouilles = await c.ExecuteScalarAsync<int>(
+                "select count(*)::int from fg.dossiers where id = any(@ids) and facturable <> @facturable and verrouille", new { ids, facturable }, tx);
+            var changes = await c.ExecuteAsync("""
+                update fg.dossiers d set facturable = @facturable,
+                  statut_id = case
+                    when not @facturable and d.statut_id in (select id from fg.statuts where a_facturer)
+                      then coalesce((select id from fg.statuts where marque_livre and actif order by ordre limit 1), d.statut_id)
+                    when @facturable and d.livre_le is not null and d.facture_le is null and d.statut_id in (select id from fg.statuts where marque_livre)
+                      then coalesce((select id from fg.statuts where a_facturer and actif order by ordre limit 1), d.statut_id)
+                    else d.statut_id end
+                where d.id = any(@ids) and d.facturable <> @facturable and not d.verrouille
+                """, new { ids, facturable }, tx);
+            return (changes, verrouilles);
+        });
+
     public Task<IReadOnlyList<HistoriqueStatut>> HistoriqueStatutsAsync(long dossierId)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<HistoriqueStatut>)(await c.QueryAsync<HistoriqueStatut>(
             """

@@ -264,6 +264,36 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
   essai de chaque requête) sans adresse ni identifiant.
 - Démonstration : `Demonstration.Source()` (source en mémoire) pour essayer sans Winfret et pour les essais automatiques.
 - Droit : `reprise.executer` (administrateur).
+- **Reprise par les exports Excel (1.11.0)**, sans accès à la base : `SourceExportWinfret` (une autre `ISourceReprise`)
+  lit un ou plusieurs exports de la liste des dossiers Winfret (`exporte.xls`, feuille `TmpExportXLSDossier`, 58 colonnes,
+  une ligne par dossier ; .xls/.xlsx par ExcelDataReader, ou .csv). Winfret coupe ses .xls à 65 536 lignes : un fichier
+  par période, un dossier en double n'est repris qu'une fois. `AnalyseExport` : dates en texte mois/jour/année (sens
+  vérifié sur le fichier), codes complétés d'espaces, numéros gardés en texte (zéros de tête), « F 40160 » → CP 40160 et
+  pays par la lettre (codes internationaux des véhicules, plus sûrs que la colonne pays), nom = code → nom inconnu.
+  Dernière ligne de chaque fichier = total Winfret (nombre, CA) : comparé aux lignes lues avant la reprise (`ResumeExport`).
+  Produit : `tiers_partiels` (nom, CP, ville, pays, donneur d'ordre), dossiers (+ commentaire : saisi par, transporteur,
+  correspondant, groupages Winfret), une marchandise (quantité, Type_Colis), une taxation (article converti
+  `TRANSPORT` → 301 : CA en vente, Coût en achat, transporteur en sous-traitant), contrôles NB_DOSSIERS et CA_DOSSIERS
+  par année. Les source choisissent leurs sortes de données et étapes (`EntitesLues`, `EtapesIntegration`,
+  `UtiliseRequetes`) ; ordre : tiers_partiels, preparer_exports, dossiers, marchandises, taxations, finir_exports, fin.
+- `fg.reprise_integrer_exports` (migration 0017) : `preparer_exports` écarte et signale (ERREUR) un dossier dont le numéro
+  existe déjà dans FG sans venir d'une reprise (dossier d'essai : jamais écrasé) et pose « livré » quand le statut converti
+  marque le livré (LIVRE, 06.05 BL EMARGE) ; `tiers_partiels` crée les tiers absents et ne fait que relier un tiers
+  existant (complète seulement un CP / une ville vides, ajoute le rôle donneur d'ordre) ; `finir_exports` marque
+  l'historique (enlevé depuis plus de `reprise.exports_jours_factures` jours) comme facturé dans Winfret
+  (`facture_le`, verrouillé, sans facture FG : jamais « à facturer ») et porte la numérotation DOSSIER après le plus grand
+  numéro repris. Rapport : rubrique « CA des dossiers HT » par année ; nombres de tiers et de dossiers comptés sur la
+  reprise affichée.
+
+- Performances de l'intégration (92 072 dossiers réels : 5 min 30, rejeu 6 min) : `fg.reprise_analyser` (analyze des
+  tables de travail) avant chaque étape, et `enable_seqscan = off` + `jit = off` le temps de chaque étape
+  (`DepotReprise.IntegrerAsync`). Sans cela : plan prévu pour une petite table alors qu'elle grossit pendant l'étape
+  (lecture complète par ligne : des heures), et compilation à la volée de chaque requête.
+- Numérotation après les exports : seulement la série D-ROUTE (`nature_winfret`) ; les C-ROUTE de Winfret ont leur série.
+- Dossiers en FOC / PAY par lot (`DepotDossiers.ChangerFacturableAsync`, menu « Changer le statut ») : le statut suit
+  (À FACTURER ↔ LIVRÉ), les dossiers verrouillés (facturés) sont laissés et comptés.
+- Fiches dossier, groupage, tiers : « Enregistrer et fermer » (Ctrl+S) ferme la fiche après un enregistrement réussi ;
+  le bouton « Enregistrer » de la barre principale (IEnregistrable) enregistre sans fermer.
 
 ### Lot 9 — Statistiques
 - Tout est calculé par la base, dans des fonctions `security definer` (pas de recopie, pas de tables d'agrégats :

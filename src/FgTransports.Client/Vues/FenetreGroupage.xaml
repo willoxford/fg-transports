@@ -22,7 +22,7 @@
                 <Button x:Name="BoutonSupprimer" DockPanel.Dock="Left" Content="Supprimer le groupage" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Margin="0" Click="Supprimer_Click" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Impressions…" Tag="&#xE749;" Click="Impressions_Click" ToolTip="Manifeste, CMR, étiquettes (Ctrl+P)" />
-                    <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
+                    <Button x:Name="BoutonEnregistrer" Content="Enregistrer et fermer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                     <Button Content="Fermer (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0" />
                 </StackPanel>
             </DockPanel>

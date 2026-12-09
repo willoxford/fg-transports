@@ -69,7 +69,34 @@ public static class Entites
         "groupages", "groupages_dossiers", "factures", "reglements", "palettes_soldes", "fin",
     ];
 
-    public static Entite Par(string code) => Toutes.First(e => e.Code == code);
+    /// <summary>Tiers connus seulement par leur nom et leur ville (exports Excel de Winfret) : jamais écrasés s'ils existent.</summary>
+    public static readonly Entite TiersPartiels =
+        E("tiers_partiels", "Tiers (nom et ville)", "cle, raison_sociale", "code_postal, ville, pays, est_donneur_ordre");
+
+    /// <summary>Lecture et intégration quand l'historique vient des exports Excel de Winfret (liste des dossiers).</summary>
+    public static readonly IReadOnlyList<Entite> Exports =
+    [
+        TiersPartiels, Par("dossiers"), Par("dossiers_marchandises"), Par("dossiers_prefacturation"), Par("controles"),
+    ];
+
+    public static readonly IReadOnlyList<string> IntegrationExports =
+    [
+        "tiers_partiels", "preparer_exports", "dossiers", "dossiers_marchandises", "dossiers_prefacturation", "finir_exports", "fin",
+    ];
+
+    /// <summary>Étapes propres aux exports, intégrées par fg.reprise_integrer_exports.</summary>
+    public static bool EtapeExports(string code) => code is "tiers_partiels" or "preparer_exports" or "finir_exports";
+
+    public static Entite Par(string code) => code == "tiers_partiels" ? TiersPartiels : Toutes.First(e => e.Code == code);
+
+    /// <summary>Libellé d'une étape d'intégration, pour la progression.</summary>
+    public static string LibelleEtape(string code) => code switch
+    {
+        "fin" => "Finitions (tiers inactifs, numérotation)",
+        "preparer_exports" => "Vérification des numéros de dossiers",
+        "finir_exports" => "Historique déjà facturé dans Winfret, numérotation",
+        _ => "Intégration : " + Par(code).Libelle,
+    };
 
     /// <summary>Champs obligatoires absents des colonnes d'une requête.</summary>
     public static IReadOnlyList<string> Manquants(Entite e, IEnumerable<string> colonnes)

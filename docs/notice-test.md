@@ -225,6 +225,33 @@ B. Avec Winfret (quand vous aurez l'accès) :
 - Ensuite seulement : « Lancer la reprise depuis Winfret », et comparez le rapport de contrôle avec Winfret.
 - Rappel : pendant les essais, ne saisissez jamais de vrais dossiers dans les deux logiciels à la fois.
 
+C. Avec les exports Excel de Winfret (version 1.11.0, sans accès à la base) :
+- Dans Winfret, exportez la liste des dossiers (fichier « exporte.xls »). Winfret coupe l'export à 65 536 lignes :
+  faites-en un par période (par exemple 2020-2021, 2022-2023, 2024 à aujourd'hui).
+- Conseillé d'abord : « Réinitialiser les données de test ». Les dossiers d'exemple d'avant la 1.11.0 et ceux que vous
+  avez créés en essai portent des numéros (10600001…) que Winfret a déjà utilisés : un dossier de FG Transports n'est
+  jamais écrasé, mais le dossier Winfret du même numéro n'est alors pas repris (il est listé dans les anomalies).
+  Après la réinitialisation, les dossiers d'exemple sont numérotés à part (90000001…), sans conflit possible.
+- Onglet « 2. Reprise et contrôle » > « Reprendre l'historique depuis les exports Excel de Winfret » : choisissez les
+  fichiers (tous d'un coup, Ctrl + clic). Le logiciel affiche le nombre de dossiers, la période, le chiffre d'affaires,
+  et vérifie que les totaux en bas de chaque fichier tombent juste. Confirmez : la reprise dure quelques minutes.
+- Rapport de contrôle : « dossiers lus / repris » et « CA des dossiers HT » par année doivent être sans écart
+  (un écart = un dossier d'essai du même numéro, voir les anomalies).
+- Ce que les exports ne contiennent pas : l'adresse complète, le téléphone… des tiers (seulement nom, code postal,
+  ville), les factures et les règlements. Un tiers qui existe déjà dans FG Transports n'est pas modifié.
+- Les dossiers enlevés depuis plus de 30 jours sont considérés comme déjà facturés dans Winfret : ils ne sont pas
+  « à facturer » et sont verrouillés (Paramètres > Reprise Winfret, réglage « …considéré comme déjà facturé »).
+  Les dossiers en cours (non livrés, des 30 derniers jours) arrivent dans les plannings.
+- À vérifier : Dossiers, filtre Tiers + période « Tout » sur un de vos clients ; Statistiques sur 2020-2026.
+- Paramètres > Reprise Winfret > « Conversions des codes Winfret » : les emballages courants (PAL 80X120, PAL CONS
+  80X120…) et les statuts (LIVRE, BL EMARGE, A CHARGER…) y sont ; ajoutez les autres puis relancez la reprise :
+  elle met à jour sans rien doubler.
+
+
+D. Aussi en 1.11.0 :
+- Dossiers : sélectionnez plusieurs dossiers (Ctrl + clic), « Changer le statut » > « Non facturable (FOC) » : ils
+  passent en FOC d'un coup (et quittent « À facturer »). « Facturable (PAY) » fait l'inverse. Un dossier facturé ne bouge pas.
+- Fiches dossier, groupage, tiers : « Enregistrer et fermer » (ou Ctrl+S) enregistre puis ferme la fiche.
 
 16. LOT 9 : STATISTIQUES (version 1.9.0)
 ---------------------------------------

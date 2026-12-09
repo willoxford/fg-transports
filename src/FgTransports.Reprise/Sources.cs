@@ -18,4 +18,10 @@ public interface ISourceReprise
     IAsyncEnumerable<LigneSource> LireAsync(Entite entite, string requete, CancellationToken ct = default);
     /// <summary>Colonnes que renverrait la requête, sans lire de données (pour contrôler une requête).</summary>
     Task<IReadOnlyList<string>> ColonnesAsync(Entite entite, string requete, CancellationToken ct = default);
+    /// <summary>Sortes de données que cette source fournit, dans l'ordre de lecture.</summary>
+    IReadOnlyList<Entite> EntitesLues => Entites.Toutes;
+    /// <summary>Étapes d'intégration, dans l'ordre.</summary>
+    IReadOnlyList<string> EtapesIntegration => Entites.Integration;
+    /// <summary>Les requêtes adaptées (Paramètres) ne s'appliquent qu'à la lecture de la base Winfret.</summary>
+    bool UtiliseRequetes => true;
 }
