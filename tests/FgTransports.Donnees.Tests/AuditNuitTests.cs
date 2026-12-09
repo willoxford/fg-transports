@@ -190,4 +190,41 @@ public class AuditNuitTests(BaseDeTest bdd)
         await f.ChangerEtatAsync(id, lue.Version, "RECUE", "Retrouvée");
         Assert.Equal("VALIDEE", (await f.LireAsync(id))!.Etat);
     }
+    [Fact]
+    public async Task Un_enregistrement_qui_echoue_laisse_la_fiche_comme_avant()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var depot = new DepotDossiers(e);
+        var d = await depot.NouveauAsync();
+        d.DonneurOrdreId = await Tiers(e, "ANECH33CES");
+        d.DateEnlevement = DateTime.Today;
+        var a301 = await Id(e, "select id from fg.articles where code = '301'");
+        d.Prefacturation = [new PrefacturationDossier { ArticleId = a301, PrixVente = 10 }, new PrefacturationDossier { ArticleId = -5, PrixVente = 1 }];
+        await Assert.ThrowsAnyAsync<Exception>(() => depot.CreerAsync(d));
+        Assert.Equal(0, d.Id);                                  // toujours « nouveau »
+        Assert.All(d.Prefacturation, p => Assert.Equal(0, p.Id));
+        d.Prefacturation.RemoveAt(1);
+        await depot.CreerAsync(d);                              // le second essai crée bien le dossier, avec sa ligne
+        Assert.Single((await depot.LireAsync(d.Id))!.Prefacturation);
+
+        // Même chose en modification : la ligne ajoutée n'est pas perdue au second essai.
+        d = (await depot.LireAsync(d.Id))!;
+        d.Prefacturation.Add(new PrefacturationDossier { ArticleId = a301, PrixVente = 5 });
+        d.Prefacturation.Add(new PrefacturationDossier { ArticleId = -5, PrixVente = 1 });
+        await Assert.ThrowsAnyAsync<Exception>(() => depot.ModifierAsync(d));
+        d.Prefacturation.RemoveAt(2);
+        await depot.ModifierAsync(d);
+        Assert.Equal(2, (await depot.LireAsync(d.Id))!.Prefacturation.Count);
+    }
+
+    [Fact]
+    public async Task La_liste_relit_les_dossiers_changes_avec_ses_filtres()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var client = await Tiers(e, "ANLIS33CES");
+        var d = await Livre(e, client, 50);
+        var ids = new[] { d.Id };
+        Assert.Single(await e.Dossiers().ListerAsync(new FiltreDossiers(null, null, TiersId: client, Ids: ids)));
+        Assert.Empty(await e.Dossiers().ListerAsync(new FiltreDossiers(DateTime.Today.AddYears(-5), DateTime.Today.AddYears(-4), Ids: ids)));
+    }
 }

@@ -26,6 +26,8 @@ public partial class FenetreGroupage : Window, IEnregistrable
     private LignePlanning? _glisse;
     private IDisposable? _abonnement;
     private bool _fermetureAcceptee;
+    private bool _enregistrementEnCours;
+    private static bool _creationEnCours;
 
     public bool ADesModifications => _ctx is not null && IsLoaded && Modifie;
     public string Nom => Title;
@@ -60,6 +62,8 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     public static void Nouveau(Contexte ctx, Window? proprietaire, string nature = "RAMASSE")
     {
+        if (_creationEnCours) return;   // double clic sur « Nouveau » : un seul groupage créé
+        _creationEnCours = true;
         _ = Task.Run(async () =>
         {
             try
@@ -68,6 +72,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
                 await Application.Current.Dispatcher.InvokeAsync(() => Ouvrir(ctx, g.Id, proprietaire));
             }
             catch (Exception ex) { await Application.Current.Dispatcher.InvokeAsync(() => Dialogues.Erreur(ex)); }
+            finally { _creationEnCours = false; }
         });
     }
 
@@ -213,9 +218,11 @@ public partial class FenetreGroupage : Window, IEnregistrable
         => DateTime.TryParseExact(texte.Trim(), ["dd/MM/yyyy HH:mm", "dd/MM/yyyy H:mm", "dd/MM/yyyy", "dd/MM/yy HH:mm", "dd/MM HH:mm", "dd/MM"],
             CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out var d) ? d.ToUniversalTime() : null;
 
-    private void Synchroniser()
+    /// <param name="validerSaisie">Pousser dans la fiche le champ en cours de frappe (seulement à l'enregistrement : la
+    /// vérification « modifié ? », faite chaque seconde, ne doit pas valider un champ que l'utilisateur est en train de taper).</param>
+    private void Synchroniser(bool validerSaisie = false)
     {
-        if (Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        if (validerSaisie && Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         _g.ChauffeurId = ChampChauffeur.TiersChoisi?.Id;
         _g.ExpediteurId = ChampExpediteur.TiersChoisi?.Id;
         _g.DestinataireId = ChampDestinataire.TiersChoisi?.Id;
@@ -228,7 +235,15 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     private void PrendreInstantane() { Synchroniser(); _instantane = JsonSerializer.Serialize(_g); }
 
-    private bool Modifie { get { Synchroniser(); return JsonSerializer.Serialize(_g) != _instantane; } }
+    private bool Modifie
+    {
+        get
+        {
+            if (SaisieEnCours.Dans(this)) return true;
+            Synchroniser();
+            return JsonSerializer.Serialize(_g) != _instantane;
+        }
+    }
 
     /// <summary>Enregistrer ferme la fiche dès que c'est enregistré (demande de Ludovic).</summary>
     private async void Enregistrer_Click(object sender, RoutedEventArgs e)
@@ -240,10 +255,11 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     public async Task<bool> EnregistrerAsync()
     {
-        if (_ctx is null || !BoutonEnregistrer.IsEnabled) return false;
-        Synchroniser();
+        if (_ctx is null || !BoutonEnregistrer.IsEnabled || _enregistrementEnCours) return false;
+        Synchroniser(validerSaisie: true);
         if (!string.IsNullOrWhiteSpace(ChampDepart.Text) && _g.DateDepart is null) { Dialogues.Erreur("Date de départ non comprise (exemple : 08/12/2026 20:00)."); return false; }
         if (!string.IsNullOrWhiteSpace(ChampArrivee.Text) && _g.DateArrivee is null) { Dialogues.Erreur("Date d'arrivée non comprise (exemple : 09/12/2026 05:30)."); return false; }
+        _enregistrementEnCours = true;   // un double clic ou Ctrl+S tapé deux fois n'enregistre qu'une fois
         try
         {
             await _ctx.Groupages.ModifierAsync(_g);
@@ -253,6 +269,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
             return true;
         }
         catch (Exception ex) { Dialogues.Erreur(ex); return false; }
+        finally { _enregistrementEnCours = false; }
     }
 
     private async void Impressions_Click(object sender, RoutedEventArgs e)

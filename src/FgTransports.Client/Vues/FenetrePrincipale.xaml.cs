@@ -336,7 +336,7 @@ public partial class FenetrePrincipale : Window
 
     private IEnumerable<IEnregistrable> TousLesEcrans()
     {
-        foreach (var f in OwnedWindows.OfType<IEnregistrable>()) yield return f;
+        foreach (var f in Application.Current.Windows.OfType<IEnregistrable>()) yield return f;
         if (_parametres is not null)
             foreach (var p in _parametres.EcransOuverts.OfType<IEnregistrable>()) yield return p;
     }
@@ -455,17 +455,17 @@ public partial class FenetrePrincipale : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         // Les fiches non enregistrées demandent confirmation avant de fermer.
-        foreach (var f in OwnedWindows.OfType<FenetreTiers>().ToList())
+        foreach (var f in Application.Current.Windows.OfType<FenetreTiers>().ToList())
         {
             f.Activate();
             if (!f.PeutFermer()) { e.Cancel = true; return; }
         }
-        foreach (var f in OwnedWindows.OfType<FenetreGroupage>().ToList())
+        foreach (var f in Application.Current.Windows.OfType<FenetreGroupage>().ToList())
         {
             f.Activate();
             if (!f.PeutFermer()) { e.Cancel = true; return; }
         }
-        foreach (var f in OwnedWindows.OfType<FenetreDossier>().ToList())
+        foreach (var f in Application.Current.Windows.OfType<FenetreDossier>().ToList())
         {
             f.Activate();
             if (!f.PeutFermer()) { e.Cancel = true; return; }

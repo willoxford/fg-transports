@@ -21,6 +21,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
     private DataTable? _table;
     private IDisposable? _abonnement;
     private bool _enregistrementEnCours;
+    private bool _sauvegardeEnCours;
 
     private EditeurTable() { InitializeComponent(); }
 
@@ -42,14 +43,25 @@ public partial class EditeurTable : UserControl, IEnregistrable
         BoutonImporter.Visibility = d.Table == "trajets" ? Visibility.Visible : Visibility.Collapsed;
         BoutonLogo.Visibility = d.Table == "societes" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
-        _abonnement = ctx.AbonnerTable(d.Table, ch =>
+        Abonner();
+        Unloaded += (_, _) => { _abonnement?.Dispose(); _abonnement = null; };
+        // Revenir sur l'onglet réabonne au temps réel (il est coupé quand l'onglet est quitté) et relit la table.
+        Loaded += async (_, _) =>
+        {
+            if (_table is null) { await ConstruireAsync(); return; }
+            if (_abonnement is null) { Abonner(); if (!ADesModifications) await ChargerAsync(); }
+        };
+    }
+
+    private void Abonner()
+    {
+        if (_ctx is null || _d is null || _abonnement is not null) return;
+        _abonnement = _ctx.AbonnerTable(_d.Table, ch =>
         {
             if (_enregistrementEnCours) return;
             if (ADesModifications) BandeauChangement.Visibility = Visibility.Visible;
             else _ = ChargerAsync();
         });
-        Unloaded += (_, _) => { _abonnement?.Dispose(); _abonnement = null; };
-        Loaded += async (_, _) => { if (_table is null) await ConstruireAsync(); };
     }
 
     public bool ADesModifications => _table?.GetChanges() is not null;
@@ -137,9 +149,11 @@ public partial class EditeurTable : UserControl, IEnregistrable
     public async Task<bool> EnregistrerAsync()
     {
         if (_ctx is null || _d is null || _table is null || !BoutonEnregistrer.IsEnabled) return false;
+        if (_sauvegardeEnCours) return false;   // Ctrl+S tapé deux fois : un seul enregistrement
         Grille.CommitEdit(DataGridEditingUnit.Row, true);
         if (!ADesModifications) { Notifications.Afficher("Rien à enregistrer."); return true; }
         _enregistrementEnCours = true;
+        _sauvegardeEnCours = true;
         try
         {
             var ok = await Dialogues.EssayerAsync(async () =>
@@ -152,6 +166,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
         }
         finally
         {
+            _sauvegardeEnCours = false;
             // On ignore les signaux temps réel provoqués par notre propre enregistrement.
             await Task.Delay(500);
             _enregistrementEnCours = false;

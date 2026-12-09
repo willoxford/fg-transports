@@ -24,6 +24,7 @@ public partial class FenetreTiers : Window, IEnregistrable
     Task<bool> IEnregistrable.EnregistrerAsync() => EnregistrerAsync();
 
     private static readonly Dictionary<long, FenetreTiers> Ouvertes = new();
+    private long? _cleOuverte;
 
     private readonly Contexte? _ctx;
     private readonly Action<long>? _apresEnregistrement;
@@ -64,6 +65,8 @@ public partial class FenetreTiers : Window, IEnregistrable
             return;
         }
         var f = new FenetreTiers(ctx, apresEnregistrement) { Owner = proprietaire };
+        // Inscrite avant le chargement : un double-clic rapide n'ouvre pas deux fenêtres sur la même fiche.
+        if (id is { } cle) { Ouvertes[cle] = f; f._cleOuverte = cle; }
         f.Show();
         _ = f.ChargerAsync(id, null);
     }
@@ -369,7 +372,7 @@ public partial class FenetreTiers : Window, IEnregistrable
             if (actuelle is null) AfficherModifieAilleurs("Ce tiers vient d'être supprimé ou fusionné par un collègue.");
             else if (actuelle.Version > _fiche.Version)
             {
-                if (!ADesModifications) await Recharger();
+                if (!ADesModifications) await Recharger(seulementSansSaisie: true);
                 else AfficherModifieAilleurs("Cette fiche vient d'être modifiée par un collègue. Rechargez-la pour voir ses changements (vos modifications non enregistrées seront perdues).");
             }
         }
@@ -388,13 +391,20 @@ public partial class FenetreTiers : Window, IEnregistrable
         await Recharger();
     }
 
-    private async Task Recharger()
+    private async Task Recharger(bool seulementSansSaisie = false)
     {
         BandeauModifieAilleurs.Visibility = Visibility.Collapsed;
         if (_ctx is null || _fiche.Id == 0) return;
         await Dialogues.EssayerAsync(async () =>
         {
-            _fiche = await _ctx.Tiers.LireAsync(_fiche.Id) ?? throw new ErreurMetier("Ce tiers n'existe plus.");
+            var lue = await _ctx.Tiers.LireAsync(_fiche.Id) ?? throw new ErreurMetier("Ce tiers n'existe plus.");
+            // Rechargement automatique : si l'utilisateur a commencé à taper pendant la lecture, on ne l'écrase pas.
+            if (seulementSansSaisie && ADesModifications)
+            {
+                AfficherModifieAilleurs("Cette fiche vient d'être modifiée par un collègue. Rechargez-la pour voir ses changements (vos modifications non enregistrées seront perdues).");
+                return;
+            }
+            _fiche = lue;
             DataContext = _fiche;
             await ChargerAnnexesAsync();
             Prendre_instantane();
@@ -557,6 +567,7 @@ public partial class FenetreTiers : Window, IEnregistrable
         base.OnClosed(e);
         _abonnement?.Dispose();
         if (_fiche.Id != 0 && Ouvertes.TryGetValue(_fiche.Id, out var f) && f == this) Ouvertes.Remove(_fiche.Id);
+        if (_cleOuverte is { } k && Ouvertes.TryGetValue(k, out var g) && g == this) Ouvertes.Remove(k);
         if (_ctx is not null && _fiche.Id != 0)
             try { await _ctx.Systeme.FermerFicheAsync("tiers", _fiche.Id); } catch { }
     }

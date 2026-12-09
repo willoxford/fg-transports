@@ -22,6 +22,7 @@ public partial class ListeDossiers : UserControl
     private readonly DispatcherTimer _frappe = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private IReadOnlyList<StatutListe> _statuts = [];
     private bool _pret;
+    private int _derniereRequete;
 
     private ListeDossiers()
     {
@@ -100,20 +101,29 @@ public partial class ListeDossiers : UserControl
         };
     }
 
+    /// <summary>Le filtre affiché à l'écran.</summary>
+    private FiltreDossiers Filtre()
+    {
+        var (du, au) = Bornes();
+        return new FiltreDossiers(du, au,
+            (Utilisateur.SelectedItem as ElementCode)?.Id is > 0 and var u ? u : null,
+            (Agence.SelectedItem as ElementCode)?.Id is > 0 and var a ? a : null,
+            FiltreTiers.TiersChoisi?.Id,
+            string.IsNullOrWhiteSpace(CpVille.Text) ? null : CpVille.Text.Trim(),
+            string.IsNullOrWhiteSpace(Pays.Text) ? null : Pays.Text.Trim());
+    }
+
     private async Task ChargerAsync()
     {
         if (_ctx is null || !_pret) return;
+        var requete = ++_derniereRequete;
         await Dialogues.EssayerAsync(async () =>
         {
-            var (du, au) = Bornes();
-            var f = new FiltreDossiers(du, au,
-                (Utilisateur.SelectedItem as ElementCode)?.Id is > 0 and var u ? u : null,
-                (Agence.SelectedItem as ElementCode)?.Id is > 0 and var a ? a : null,
-                FiltreTiers.TiersChoisi?.Id,
-                string.IsNullOrWhiteSpace(CpVille.Text) ? null : CpVille.Text.Trim(),
-                string.IsNullOrWhiteSpace(Pays.Text) ? null : Pays.Text.Trim());
+            var f = Filtre();
             var selection = (Grille.SelectedItem as DossierLigne)?.Id;
             var liste = await _ctx.Dossiers.ListerAsync(f);
+            // Une recherche plus récente a été lancée pendant celle-ci (filtres changés vite) : on garde la plus récente.
+            if (requete != _derniereRequete) return;
             _lignes.Clear();
             foreach (var l in liste) _lignes.Add(l);
             FiltrerTexte();
@@ -127,11 +137,13 @@ public partial class ListeDossiers : UserControl
         if (changements.Count > 30) { await ChargerAsync(); return; }
         try
         {
-            var depot = _ctx.Dossiers;
-            foreach (var id in changements.Select(c => c.Id).OfType<long>().Distinct())
+            // Les dossiers changés sont relus avec les filtres de l'écran : un dossier hors filtre n'apparaît pas (et en sort s'il n'y répond plus).
+            var ids = changements.Select(c => c.Id).OfType<long>().Distinct().ToList();
+            var lus = (await _ctx.Dossiers.ListerAsync(Filtre() with { Ids = ids })).ToDictionary(l => l.Id);
+            foreach (var id in ids)
             {
                 var ancienne = _lignes.FirstOrDefault(l => l.Id == id);
-                var ligne = await depot.LireLigneAsync(id);
+                var ligne = lus.GetValueOrDefault(id);
                 if (ancienne is not null)
                 {
                     var i = _lignes.IndexOf(ancienne);

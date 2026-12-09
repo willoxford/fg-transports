@@ -26,6 +26,7 @@ namespace FgTransports.Client.Vues;
 public partial class FenetreDossier : Window, IEnregistrable
 {
     private static readonly Dictionary<long, FenetreDossier> Ouvertes = new();
+    private long? _cleOuverte;
 
     private readonly Contexte? _ctx;
     private readonly Action<long>? _apres;
@@ -98,6 +99,9 @@ public partial class FenetreDossier : Window, IEnregistrable
             return;
         }
         var f = new FenetreDossier(ctx, apres) { Owner = proprietaire };
+        // Inscrite avant le chargement : un double-clic rapide n'ouvre pas deux fenêtres sur le même dossier.
+        Ouvertes[id] = f;
+        f._cleOuverte = id;
         f.Show();
         _ = f.ChargerAsync(id, null, null);
     }
@@ -580,16 +584,17 @@ public partial class FenetreDossier : Window, IEnregistrable
     private async void ChoixStatut_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_chargement || _ctx is null || ChoixStatut.SelectedItem is not StatutListe s || _d.Id == 0) return;
+        if (!await PasModifieAilleursAsync()) { MettreAJourEntete(); return; }
+        var modifie = Modifie;   // des saisies non enregistrées restent signalées comme telles
         if (await Dialogues.EssayerAsync(async () =>
             {
                 await _ctx.Dossiers.PoserStatutAsync(_d.Id, s.Id);
                 await _ctx.Dossiers.RelireEtatAsync(_d);
             }))
         {
-            var avant = _instantane;
             MettreAJourEntete();
             await ChargerAnnexesAsync();
-            if (avant == _instantane) PrendreInstantane();
+            if (!modifie) PrendreInstantane();
             Notifications.Afficher($"Dossier {_d.Numero} : {s.Libelle}.");
         }
     }
@@ -638,10 +643,12 @@ public partial class FenetreDossier : Window, IEnregistrable
         if (aJoindre.Count == 0) return;
         if (_d.Id == 0 && !await EnregistrerAsync()) return; // le dossier doit exister pour recevoir des documents
         var modifie = Modifie;
+        var aJour = await PasModifieAilleursAsync();
         var joints = 0;
         foreach (var (f, t) in aJoindre)
             if (await Dialogues.EssayerAsync(() => _ctx.Documents.JoindreAsync("dossiers", _d.Id, f, t.Id))) joints++;
-        await _ctx.Dossiers.RelireEtatAsync(_d);
+        // Si un collègue a modifié le dossier entre-temps, on ne reprend pas son n° de version : ses changements ne seront pas écrasés.
+        if (aJour) await _ctx.Dossiers.RelireEtatAsync(_d);
         await ChargerAnnexesAsync();
         MettreAJourEntete();
         if (!modifie) PrendreInstantane();
@@ -828,10 +835,24 @@ public partial class FenetreDossier : Window, IEnregistrable
             if (actuelle is null) { AfficherModifieAilleurs("Ce dossier vient d'être supprimé."); return; }
             var version = await _ctx.Base.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select version from fg.dossiers where id = @Id", _d));
             if (version <= _d.Version) return;
-            if (!ModifieSansValider) await Recharger();
+            if (!ModifieSansValider) await Recharger(seulementSansSaisie: true);
             else AfficherModifieAilleurs("Ce dossier vient d'être modifié par un collègue. Rechargez-le pour voir ses changements (vos modifications non enregistrées seront perdues).");
         }
         catch { }
+    }
+
+    /// <summary>Faux, avec le bandeau, si un collègue a enregistré ce dossier depuis qu'on l'a ouvert.</summary>
+    private async Task<bool> PasModifieAilleursAsync()
+    {
+        if (_ctx is null || _d.Id == 0) return true;
+        try
+        {
+            var version = await _ctx.Base.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select version from fg.dossiers where id = @Id", _d));
+            if (version == _d.Version) return true;
+        }
+        catch { return true; }
+        AfficherModifieAilleurs("Ce dossier vient d'être modifié par un collègue. Rechargez-le pour voir ses changements avant de continuer.");
+        return false;
     }
 
     private void AfficherModifieAilleurs(string texte)
@@ -846,13 +867,20 @@ public partial class FenetreDossier : Window, IEnregistrable
         await Recharger();
     }
 
-    private async Task Recharger()
+    private async Task Recharger(bool seulementSansSaisie = false)
     {
         if (_ctx is null) return;
         BandeauModifieAilleurs.Visibility = Visibility.Collapsed;
         await Dialogues.EssayerAsync(async () =>
         {
-            _d = await _ctx.Dossiers.LireAsync(_d.Id) ?? throw new ErreurMetier("Ce dossier n'existe plus.");
+            var lu = await _ctx.Dossiers.LireAsync(_d.Id) ?? throw new ErreurMetier("Ce dossier n'existe plus.");
+            // Rechargement automatique : si l'utilisateur a commencé à taper pendant la lecture, on ne l'écrase pas.
+            if (seulementSansSaisie && ModifieSansValider)
+            {
+                AfficherModifieAilleurs("Ce dossier vient d'être modifié par un collègue. Rechargez-le pour voir ses changements (vos modifications non enregistrées seront perdues).");
+                return;
+            }
+            _d = lu;
             await AfficherAsync();
             PrendreInstantane();
         });
@@ -885,6 +913,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         base.OnClosed(e);
         _abonnement?.Dispose();
         if (_d.Id != 0 && Ouvertes.TryGetValue(_d.Id, out var f) && f == this) Ouvertes.Remove(_d.Id);
+        if (_cleOuverte is { } k && Ouvertes.TryGetValue(k, out var g) && g == this) Ouvertes.Remove(k);
         if (_ctx is not null && _d.Id != 0)
             try { await _ctx.Systeme.FermerFicheAsync("dossiers", _d.Id); } catch { }
     }

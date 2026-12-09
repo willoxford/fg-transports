@@ -54,7 +54,7 @@ public sealed class DossierLigne
 }
 
 public sealed record FiltreDossiers(DateTime? Du, DateTime? Au, long? UtilisateurId = null, long? AgenceId = null, long? TiersId = null,
-    string? CpOuVille = null, string? Pays = null, int Limite = 20000);
+    string? CpOuVille = null, string? Pays = null, int Limite = 20000, IReadOnlyCollection<long>? Ids = null);
 
 public sealed class HistoriqueStatut
 {
@@ -167,7 +167,8 @@ public sealed class DepotDossiers(Base b)
 
     public Task<IReadOnlyList<DossierLigne>> ListerAsync(FiltreDossiers f)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<DossierLigne>)(await c.QueryAsync<DossierLigne>(SqlListe + """
-             where (@Du::date is null or coalesce(d.date_enlevement, d.cree_le::date) >= @Du)
+             where (@Ids::bigint[] is null or d.id = any(@Ids))
+               and (@Du::date is null or coalesce(d.date_enlevement, d.cree_le::date) >= @Du)
                and (@Au::date is null or coalesce(d.date_enlevement, d.cree_le::date) <= @Au)
                and (@UtilisateurId::bigint is null or d.cree_par = @UtilisateurId)
                and (@AgenceId::bigint is null or d.agence_id = @AgenceId)
@@ -182,7 +183,7 @@ public sealed class DepotDossiers(Base b)
                and (@Pays::text is null or @Pays in (coalesce(e.pays_code, d.expediteur_ponctuel->>'PaysCode'), coalesce(x.pays_code, d.destinataire_ponctuel->>'PaysCode')))
              order by d.numero desc
              limit @Limite
-            """, new { Du = f.Du?.Date, Au = f.Au?.Date, f.UtilisateurId, f.AgenceId, f.TiersId, f.CpOuVille, f.Pays, f.Limite })).AsList());
+            """, new { Du = f.Du?.Date, Au = f.Au?.Date, f.UtilisateurId, f.AgenceId, f.TiersId, f.CpOuVille, f.Pays, f.Limite, Ids = f.Ids?.ToArray() })).AsList());
 
     public Task<DossierLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<DossierLigne>(SqlListe + " where d.id = @id", new { id }));
@@ -280,36 +281,67 @@ public sealed class DepotDossiers(Base b)
     public async Task<FicheDossier> CreerAsync(FicheDossier d)
     {
         await CalculerAsync(d);
-        await b.EnTransactionAsync(async (c, tx) =>
+        var annuler = Annulation(d);
+        try
         {
-            d.Numero = await c.ExecuteScalarAsync<string>("select fg.prochain_numero('DOSSIER')", transaction: tx) ?? throw new ErreurMetier("Numérotation impossible.");
-            d.Id = await c.ExecuteScalarAsync<long>(
-                $"""
-                insert into fg.dossiers (numero, expediteur_ponctuel, destinataire_ponctuel, {string.Join(", ", Colonnes.Select(x => x.Col))})
-                values (@Numero, @ExpPonctuel::jsonb, @DesPonctuel::jsonb, {string.Join(", ", Colonnes.Select(x => "@" + x.Prop))})
-                returning id
-                """, Parametres(d), tx);
-            await EnregistrerLignesAsync(c, tx, d);
-        });
+            await b.EnTransactionAsync(async (c, tx) =>
+            {
+                d.Numero = await c.ExecuteScalarAsync<string>("select fg.prochain_numero('DOSSIER')", transaction: tx) ?? throw new ErreurMetier("Numérotation impossible.");
+                d.Id = await c.ExecuteScalarAsync<long>(
+                    $"""
+                    insert into fg.dossiers (numero, expediteur_ponctuel, destinataire_ponctuel, {string.Join(", ", Colonnes.Select(x => x.Col))})
+                    values (@Numero, @ExpPonctuel::jsonb, @DesPonctuel::jsonb, {string.Join(", ", Colonnes.Select(x => "@" + x.Prop))})
+                    returning id
+                    """, Parametres(d), tx);
+                await EnregistrerLignesAsync(c, tx, d);
+            });
+        }
+        catch
+        {
+            // Rien n'a été créé : la fiche redevient « nouvelle », sinon le prochain essai modifierait un dossier qui n'existe pas.
+            annuler();
+            d.Id = 0; d.Numero = "";
+            throw;
+        }
         await RelireEtatAsync(d);
         return d;
+    }
+
+    /// <summary>
+    /// Ce qu'il faut remettre à zéro si l'enregistrement échoue : les lignes nouvelles ont reçu un identifiant dans une transaction
+    /// annulée. Sans cela, le prochain enregistrement croirait les mettre à jour et les perdrait.
+    /// </summary>
+    private static Action Annulation(FicheDossier d)
+    {
+        var m = d.Marchandises.Where(x => x.Id == 0).ToList();
+        var p = d.Prefacturation.Where(x => x.Id == 0).ToList();
+        return () => { foreach (var x in m) x.Id = 0; foreach (var x in p) x.Id = 0; };
     }
 
     /// <summary>Enregistre les modifications. Si quelqu'un d'autre a modifié le dossier entre-temps, rien n'est écrasé.</summary>
     public async Task ModifierAsync(FicheDossier d)
     {
         await CalculerAsync(d);
-        await b.EnTransactionAsync(async (c, tx) =>
+        var annuler = Annulation(d);
+        try
         {
-            var n = await c.ExecuteAsync(
-                $"""
-                update fg.dossiers set expediteur_ponctuel = @ExpPonctuel::jsonb, destinataire_ponctuel = @DesPonctuel::jsonb,
-                       {string.Join(", ", Colonnes.Select(x => $"{x.Col} = @{x.Prop}"))}
-                 where id = @Id and version = @Version
-                """, Parametres(d), tx);
-            if (n == 0) throw await ConflitAsync(c, d);
-            await EnregistrerLignesAsync(c, tx, d);
-        });
+            await b.EnTransactionAsync(async (c, tx) =>
+            {
+                var n = await c.ExecuteAsync(
+                    $"""
+                    update fg.dossiers set expediteur_ponctuel = @ExpPonctuel::jsonb, destinataire_ponctuel = @DesPonctuel::jsonb,
+                           {string.Join(", ", Colonnes.Select(x => $"{x.Col} = @{x.Prop}"))}
+                     where id = @Id and version = @Version
+                    """, Parametres(d), tx);
+                if (n == 0) throw await ConflitAsync(c, d);
+                await EnregistrerLignesAsync(c, tx, d);
+            });
+        }
+        catch
+        {
+            annuler();
+            throw;
+        }
         await RelireEtatAsync(d);
     }
 
