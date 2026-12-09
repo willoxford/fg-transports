@@ -19,7 +19,7 @@ public partial class FenetreConnexion : Window
         InitializeComponent();
         TexteServeur.Text = $"Serveur : {parametres.Hote}";
         TexteVersion.Text = $"Version {Contexte.VersionLogiciel} — {Environment.MachineName}";
-        Login.Text = Environment.UserName.ToUpperInvariant();
+        Login.Text = DernierUtilisateur.Lire() ?? Environment.UserName.ToUpperInvariant();
         Loaded += (_, _) =>
         {
             if (string.IsNullOrEmpty(Login.Text)) Login.Focus();
@@ -56,6 +56,7 @@ public partial class FenetreConnexion : Window
                     return;
                 }
             }
+            DernierUtilisateur.Retenir(Login.Text);
             BaseConnectee = b;
             DialogResult = true;
         }

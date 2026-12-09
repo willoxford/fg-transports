@@ -70,15 +70,25 @@ public partial class App : Application
         MainWindow = principale;
         principale.Closed += async (_, _) =>
         {
-            await contexte.DisposeAsync();
-            if (principale.Deconnexion && Environment.ProcessPath is { } exe)
+            try
             {
-                // Se déconnecter : on relance le logiciel sur l'écran de connexion.
-                var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
-                foreach (var a in e.Args) psi.ArgumentList.Add(a);
-                System.Diagnostics.Process.Start(psi);
+                // On prévient la base qu'on part, mais sans jamais attendre plus de 3 secondes (VPN coupé, serveur lent…).
+                await Task.WhenAny(contexte.DisposeAsync().AsTask(), Task.Delay(TimeSpan.FromSeconds(3)));
+                if (principale.Deconnexion && Environment.ProcessPath is { } exe)
+                {
+                    // Se déconnecter : on relance le logiciel sur l'écran de connexion.
+                    var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+                    foreach (var a in e.Args) psi.ArgumentList.Add(a);
+                    System.Diagnostics.Process.Start(psi);
+                }
             }
-            Shutdown(0);
+            catch { /* on ferme de toute façon */ }
+            finally
+            {
+                Shutdown(0);
+                // Filet de sécurité : le programme ne doit jamais rester ouvert en arrière-plan sans fenêtre.
+                _ = Task.Delay(TimeSpan.FromSeconds(5)).ContinueWith(_ => Environment.Exit(0), TaskScheduler.Default);
+            }
         };
         principale.Show();
     }
