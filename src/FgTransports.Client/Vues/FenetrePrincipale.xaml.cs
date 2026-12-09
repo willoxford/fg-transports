@@ -100,6 +100,7 @@ public partial class FenetrePrincipale : Window
         if (ctx.Droits.A(Droits.FournisseursConsulter)) OngletFournisseurs.Content = _fournisseurs = new EcranFournisseurs(ctx);
         else { OngletFournisseurs.Visibility = Visibility.Collapsed; MenuFournisseurs.Visibility = Visibility.Collapsed; }
 
+        MenuGrilles.Visibility = ctx.Droits.A(Droits.DossiersConsulter) || ctx.Droits.A(Droits.TarifsGerer) ? Visibility.Visible : Visibility.Collapsed;
         if (ctx.Droits.A(Droits.StatistiquesConsulter)) OngletStatistiques.Content = _statistiques = new EcranStatistiques(ctx);
         else { OngletStatistiques.Visibility = Visibility.Collapsed; MenuStatistiques.Visibility = Visibility.Collapsed; }
 
@@ -221,6 +222,8 @@ public partial class FenetrePrincipale : Window
     private void OuvrirSuiviFactures_Click(object sender, RoutedEventArgs e) { if (_suiviFactures is not null) Onglets.SelectedItem = OngletSuiviFactures; }
     private void OuvrirFournisseurs_Click(object sender, RoutedEventArgs e) { if (_fournisseurs is not null) Onglets.SelectedItem = OngletFournisseurs; }
     private void OuvrirReglements_Click(object sender, RoutedEventArgs e) { if (_reglements is not null) Onglets.SelectedItem = OngletReglements; }
+    public void OuvrirGrilles() { if (_ctx is not null) FenetreGrillesTarifaires.Ouvrir(_ctx, this); }
+    private void OuvrirGrilles_Click(object sender, RoutedEventArgs e) => OuvrirGrilles();
     public void OuvrirStatistiques(int vue)
     {
         if (_statistiques is null) return;

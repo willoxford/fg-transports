@@ -11,7 +11,7 @@
                 <StackPanel>
                     <TextBlock Text="Ce qui arrive" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                     <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" LineHeight="21"
-                               Text="Nouveau (version 1.9) : statistiques (CA et marge par client, activité par jour, comparaison N / N-1), menu Statistiques.  •  Version 1.8 : reprise des données de Winfret.  •  Chaque nouvelle version s'installe avec « Mettre à jour »." />
+                               Text="Nouveau (version 1.10) : grilles tarifaires (menu Facturation) : le prix de la ligne Transport est proposé selon le département et le nombre de palettes.  •  Version 1.9 : statistiques.  •  Chaque nouvelle version s'installe avec « Mettre à jour »." />
                 </StackPanel>
             </Border>
         </StackPanel>

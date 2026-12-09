@@ -82,6 +82,7 @@ public sealed class EmballageListe
     public string Code { get; set; } = "";
     public string Libelle { get; set; } = "";
     public decimal MlUnitaire { get; set; }
+    public decimal EquivalentPalettes { get; set; } = 1;
     public bool Consigne { get; set; }
     public override string ToString() => Libelle;
 }
@@ -137,7 +138,7 @@ public sealed class DepotDossiers(Base b)
 
     public Task<IReadOnlyList<EmballageListe>> EmballagesAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<EmballageListe>)(await c.QueryAsync<EmballageListe>(
-            "select id, code, libelle, ml_unitaire, consigne from fg.emballages where actif order by ordre, code")).AsList());
+            "select id, code, libelle, ml_unitaire, equivalent_palettes, consigne from fg.emballages where actif order by ordre, code")).AsList());
 
     // ------------------------------------------------------------------ liste D-ROUTE
 

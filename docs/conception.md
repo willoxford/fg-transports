@@ -275,6 +275,22 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
   rapides, cumuls N / N-1 « à date » (les mois à venir de l'année en cours n'entrent pas dans les cumuls).
 - Écran `EcranStatistiques` (onglet Statistiques, trois vues), branché sur le menu Statistiques et l'accueil.
 
+### Lot 10 — Module « Grilles tarifaires »
+- Tables `grilles_tarifaires` (en-tête : nom, client ou vide = générale, validité, actif), `grilles_tarifaires_tranches`
+  (palettes min / max), `grilles_tarifaires_prix` (département × tranche → forfait). Lecture pour tous ; écriture
+  uniquement par `fg.grille_enregistrer` (grille entière en une fois, contrôle de version, tranches sans chevauchement,
+  une seule grille active par client — ou générale — sur une période) et `fg.grille_supprimer`, droit `tarifs.gerer`.
+  Seul l'en-tête est journalisé et signalé en temps réel (les prix sont réécrits en bloc avec lui).
+- Prix : `fg.tarif_proposer(donneur, département, palettes, date)` : grille du client valable à la date, sinon grille
+  générale ; rien si le module `grilles_tarifaires` est désactivé ou hors grille.
+- Règles côté logiciel (`Domaine/Tarifs/GrilleTarifaire`) : département de livraison (FR seulement ; Corse 2A / 2B ;
+  outre-mer sur 3 chiffres), nombre de palettes = Σ quantité × `emballages.equivalent_palettes` arrondi au-dessus,
+  lecture des tranches et d'un tableau (Excel ou écran), et `Decider` : on ne remplace qu'une ligne Transport vide ou
+  un prix que le logiciel vient de proposer dans la même saisie ; un prix tapé n'est jamais écrasé (signalé).
+  Un dossier déjà enregistré n'est pas modifié à l'ouverture.
+- Article de la ligne proposée : paramètre `tarif.article_transport` (301).
+- Écrans : `FenetreGrillesTarifaires` (menu Facturation) et proposition dans `FenetreDossier` (onglet Préfacturation).
+
 Colonnes communes : `id`, `version`, `cree_par`, `cree_le`, `modifie_par`, `modifie_le`.
 Montants : `numeric` (décimal exact), jamais de nombres à virgule flottante.
 

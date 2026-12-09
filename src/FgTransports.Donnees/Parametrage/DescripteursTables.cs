@@ -168,6 +168,8 @@ public static class DescripteursTables
             new("poids_unitaire_kg", "Poids unitaire (kg)", TypeColonne.Decimal, Largeur: 130),
             new("volume_unitaire_m3", "Volume unitaire (m³)", TypeColonne.Decimal, Largeur: 140),
             new("consigne", "Palette consignée (Europe)", TypeColonne.Booleen, Largeur: 170),
+            new("equivalent_palettes", "Compte pour (palettes)", TypeColonne.Decimal, Largeur: 150,
+                Aide: "Pour les grilles tarifaires : une palette ou un big bag = 1, un colis = 0, une demi-palette = 0,5 (vide = 1)"),
             Ordre, Actif,
         ], "ordre, code"),
 

@@ -234,6 +234,23 @@ public static class EssaiAutomatique
                 }
             }
 
+            // Lot 10 : grilles tarifaires (prix proposé d'après le département de livraison et le nombre de palettes).
+            var grilles = await ctx.Tarifs.ListerAsync();
+            Etape($"Grilles tarifaires : {grilles.Count} grille(s), module {(await ctx.Tarifs.ModuleActifAsync() ? "activé" : "désactivé")}");
+            var avecPrix = grilles.FirstOrDefault(g => g.Actif && g.NbDepartements > 0);
+            if (avecPrix is not null)
+            {
+                var fiche = (await ctx.Tarifs.LireAsync(avecPrix.Id))!;
+                var (dep, tranche) = fiche.Prix.Keys.First();
+                var prix = await ctx.Tarifs.ProposerAsync(avecPrix.ClientId, dep, fiche.Tranches[tranche].Min, DateTime.Today);
+                Etape($"Prix proposé ({avecPrix.Pour}, département {dep}, {fiche.Tranches[tranche].LibelleLong}) : {prix?.Prix:N2} € par « {prix?.GrilleNom} »");
+                if (prix is null) { ok = false; Etape("ÉCHEC : aucun prix trouvé dans une grille qui en a"); }
+            }
+            new FenetreGrillesTarifaires(ctx) { Owner = fenetre }.Show();
+            await Task.Delay(2000);
+            Etape("Fenêtre des grilles tarifaires ouverte");
+            foreach (var w in fenetre.OwnedWindows.OfType<Window>().ToList()) w.Close();
+
             // Sauvegarde par le service du serveur.
             await ctx.Sauvegardes.DemanderMaintenantAsync();
             Etape("Sauvegarde demandée");

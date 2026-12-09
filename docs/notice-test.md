@@ -1,4 +1,4 @@
-FG TRANSPORTS — NOTICE DE TEST (lots 1 à 9, version 1.9.0)
+FG TRANSPORTS — NOTICE DE TEST (lots 1 à 10, version 1.10.0)
 ==================================================
 
 Tout se passe sur votre PC. Rien n'est installé sur le serveur de l'entreprise.
@@ -243,6 +243,39 @@ D. Droits : connectez-vous avec un compte Exploitation : l'onglet s'ouvre sans a
 E. Avec les données de démonstration de la reprise (lot 8), les statistiques portent aussi sur ces dossiers.
 
 
-17. VOS RETOURS
+17. LOT 10 : GRILLES TARIFAIRES (version 1.10.0)
+-----------------------------------------------
+Menu Facturation > « Grilles tarifaires… ». Le prix de la ligne Transport (article 301) est proposé dans le dossier
+d'après le DÉPARTEMENT DE LIVRAISON et le NOMBRE DE PALETTES, avec un forfait par tranche (1, 2, 3-4, 5-6…).
+La grille du client passe avant la grille générale ; s'il n'y a pas de prix pour ce département ou ce nombre de
+palettes dans sa grille, la grille générale prend le relais. Hors grille : pas de prix, vous le tapez.
+
+A. Les grilles d'exemple (après « Réinitialiser les données de test ») :
+- « Tarif général » de l'année (Sud-Ouest, Nord, Île-de-France) et « Contrat ATLANTIQUE FRET » (10 % moins cher
+  vers 59, 62, 80, 02, 60).
+- En haut de la fenêtre, « Essayer » : client ATLAN33MER, département 59, 1 palette → 135,00 € (contrat du client).
+  Même chose avec GIROF33BRU → 150,00 € (grille générale). Département 13 → hors grille.
+B. Dans un dossier (Alt+A) :
+- Donneur d'ordre GIROF33BRU, destinataire PLATE59SEC (Seclin, 59), 2 palettes 80x120. Onglet Préfacturation :
+  la ligne 301 se remplit toute seule (255,00 €) avec, dessous, la grille et la tranche utilisées.
+- Passez à 3 palettes : le prix suit (390,00 €, tranche 3 à 4). Tapez vous-même 400 : votre prix est gardé et le
+  logiciel signale en rouge que la grille donne 390,00 €. Un prix tapé n'est JAMAIS remplacé.
+- Remplacez les palettes par 12 colis : « envoi sans palette (colis), prix à saisir ».
+- Un dossier déjà enregistré n'est pas modifié à l'ouverture : la différence avec la grille est seulement signalée.
+C. Créer ou modifier une grille (Administrateur, Compta et Direction ; droit « Créer et modifier les grilles
+   tarifaires ») :
+- « Nouvelle grille » : nom, « Pour » (grille générale ou un client), dates de validité, tranches. Tapez les prix
+  dans le tableau (une ligne par département, une colonne par tranche ; case vide = pas de prix). « Enregistrer ».
+- Changer les tranches : tapez-les (ex. 1; 2; 3-4; 5-6; 7-10), puis « Appliquer les tranches ».
+- « Exporter vers Excel », modifiez les prix dans Excel, puis « Importer d'Excel… » : c'est le plus rapide pour
+  saisir vos vrais tarifs. Ligne 1 : « Département » puis les tranches ; ensuite une ligne par département.
+- « Dupliquer » : pour préparer les tarifs de l'année prochaine (changez les dates) ou un autre client.
+- Deux grilles actives pour le même client sur la même période sont refusées (on ne saurait pas laquelle prendre).
+D. Paramètres > Emballages, nouvelle colonne « Compte pour (palettes) » : palette ou big bag = 1, colis = 0
+   (à régler selon vos usages, par exemple une demi-palette = 0,5). Paramètres > Modules : « Grilles tarifaires »
+   peut être désactivé (plus aucun prix proposé).
+
+
+18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

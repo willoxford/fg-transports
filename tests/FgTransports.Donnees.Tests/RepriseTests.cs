@@ -181,6 +181,14 @@ public class RepriseAvecDonneesExempleTests : IAsyncLifetime
     {
         await FgTransports.Donnees.Installation.DonneesExemple.ChargerAsync(_bdd.ChaineAdmin);
         await using var a = await _bdd.ConnecterAsync("admin");
+        // Grilles tarifaires d'exemple (lot 10) : contrat ATLANTIQUE FRET vers le Nord, grille générale ailleurs.
+        var tarifs = new FgTransports.Donnees.Depots.DepotTarifs(a);
+        var atlan = (await new FgTransports.Donnees.Depots.DepotTiers(a).LireParCodeAsync("ATLAN33MER"))!.Id;
+        var girof = (await new FgTransports.Donnees.Depots.DepotTiers(a).LireParCodeAsync("GIROF33BRU"))!.Id;
+        Assert.Equal(150m, (await tarifs.ProposerAsync(girof, "59", 1, DateTime.Today))!.Prix);
+        Assert.Equal(135m, (await tarifs.ProposerAsync(atlan, "59", 1, DateTime.Today))!.Prix);
+        Assert.Equal(94m, (await tarifs.ProposerAsync(atlan, "33", 2, DateTime.Today))!.Prix);   // pas dans son contrat : grille générale
+        Assert.Null(await tarifs.ProposerAsync(girof, "59", 9, DateTime.Today));
         var r = await new ImportWinfret(a).ExecuterAsync(Demonstration.Source());
         var ctl = await new DepotReprise(a).ControleAsync(r.ExecutionId);
         Assert.True(ctl.All(c => !c.EnEcart), string.Join("\n", ctl.Where(c => c.EnEcart).Select(c => $"{c.Rubrique} | {c.Libelle} | {c.Winfret} | {c.Fg}")));

@@ -11,6 +11,7 @@ using Dapper;
 using FgTransports.Client.Controles;
 using FgTransports.Client.Services;
 using FgTransports.Domaine.Dossiers;
+using FgTransports.Domaine.Tarifs;
 using FgTransports.Domaine.Securite;
 using FgTransports.Domaine.Tiers;
 using FgTransports.Donnees;
@@ -33,6 +34,11 @@ public partial class FenetreDossier : Window, IEnregistrable
     private readonly ObservableCollection<MarchandiseDossier> _marchandises = [];
     private readonly ObservableCollection<PrefacturationDossier> _prefact = [];
     private Dictionary<long, decimal> _mlEmballages = new();
+    private Dictionary<long, decimal> _equivEmballages = new();
+    private bool _moduleTarifs;
+    private long? _articleTransportId;
+    private decimal? _dernierPrixPropose;
+    private readonly System.Windows.Threading.DispatcherTimer _attenteTarif = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private Dictionary<long, decimal> _indicesCo2 = new();
     private decimal _kgParMl = 1000m;
     private IReadOnlyList<StatutListe> _statuts = [];
@@ -57,6 +63,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         ChampDonneurOrdre.Contexte = ChampExpediteur.Contexte = ChampDestinataire.Contexte = ctx;
         ChampEnlevementPar.Contexte = ChampLivraisonPar.Contexte = ctx;
         ChampDonneurOrdre.Role = RoleTiers.DonneurOrdre;
+        _attenteTarif.Tick += async (_, _) => { _attenteTarif.Stop(); await ProposerPrixAsync(); };
         ChampEnlevementPar.Role = ChampLivraisonPar.Role = RoleTiers.SousTraitantOuChauffeur;
         ChampDonneurOrdre.TiersChange += async () => await DonneurOrdreChangeAsync();
         ChampExpediteur.TiersChange += async () => await AdressesChangeesAsync();
@@ -118,7 +125,12 @@ public partial class FenetreDossier : Window, IEnregistrable
             var emballages = await dep.EmballagesAsync();
             ColonneEmballage.ItemsSource = emballages;
             _mlEmballages = emballages.ToDictionary(e => e.Id, e => e.MlUnitaire);
-            ColonneArticle.ItemsSource = await _ctx.Listes.ArticlesAsync();
+            _equivEmballages = emballages.ToDictionary(e => e.Id, e => e.EquivalentPalettes);
+            var articles = await _ctx.Listes.ArticlesAsync();
+            ColonneArticle.ItemsSource = articles;
+            _moduleTarifs = await _ctx.Tarifs.ModuleActifAsync();
+            var codeTransport = await _ctx.Tarifs.ArticleTransportAsync();
+            _articleTransportId = articles.FirstOrDefault(a => a.Code == codeTransport)?.Id;
             (ColonneTva.ItemsSource, ColonneSousTraitant.ItemsSource, _indicesCo2, _kgParMl) = await _ctx.Base.AvecConnexionAsync(async c =>
             {
                 var tva = (await c.QueryAsync<ElementCode>("select id, code, libelle from fg.taux_tva where actif order by ordre")).AsList();
@@ -286,6 +298,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private async Task AdressesChangeesAsync()
     {
         if (_chargement || _ctx is null) return;
+        DemanderPrixGrille();
         var exp = await Adresse(ChampExpediteur);
         var des = await Adresse(ChampDestinataire);
         BoutonTransformerExp.Visibility = ChampExpediteur.AdressePonctuelle is null ? Visibility.Collapsed : Visibility.Visible;
@@ -387,6 +400,85 @@ public partial class FenetreDossier : Window, IEnregistrable
             _d.EnlOnTruck || _d.LivOnTruck, _d.Commentaires));
         BandeauAlertes.Visibility = alertes.Count == 0 || _d.Id == 0 && ChampDonneurOrdre.TiersChoisi is null ? Visibility.Collapsed : Visibility.Visible;
         TexteAlertes.Text = "À vérifier : " + string.Join("  •  ", alertes);
+        DemanderPrixGrille();
+    }
+
+    // ------------------------------------------------------------------ grilles tarifaires (module, lot 10)
+
+    private void DemanderPrixGrille()
+    {
+        if (!_moduleTarifs || _chargement) return;
+        _attenteTarif.Stop();
+        _attenteTarif.Start();
+    }
+
+    /// <summary>
+    /// Cherche le prix de la grille (département de livraison, nombre de palettes, donneur d'ordre, date d'enlèvement)
+    /// et le met dans la ligne Transport si elle est vide ou si c'est le logiciel qui l'avait rempli. Un prix tapé
+    /// à la main (celui de la commande) n'est jamais remplacé : la différence est seulement signalée.
+    /// </summary>
+    private async Task ProposerPrixAsync()
+    {
+        if (_ctx is null || !_moduleTarifs || _chargement || _articleTransportId is null) return;
+        try
+        {
+            var des = await Adresse(ChampDestinataire);
+            var donneur = ChampDonneurOrdre.TiersChoisi?.Id;
+            var dep = des is { } a ? GrilleTarifaire.Departement(a.Pays, a.Cp) : null;
+            var palettes = GrilleTarifaire.NombrePalettes(_marchandises.Select(m =>
+                (m.Quantite, m.EmballageId is { } e ? _equivEmballages.GetValueOrDefault(e, 1m) : 1m)));
+            if (donneur is null || des is null || palettes == 0)
+            {
+                AfficherPrixGrille(palettes == 0 && des is not null && donneur is not null
+                    ? "Grille tarifaire : envoi sans palette (colis), prix à saisir." : "", false);
+                return;
+            }
+            if (dep is null) { AfficherPrixGrille("Grille tarifaire : livraison hors de France, prix à saisir.", false); return; }
+
+            var p = await _ctx.Tarifs.ProposerAsync(donneur, dep, palettes, _d.DateEnlevement ?? DateTime.Today);
+            var envoi = $"département {dep}, {palettes} palette{(palettes > 1 ? "s" : "")}";
+            if (p is null) { AfficherPrixGrille($"Grille tarifaire : hors grille ({envoi}) : prix à saisir.", false); return; }
+
+            var ligne = _prefact.FirstOrDefault(l => l.ArticleId == _articleTransportId && !l.EstHausseGasoil);
+            var modifiable = BoutonEnregistrer.IsEnabled && !_d.Verrouille && (_d.Id == 0 || Modifie);
+            var grille = $"grille « {p.GrilleNom} »{(p.GrilleClient ? " du client" : "")}";
+            switch (GrilleTarifaire.Decider(p.Prix, ligne is not null, ligne?.PrixVente, _dernierPrixPropose, modifiable))
+            {
+                case ActionPrix.AjouterLigne:
+                    _prefact.Add(new PrefacturationDossier { ArticleId = _articleTransportId.Value, PrixVente = p.Prix });
+                    _dernierPrixPropose = p.Prix;
+                    AfficherPrixGrille($"Ligne Transport ajoutée au prix de la {grille} : {p.Prix:N2} € ({envoi}, tranche {p.Tranche.LibelleLong}). Vous pouvez le changer.", false);
+                    Recalculer(this, new RoutedEventArgs());
+                    break;
+                case ActionPrix.Remplir:
+                    ligne!.PrixVente = p.Prix;
+                    _dernierPrixPropose = p.Prix;
+                    try { if (GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true)) GrillePrefact.Items.Refresh(); } catch (InvalidOperationException) { }
+                    AfficherPrixGrille($"Prix de la {grille} mis dans la ligne Transport : {p.Prix:N2} € ({envoi}, tranche {p.Tranche.LibelleLong}). Vous pouvez le changer.", false);
+                    Recalculer(this, new RoutedEventArgs());
+                    break;
+                case ActionPrix.Signaler:
+                    AfficherPrixGrille(ligne?.PrixVente is { } pv
+                        ? $"Attention : la {grille} donne {p.Prix:N2} € ({envoi}), la ligne Transport est à {pv:N2} €."
+                        : $"La {grille} donne {p.Prix:N2} € ({envoi}).", true);
+                    break;
+                default:
+                    AfficherPrixGrille(ligne is null ? $"La {grille} donne {p.Prix:N2} € ({envoi})."
+                        : $"Prix conforme à la {grille} ({envoi}, tranche {p.Tranche.LibelleLong}).", false);
+                    break;
+            }
+        }
+        catch (Exception ex) { AfficherPrixGrille("Grille tarifaire : prix non disponible (" + ex.Message + ")", true); }
+    }
+
+    private void DateEnlevement_Changed(object? sender, SelectionChangedEventArgs e) => DemanderPrixGrille();
+
+    private void AfficherPrixGrille(string texte, bool attention)
+    {
+        TextePrixGrille.Text = texte;
+        TextePrixGrille.Visibility = texte == "" ? Visibility.Collapsed : Visibility.Visible;
+        TextePrixGrille.Foreground = (Brush)FindResource(attention ? "Danger" : "TexteDiscret");
+        TextePrixGrille.FontWeight = attention ? FontWeights.SemiBold : FontWeights.Normal;
     }
 
     private void AjouterPrefact_Click(object sender, RoutedEventArgs e)

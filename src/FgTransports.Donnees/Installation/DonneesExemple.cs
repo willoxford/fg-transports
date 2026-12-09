@@ -86,11 +86,43 @@ public static class DonneesExemple
                            ('SR-002-AA', 'SEMI', 'Semi bâchée 2', 'SUD'), ('SR-003-BB', 'SEMI', 'Semi hayon', 'NORD')) v(immat, type, libelle, agence)
             on conflict (immatriculation) do nothing
             """, transaction: tx);
+        await ChargerGrillesAsync(cnx, tx);
         await ChargerDossiersAsync(cnx, tx);
         await tx.CommitAsync();
     }
 
     /// <summary>Une vingtaine de dossiers réalistes, sur aujourd'hui, demain et les jours passés, dans différents statuts.</summary>
+    /// <summary>
+    /// Grilles tarifaires d'exemple (lot 10) : une grille générale (Sud-Ouest, Nord, Île-de-France) et une grille
+    /// propre à ATLANTIQUE FRET SERVICES, moins chère vers le Nord. Tranches : 1, 2, 3-4, 5-6, 7-8 palettes.
+    /// </summary>
+    private static async Task ChargerGrillesAsync(NpgsqlConnection cnx, NpgsqlTransaction tx)
+    {
+        if (await cnx.ExecuteScalarAsync<long>("select count(*) from fg.grilles_tarifaires", transaction: tx) > 0) return;
+        await cnx.ExecuteAsync("""
+            with g as (
+              insert into fg.grilles_tarifaires (nom, client_id, valable_du, commentaire)
+              values ('Tarif général ' || extract(year from current_date), null, make_date(extract(year from current_date)::int, 1, 1),
+                      'Exemple : à remplacer par vos vrais prix'),
+                     ('Contrat ATLANTIQUE FRET', (select id from fg.tiers where code = 'ATLAN33MER'), make_date(extract(year from current_date)::int, 1, 1),
+                      'Exemple : prix négociés vers le Nord')
+              returning id, client_id
+            ), t as (
+              insert into fg.grilles_tarifaires_tranches (grille_id, palettes_min, palettes_max, ordre)
+              select g.id, x.mn, x.mx, x.o from g cross join (values (1, 1, 0), (2, 2, 1), (3, 4, 2), (5, 6, 3), (7, 8, 4)) x(mn, mx, o)
+              returning id, grille_id, ordre
+            )
+            insert into fg.grilles_tarifaires_prix (grille_id, tranche_id, departement, prix)
+            select t.grille_id, t.id, d.dep,
+                   round((d.base * (array[1.0, 1.7, 2.6, 3.6, 4.5])[t.ordre + 1]) * case when g.client_id is null then 1 else 0.9 end, 0)
+            from t join g on g.id = t.grille_id
+            cross join (values ('33', 55), ('24', 65), ('40', 65), ('47', 60), ('64', 75), ('17', 75), ('16', 75),
+                               ('59', 150), ('62', 155), ('80', 145), ('02', 150), ('60', 140), ('75', 135), ('77', 135), ('91', 135), ('92', 135),
+                               ('93', 135), ('94', 135), ('95', 135), ('78', 135)) d(dep, base)
+            where g.client_id is null or d.dep in ('59', '62', '80', '02', '60')
+            """, transaction: tx);
+    }
+
     private static async Task ChargerDossiersAsync(NpgsqlConnection cnx, NpgsqlTransaction tx)
     {
         if (await cnx.ExecuteScalarAsync<long>("select count(*) from fg.dossiers", transaction: tx) > 0) return;

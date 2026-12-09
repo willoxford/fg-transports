@@ -84,6 +84,8 @@
                 <MenuItem x:Name="MenuSuiviFactures" Header="Suivi des factures, relances et export EBP" Click="OuvrirSuiviFactures_Click" />
                 <MenuItem x:Name="MenuReglements" Header="Règlements clients" Click="OuvrirReglements_Click" />
                 <MenuItem x:Name="MenuFournisseurs" Header="Facturation fournisseur (sous-traitants)" Click="OuvrirFournisseurs_Click" />
+                <Separator />
+                <MenuItem x:Name="MenuGrilles" Header="Grilles tarifaires…" Click="OuvrirGrilles_Click" />
             </MenuItem>
             <MenuItem x:Name="MenuStatistiques" Header="_Statistiques">
                 <MenuItem Header="CA et marge par client" Click="StatsClients_Click" />

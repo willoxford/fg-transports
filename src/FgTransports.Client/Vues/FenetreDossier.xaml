@@ -199,7 +199,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Enlèvement" Style="{StaticResource LibelleObligatoire}" />
-                                    <DatePicker Grid.Column="1" SelectedDate="{Binding DateEnlevement}" />
+                                    <DatePicker Grid.Column="1" SelectedDate="{Binding DateEnlevement}" SelectedDateChanged="DateEnlevement_Changed" />
                                     <TextBlock Grid.Column="2" Text="Horaires" Style="{StaticResource Libelle}" />
                                     <TextBox Grid.Column="3" Text="{Binding ImperatifEnlevement, UpdateSourceTrigger=PropertyChanged}" ToolTip="Impératifs d'enlèvement (horaires)" />
                                     <TextBlock Grid.Row="1" Text="Réf. enlèvement" Style="{StaticResource LibelleObligatoire}" />
@@ -260,6 +260,7 @@
                 <DockPanel Margin="6,8">
                     <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8" TextWrapping="Wrap"
                                Text="Le prix de vente est celui de la commande du client. Les lignes par défaut viennent du donneur d'ordre. Pour un dossier affrété, saisissez le prix d'achat et le sous-traitant." />
+                    <TextBlock x:Name="TextePrixGrille" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <TextBlock x:Name="TotauxPrefact" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal">
