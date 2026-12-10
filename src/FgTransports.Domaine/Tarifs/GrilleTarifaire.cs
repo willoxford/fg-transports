@@ -37,7 +37,7 @@ public static class GrilleTarifaire
     public static string? Departement(string? pays, string? codePostal)
     {
         if (!string.Equals(pays?.Trim(), "FR", StringComparison.OrdinalIgnoreCase)) return null;
-        var cp = new string((codePostal ?? "").Where(char.IsDigit).ToArray());
+        var cp = new string((Tiers.CodesPostaux.Normaliser(pays, codePostal) ?? "").Where(char.IsDigit).ToArray());
         if (cp.Length != 5) return null;
         if (cp.StartsWith("20", StringComparison.Ordinal)) return string.CompareOrdinal(cp, "20200") < 0 ? "2A" : "2B";
         if (cp.StartsWith("97", StringComparison.Ordinal) || cp.StartsWith("98", StringComparison.Ordinal)) return cp[..3];

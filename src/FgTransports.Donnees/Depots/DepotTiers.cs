@@ -117,10 +117,17 @@ public sealed class DepotTiers(Base b)
         => b.AvecConnexionAsync(async c => (IReadOnlySet<string>)(await c.QueryAsync<string>(
             "select code from fg.tiers where code like @p", new { p = prefixe.Replace("_", "\\_").Replace("%", "\\%") + "%" })).ToHashSet());
 
+    private static void NormaliserCodesPostaux(FicheTiers t)
+    {
+        t.CodePostal = CodesPostaux.Normaliser(t.PaysCode, t.CodePostal) ?? "";
+        t.FactCodePostal = CodesPostaux.Normaliser(string.IsNullOrWhiteSpace(t.FactPaysCode) ? t.PaysCode : t.FactPaysCode, t.FactCodePostal);
+    }
+
     public async Task<FicheTiers> CreerAsync(FicheTiers t)
     {
         VerifierObligatoires(t);
         t.Code = GenerateurCodeTiers.MettreEnForme(t.Code);
+        NormaliserCodesPostaux(t);
         var (id, version) = await b.AvecConnexionAsync(c => c.QuerySingleAsync<(long, int)>(SqlInsert, t));
         t.Id = id;
         t.Version = version;
@@ -132,6 +139,7 @@ public sealed class DepotTiers(Base b)
     {
         VerifierObligatoires(t);
         t.Code = GenerateurCodeTiers.MettreEnForme(t.Code);
+        NormaliserCodesPostaux(t);
         var nouvelleVersion = await b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<int?>(SqlUpdate, t));
         if (nouvelleVersion is null) throw await ConflitAsync(t.Id, $"Le tiers {t.Code}");
         t.Version = nouvelleVersion.Value;

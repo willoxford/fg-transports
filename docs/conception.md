@@ -386,6 +386,14 @@ Rapport : `docs/audits/2026-12-audit-nuit.md`.
   identifiants remis à zéro si un enregistrement échoue (`DepotDossiers.Annulation`), filtre `FiltreDossiers.Ids` pour
   relire en temps réel avec les filtres de la liste.
 
+### Version 1.12.1 (migration 0020)
+- **Codes postaux** : `Domaine/Tiers/CodesPostaux.Normaliser` (France ou pays vide, 4 chiffres → 0 devant), appliqué à
+  l'enregistrement des tiers et des adresses ponctuelles et dans `GrilleTarifaire.Departement`. En base, `fg.cp_france` et
+  les déclencheurs `b_code_postal` sur `fg.tiers` et `fg.dossiers` couvrent tous les chemins (reprise, import) ; les
+  données existantes ont été corrigées par la migration.
+- **Date de facture** : `exiger_date_chronologique` refuse toute date après `current_date` ; le paramètre est supprimé.
+- **Dossiers annulés de Winfret** : repris tels quels (statut conservé), sans traitement particulier.
+
 ## 8. Migrations
 - Fichiers `src/FgTransports.Donnees/Migrations/NNNN_nom.sql`, appliqués dans l'ordre par `FgOutils migrer`,
   chacun dans une transaction, une seule fois (table `fg.migrations` avec empreinte : une migration déjà appliquée ne

@@ -227,4 +227,25 @@ public class AuditNuitTests(BaseDeTest bdd)
         Assert.Single(await e.Dossiers().ListerAsync(new FiltreDossiers(null, null, TiersId: client, Ids: ids)));
         Assert.Empty(await e.Dossiers().ListerAsync(new FiltreDossiers(DateTime.Today.AddYears(-5), DateTime.Today.AddYears(-4), Ids: ids)));
     }
+    [Fact]
+    public async Task Le_zero_de_tete_des_codes_postaux_francais_est_remis()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var t = await new DepotTiers(e).CreerAsync(new FicheTiers { Code = "ANCPZ01BOU", RaisonSociale = "AIN SAS", CodePostal = "1000", Ville = "Bourg", PaysCode = "FR", EstDonneurOrdre = true });
+        Assert.Equal("01000", t.CodePostal);
+        Assert.Equal("01000", (await new DepotTiers(e).LireAsync(t.Id))!.CodePostal);
+        // Par n'importe quel chemin (reprise, import) : la base le remet aussi. Une adresse belge reste à 4 chiffres.
+        await using var proprio = new NpgsqlConnection(bdd.ChaineAdmin);
+        await proprio.ExecuteAsync("update fg.tiers set code_postal = '6000' where id = @Id", t);
+        Assert.Equal("06000", await proprio.ExecuteScalarAsync<string>("select code_postal from fg.tiers where id = @Id", t));
+        await proprio.ExecuteAsync("update fg.tiers set code_postal = '1000', pays_code = 'BE' where id = @Id", t);
+        Assert.Equal("1000", await proprio.ExecuteScalarAsync<string>("select code_postal from fg.tiers where id = @Id", t));
+
+        var d = await e.Dossiers().NouveauAsync();
+        d.DonneurOrdreId = await Tiers(e, "ANCPD33CES");
+        d.DateEnlevement = DateTime.Today;
+        d.DestinatairePonctuel = new AdressePonctuelle("M. Martin", "1 rue Haute", null, null, "1100", "Ambérieu");
+        await new DepotDossiers(e).CreerAsync(d);
+        Assert.Equal("01100", (await new DepotDossiers(e).LireAsync(d.Id))!.DestinatairePonctuel!.CodePostal);
+    }
 }

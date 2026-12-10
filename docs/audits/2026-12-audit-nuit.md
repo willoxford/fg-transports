@@ -83,7 +83,13 @@ Légende : ✅ corrigé · ⏸ non corrigé (raison donnée) · ❓ question mé
 
 ---
 
-## Questions métier (❓)
+## Réponses de Ludovic (10/12/2026) — version 1.12.1
+1. Date future : **jamais** (facturation électronique). Le réglage `facture.jours_avance_max` est retiré (migration 0020).
+2. Avoir imputé sur sa facture : **oui**.
+3. Sortie de litige vers l'état d'avant : **oui**.
+4. Code postal à 4 chiffres : **ajouter le 0** → E13 corrigé ✅ (saisie, adresses ponctuelles, base, données existantes).
+
+## Questions métier (❓) posées le 9/12
 
 1. **Date de facture dans le futur** (F6) : refusée par défaut. Vous arrive-t-il de dater une facture de quelques jours
    à l'avance (par exemple le 31 alors qu'on est le 28) ? Si oui, combien de jours au maximum ? C'est un réglage.

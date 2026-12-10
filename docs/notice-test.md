@@ -338,6 +338,7 @@ Rien de nouveau à apprendre. Quelques vérifications simples :
 - Groupages : retirez une étape d'un groupage : le chauffeur disparaît de « Enlèvement par » du dossier.
 - Fiche d'un dossier : tapez quelque chose sans enregistrer, changez le statut, puis fermez : le logiciel vous prévient
   toujours que la fiche n'est pas enregistrée.
+- (1.12.1) Créez un tiers avec le code postal 1000 : après enregistrement, il devient 01000.
 - « Restaurer » : choisissez un fichier qui n'est pas une sauvegarde (un PDF renommé en .dump) : refusé, et vos
   données sont toujours là.
 

@@ -14,13 +14,14 @@ public class GrillesTarifairesTests
     [InlineData("FR", "20600", "2B")]
     [InlineData("FR", "97100", "971")]  // Guadeloupe
     [InlineData("FR", "98000", "980")]
+    [InlineData("FR", "1000", "01")]    // zéro perdu par Excel : remis
+    [InlineData("FR", "3361", "03")]
     public void Departement_de_livraison(string pays, string cp, string attendu)
         => Assert.Equal(attendu, GrilleTarifaire.Departement(pays, cp));
 
     [Theory]
     [InlineData("BE", "7000")]
     [InlineData("MC", "98000")]
-    [InlineData("FR", "3361")]
     [InlineData("FR", null)]
     [InlineData(null, "33610")]
     public void Pas_de_departement_hors_France_ou_CP_incomplet(string? pays, string? cp)

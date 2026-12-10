@@ -269,6 +269,14 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 - ✅ Contrat Winfret annuel (a priori). Date de bascule : plus tard.
 - 💭 Numérotation à poursuivre après les derniers n° Winfret (106…, 115…, factures).
 - 💭 Lot 0 : analyser la base Winfret en lecture seule ; ne jamais saisir de vrais dossiers dans les deux logiciels à la fois ; période de test avec import de Winfret.
+- ✅ **Dossiers annulés** (statuts Winfret Z1-ANNULE et ANNULE) : **gardés tels quels** à la reprise, avec leur statut — ils
+  servent de trace, d'autant que certains ont été facturés (réponse de Ludovic, 10/12/2026).
+
+### Décisions du 10/12/2026 (retours sur l'audit de nuit)
+- ✅ **Date de facture** : jamais dans le futur, à cause de la facturation électronique (ce n'est pas un réglage).
+- ✅ **Avoir** : vient en déduction de sa facture d'origine ; facture déjà payée → « Avoir à rembourser ».
+- ✅ **Litige fournisseur** : en sortant du litige, la facture retrouve son état d'avant (validée, payée).
+- ✅ **Code postal français à 4 chiffres** : on ajoute un 0 devant (1000 → 01000), partout et aussi sur les données existantes.
 
 ---
 

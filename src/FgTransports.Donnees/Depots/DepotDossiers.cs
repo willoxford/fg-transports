@@ -272,6 +272,8 @@ public sealed class DepotDossiers(Base b)
 
     private static object Parametres(FicheDossier d)
     {
+        if (d.ExpediteurPonctuel is { } e) d.ExpediteurPonctuel = e with { CodePostal = CodesPostaux.Normaliser(e.PaysCode, e.CodePostal) ?? "" };
+        if (d.DestinatairePonctuel is { } x) d.DestinatairePonctuel = x with { CodePostal = CodesPostaux.Normaliser(x.PaysCode, x.CodePostal) ?? "" };
         var p = new DynamicParameters(d);
         p.Add("ExpPonctuel", d.ExpediteurPonctuel is null ? null : JsonSerializer.Serialize(d.ExpediteurPonctuel, Json));
         p.Add("DesPonctuel", d.DestinatairePonctuel is null ? null : JsonSerializer.Serialize(d.DestinatairePonctuel, Json));
