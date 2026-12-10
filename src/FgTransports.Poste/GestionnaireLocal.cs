@@ -162,8 +162,12 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         await Serveur.DemarrerAsync(ct);
         dossier ??= inst.DossierSauvegardes;
         Directory.CreateDirectory(dossier);
-        var nom = $"{MoteurSauvegarde.PrefixeFichier}{DateTime.Now:yyyyMMdd_HHmmss}_{NettoyerLibelle(libelle)}.dump";
-        var fichier = Path.Combine(dossier, nom);
+        var horodatage = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var libelleNet = NettoyerLibelle(libelle);
+        var fichier = Path.Combine(dossier, $"{MoteurSauvegarde.PrefixeFichier}{horodatage}_{libelleNet}.dump");
+        // Deux copies dans la même seconde : la seconde prend un numéro, rien n'est écrasé.
+        for (var n = 2; File.Exists(fichier) || File.Exists(fichier + ".encours"); n++)
+            fichier = Path.Combine(dossier, $"{MoteurSauvegarde.PrefixeFichier}{horodatage}_{libelleNet}-{n}.dump");
         var tmp = fichier + ".encours";
         var (code, sortie) = await Serveur.ExecuterAsync("pg_dump",
             ["--format=custom", "--host", "localhost", "--port", ServeurLocal.Port(etat.Port), "--username", "postgres",
