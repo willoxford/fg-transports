@@ -271,6 +271,9 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 - 💭 Lot 0 : analyser la base Winfret en lecture seule ; ne jamais saisir de vrais dossiers dans les deux logiciels à la fois ; période de test avec import de Winfret.
 - ✅ **Dossiers annulés** (statuts Winfret Z1-ANNULE et ANNULE) : **gardés tels quels** à la reprise, avec leur statut — ils
   servent de trace, d'autant que certains ont été facturés (réponse de Ludovic, 10/12/2026).
+- ✅ **Montants négatifs** du chiffre d'affaires Winfret (414 lignes) : **gardés tels quels** (réponse de Ludovic, 10/12/2026).
+- ✅ **Dossiers « Z99-IMPORTE »** (≈ 11 364, poste IMPORT) : ce sont les dossiers importés de l'ancien logiciel vers
+  Winfret, comme notre propre reprise. **Repris tels quels**, sans traitement ni nom particulier (réponse de Ludovic, 10/12/2026).
 
 ### Décisions du 10/12/2026 (retours sur l'audit de nuit)
 - ✅ **Date de facture** : jamais dans le futur, à cause de la facturation électronique (ce n'est pas un réglage).
