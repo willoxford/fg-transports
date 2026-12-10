@@ -81,6 +81,7 @@ public sealed class DepotParametrage(Base b)
         var colonnes = d.Colonnes;
         int ajouts = 0, modifs = 0, suppr = 0;
 
+        var aPoser = new List<(DataRow Row, long? Id, object Version)>();
         await b.EnTransactionAsync(async (c, tx) =>
         {
             foreach (DataRow row in t.Rows)
@@ -110,8 +111,7 @@ public sealed class DepotParametrage(Base b)
                         await r.ReadAsync();
                         var id = r.GetInt64(0); var version = r.GetInt32(1);
                         await r.CloseAsync();
-                        row.Table.Columns[ColonneId]!.ReadOnly = false; row.Table.Columns[ColonneVersion]!.ReadOnly = false;
-                        row[ColonneId] = id; row[ColonneVersion] = version;
+                        aPoser.Add((row, id, version));
                         ajouts++;
                         break;
                     }
@@ -125,14 +125,20 @@ public sealed class DepotParametrage(Base b)
                         cmd.Parameters.AddWithValue("version", row[ColonneVersion, DataRowVersion.Original]);
                         var v = await cmd.ExecuteScalarAsync();
                         if (v is null) throw new ConflitModificationException($"La ligne « {Resume(row, colonnes)} » de « {d.Libelle} »", null, null);
-                        row.Table.Columns[ColonneVersion]!.ReadOnly = false;
-                        row[ColonneVersion] = v;
+                        aPoser.Add((row, null, v));
                         modifs++;
                         break;
                     }
                 }
             }
         });
+        // Numéros et versions posés seulement une fois tout enregistré : si une ligne est refusée, rien n'est faussé à l'écran.
+        t.Columns[ColonneId]!.ReadOnly = false; t.Columns[ColonneVersion]!.ReadOnly = false;
+        foreach (var (row, id, version) in aPoser)
+        {
+            if (id is not null) row[ColonneId] = id;
+            row[ColonneVersion] = version;
+        }
         foreach (DataColumn col in t.Columns) col.ReadOnly = col.ColumnName is ColonneId or ColonneVersion;
         t.AcceptChanges();
         return new BilanEnregistrement(ajouts, modifs, suppr);

@@ -365,7 +365,7 @@ public partial class FenetreTiers : Window, IEnregistrable
 
     private async Task ChangementRecuAsync(IReadOnlyList<Changement> changements)
     {
-        if (_ctx is null || _fiche.Id == 0 || !changements.Any(c => c.Id == _fiche.Id)) return;
+        if (_ctx is null || _fiche.Id == 0 || !changements.Any(c => c.Id == _fiche.Id || c.Id is null)) return;   // sans numéro : relecture après une coupure
         try
         {
             var actuelle = await _ctx.Tiers.LireAsync(_fiche.Id);

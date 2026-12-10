@@ -89,9 +89,7 @@ public class ParametrageTests(BaseDeTest bdd)
         await using var admin = await bdd.ConnecterAsync("admin");
         var sys = new DepotSysteme(admin);
         var exploitation = (await sys.TypesCompteAsync()).Single(x => x.Nom == "Exploitation");
-        var accordes = (await sys.DroitsAccordesAsync()).ToList();
-        accordes.Add((exploitation.Id, "tiers.rib"));
-        await sys.EnregistrerDroitsAsync(accordes);
+        await sys.EnregistrerDroitsAsync([(exploitation.Id, "tiers.rib")], []);
         try
         {
             await using var e = await bdd.ConnecterAsync("exploit");
@@ -99,8 +97,7 @@ public class ParametrageTests(BaseDeTest bdd)
         }
         finally
         {
-            accordes.Remove((exploitation.Id, "tiers.rib"));
-            await sys.EnregistrerDroitsAsync(accordes);
+            await sys.EnregistrerDroitsAsync([], [(exploitation.Id, "tiers.rib")]);
         }
         await using var e2 = await bdd.ConnecterAsync("exploit");
         Assert.False(e2.Session.Droits.A("tiers.rib"));

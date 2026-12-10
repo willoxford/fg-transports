@@ -51,6 +51,7 @@ public static class Migrateur
             alter default privileges for role {RoleProprietaire} in schema fg revoke execute on functions from public;
             revoke all on database {QuoteIdent(cnx.Database)} from public;
             grant connect, temporary on database {QuoteIdent(cnx.Database)} to {RoleApplication}, {RoleSauvegarde}, {RoleProprietaire};
+            alter database {QuoteIdent(cnx.Database)} set timezone = 'Europe/Paris';
             create table if not exists fg.migrations (
               numero int primary key,
               nom text not null,

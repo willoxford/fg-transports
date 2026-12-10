@@ -222,7 +222,7 @@ public static class DescripteursTables
         new("reprise_conversions", "Conversions des codes Winfret", "Reprise Winfret", Param,
         [
             new("domaine", "Domaine", Obligatoire: true, Largeur: 140, Majuscules: true,
-                Aide: "SENS, SERVICE, TERME, STATUT, AGENCE, EMBALLAGE, ARTICLE, MODE_REGLEMENT, PAYS ou NATURE_GROUPAGE"),
+                Aide: "SENS, SERVICE, TERME, STATUT, AGENCE, EMBALLAGE, ARTICLE, MODE_REGLEMENT, PAYS, NATURE_GROUPAGE ou NATURE_FACTURE"),
             new("valeur_winfret", "Code dans Winfret", Obligatoire: true, Largeur: 150, Majuscules: true),
             new("valeur_fg", "Devient", Obligatoire: true, Largeur: 150, Majuscules: true,
                 Aide: "Code dans FG Transports. Pour TERME : OUI (facturable) ou NON"),

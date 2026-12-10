@@ -175,22 +175,40 @@ public sealed class GabaritRelance(RelanceDoc d) : IGabarit
         t.Texte(15, 116, 180, 6, "Madame, Monsieur,", Police.Sans(10));
         t.Texte(15, 124, 180, 22, d.Texte, Police.Sans(10));
         var y = 150.0;
-        t.Cadre(15, y, 180, 6, remplissage: "#1F3A5F", trait: null);
         string[] ent = ["Facture", "Date", "Échéance", "Montant TTC", "Reste dû"];
         double[] xs = [17, 55, 85, 120, 158];
-        for (var i = 0; i < ent.Length; i++)
-            t.Texte(xs[i], y + 1, 35, 4, ent[i], Police.Sans(8, true), i >= 3 ? Alignement.Droite : Alignement.Gauche, "#FFFFFF");
-        y += 8;
+        void Entete()
+        {
+            t.Cadre(15, y, 180, 6, remplissage: "#1F3A5F", trait: null);
+            for (var i = 0; i < ent.Length; i++)
+                t.Texte(xs[i], y + 1, 35, 4, ent[i], Police.Sans(8, true), i >= 3 ? Alignement.Droite : Alignement.Gauche, "#FFFFFF");
+            y += 8;
+        }
+        void PageSuivante()
+        {
+            t.Texte(12, 283, 186, 8, s.PiedDePage, Police.Sans(6.5), Alignement.Centre);
+            t.NouvellePage(210, 297);
+            t.Texte(15, 12, 180, 5, $"{objet} — compte {d.Client.Code} (suite)", Police.Sans(9, true));
+            y = 22;
+        }
+        Entete();
+        // Toutes les factures sont listées (sur plusieurs pages s'il le faut) : le total dû correspond toujours à la liste.
         foreach (var f in d.Factures)
         {
+            if (y > 262)
+            {
+                t.Texte(15, y + 1, 180, 4, "Suite page suivante…", Police.Sans(8, false, true));
+                PageSuivante();
+                Entete();
+            }
             t.Texte(xs[0], y, 35, 4, f.Numero, Police.Sans(9));
             t.Texte(xs[1], y, 35, 4, f.Date.ToString("dd/MM/yyyy"), Police.Sans(9));
             t.Texte(xs[2], y, 35, 4, f.Echeance.ToString("dd/MM/yyyy"), Police.Sans(9));
             t.Texte(xs[3], y, 35, 4, f.Ttc.ToString("N2", Fr), Police.Sans(9), Alignement.Droite);
             t.Texte(xs[4], y, 35, 4, f.Reste.ToString("N2", Fr), Police.Sans(9, true), Alignement.Droite);
             y += 5;
-            if (y > 235) break;
         }
+        if (y > 215) PageSuivante();   // total, coordonnées bancaires et formule de fin restent ensemble
         t.Ligne(15, y + 1, 195, y + 1, 0.4);
         t.Texte(110, y + 3, 50, 5, "Total dû", Police.Sans(10, true));
         t.Texte(158, y + 3, 35, 5, d.Total.ToString("N2", Fr) + " €", Police.Sans(10, true), Alignement.Droite);

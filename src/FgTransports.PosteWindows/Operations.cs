@@ -43,7 +43,7 @@ public static class Operations
 
     public static async Task AppliquerMiseAJourAsync(InstallationLocale inst, IProgress<string> p)
     {
-        OutilsWindows.ArreterPlanificateur();
+        OutilsWindows.ArreterPlanificateur(inst);
         await new GestionnaireLocal(inst).AppliquerMiseAJourAsync(ContenuDuKit, VersionDuKit, App.Programme, p);
         CopierNotice(inst);
         OutilsWindows.CreerRaccourcis(inst);
@@ -52,26 +52,28 @@ public static class Operations
 
     public static async Task<string> RevenirAsync(InstallationLocale inst, IProgress<string> p)
     {
-        OutilsWindows.ArreterPlanificateur();
+        OutilsWindows.ArreterPlanificateur(inst);
         return await new GestionnaireLocal(inst).RevenirAsync(p);
     }
 
     /// <summary>Les sauvegardes programmées sont suspendues pendant une restauration ou une réinitialisation.</summary>
     public static async Task RestaurerAsync(InstallationLocale inst, string fichier, IProgress<string> p)
     {
-        OutilsWindows.ArreterPlanificateur();
-        await new GestionnaireLocal(inst).RestaurerAsync(fichier, p);
+        var relancer = OutilsWindows.ArreterPlanificateur(inst);
+        try { await new GestionnaireLocal(inst).RestaurerAsync(fichier, p); }
+        finally { if (relancer) OutilsWindows.DemarrerPlanificateur(inst); }
     }
 
     public static async Task ReinitialiserAsync(InstallationLocale inst, IProgress<string> p)
     {
-        OutilsWindows.ArreterPlanificateur();
-        await new GestionnaireLocal(inst).ReinitialiserAsync(p);
+        var relancer = OutilsWindows.ArreterPlanificateur(inst);
+        try { await new GestionnaireLocal(inst).ReinitialiserAsync(p); }
+        finally { if (relancer) OutilsWindows.DemarrerPlanificateur(inst); }
     }
 
     public static async Task<string?> DesinstallerAsync(InstallationLocale inst, bool garderCopie, IProgress<string> p)
     {
-        OutilsWindows.ArreterPlanificateur();
+        OutilsWindows.ArreterPlanificateur(inst);
         var copie = garderCopie
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FG Transports - copie des données de test")
             : null;

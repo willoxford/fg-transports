@@ -65,13 +65,23 @@ public sealed class ImportWinfret(Base b)
                 }
             }
 
+            var sautees = Entites.EtapesASauter(source.EtapesIntegration, echecs);
             foreach (var code in source.EtapesIntegration)
             {
                 ct.ThrowIfCancellationRequested();
+                if (sautees.Contains(code))
+                {
+                    await _depot.SignalerAsync(exec, code, "ERREUR",
+                        $"{Entites.LibelleEtape(code)} : étape non faite, car une lecture dont elle a besoin a échoué. Adaptez la requête puis relancez la reprise.");
+                    Dire(Entites.LibelleEtape(code) + " — non faite (lecture à adapter).");
+                    continue;
+                }
                 Dire(Entites.LibelleEtape(code) + "…");
                 integrees[code] = await _depot.IntegrerAsync(exec, code, ct);
             }
-            var message = echecs.Count == 0 ? null : $"{echecs.Count} requête(s) à adapter : {string.Join(", ", echecs)}";
+            var message = echecs.Count == 0 ? null
+                : $"{echecs.Count} requête(s) à adapter : {string.Join(", ", echecs)}"
+                  + (sautees.Count == 0 ? "" : $". Étapes non faites : {string.Join(", ", sautees)}");
             await _depot.TerminerAsync(exec, "TERMINEE", message);
             Dire("Reprise terminée.");
             return new ResultatReprise(exec, true, lues, integrees, echecs, null);

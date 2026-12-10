@@ -122,12 +122,32 @@ public sealed class DepotImpressions(Base b)
             var destAdr = Adresse(dest, d.DestinatairePonctuel);
             var exp = Adresse(await Tiers(d.ExpediteurId), d.ExpediteurPonctuel);
             var total = Math.Max(1, (int)Math.Ceiling(d.Quantite));
-            var dep = (destAdr.CodePostal ?? "").Length >= 2 ? destAdr.CodePostal![..2] : destAdr.CodePostal;
+            var dep = GrosNumeroEtiquette(destAdr.Pays, destAdr.CodePostal);
             for (var i = 1; i <= total; i++)
                 liste.Add(new EtiquetteDoc(d.Numero, dest?.Code ?? "PONCTUEL", dep, exp, d.RefLivraison, destAdr, d.RefEnlevement, i, total, societe));
         }
         return liste;
     }
+
+    /// <summary>
+    /// Gros numéro de l'étiquette (tri des colis) : le département en France (2A/2B en Corse, 971… outre-mer),
+    /// le code du pays à l'étranger (une adresse belge « 1000 » ne part pas dans l'Aube).
+    /// </summary>
+    public static string? GrosNumeroEtiquette(string? pays, string? codePostal)
+    {
+        var p = string.IsNullOrWhiteSpace(pays) ? "FR" : pays.Trim().ToUpperInvariant();
+        if (p != "FR") return p;
+        return Domaine.Tarifs.GrilleTarifaire.Departement("FR", codePostal)
+               ?? ((codePostal ?? "").Length >= 2 ? codePostal![..2] : codePostal);
+    }
+
+    /// <summary>
+    /// Sous-traitant d'une ligne d'achat, comme pour les factures fournisseurs attendues (fg.v_achats_attendus) :
+    /// le sien, sinon « Livraison par », sinon « Enlèvement par » (ces deux-là seulement s'ils sont sous-traitants,
+    /// pas nos chauffeurs ni nos agences).
+    /// </summary>
+    public static long? SousTraitantDeLaLigne(long? sousTraitantLigne, long? livraisonPar, long? enlevementPar)
+        => sousTraitantLigne ?? livraisonPar ?? enlevementPar;
 
     // ------------------------------------------------------------------ confirmation d'affrètement
 
@@ -144,7 +164,11 @@ public sealed class DepotImpressions(Base b)
         var mode = d.EnlevementParId == stId && d.LivraisonParId == stId ? ModeConfirmation.Complet
             : d.EnlevementParId == stId ? ModeConfirmation.Enlevement
             : d.LivraisonParId == stId ? ModeConfirmation.Livraison : ModeConfirmation.Complet;
-        var prixAchat = d.Prefacturation.Where(p => p.SousTraitantId is null || p.SousTraitantId == stId).Sum(p => p.Achat);
+        // Seulement les achats de CE sous-traitant (même règle que les factures fournisseurs attendues) : jamais le prix d'un autre.
+        static bool Affrete(FicheTiers? t) => t is { EstSousTraitant: true, EstChauffeur: false, EstAgence: false };
+        var livraison = Affrete(await Tiers(d.LivraisonParId)) ? d.LivraisonParId : null;
+        var enlevement = Affrete(await Tiers(d.EnlevementParId)) ? d.EnlevementParId : null;
+        var prixAchat = d.Prefacturation.Where(p => SousTraitantDeLaLigne(p.SousTraitantId, livraison, enlevement) == stId).Sum(p => p.Achat);
         var exploitant = await b.AvecConnexionAsync(c => c.QuerySingleAsync<(string Nom, string? Tel, string? Mail)>(
             "select btrim(coalesce(prenom, '') || ' ' || nom), telephone, email from fg.utilisateurs where id = @id", new { id = b.Session.UtilisateurId }));
         var societe = await SocieteAsync();

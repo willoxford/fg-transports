@@ -84,6 +84,42 @@ public static class Entites
         "tiers_partiels", "preparer_exports", "dossiers", "dossiers_marchandises", "dossiers_prefacturation", "finir_exports", "fin",
     ];
 
+    /// <summary>
+    /// Ce dont chaque étape d'intégration a besoin : les données lues (une lecture ratée l'empêche) et les étapes précédentes
+    /// (une étape sautée l'empêche aussi). Sans cela, une lecture ratée des lignes de factures donnerait des factures vides,
+    /// figées pour toujours.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Prealables = new Dictionary<string, string[]>
+    {
+        ["dossiers"] = ["dossiers", "tiers", "preparer_exports"],
+        ["dossiers_marchandises"] = ["dossiers_marchandises", "dossiers"],
+        ["dossiers_prefacturation"] = ["dossiers_prefacturation", "dossiers"],
+        ["groupages_dossiers"] = ["groupages_dossiers", "groupages", "dossiers"],
+        ["factures"] = ["factures", "factures_lignes", "tiers", "dossiers"],
+        ["reglements"] = ["reglements", "reglements_affectations", "factures"],
+        ["palettes_soldes"] = ["palettes_soldes", "tiers"],
+        ["preparer_exports"] = ["tiers_partiels", "dossiers"],
+        ["finir_exports"] = ["preparer_exports", "dossiers"],
+        ["fin"] = ["tiers", "dossiers", "factures"],
+    };
+
+    /// <summary>
+    /// Étapes à sauter : celles dont une lecture a échoué ou dont une étape préalable est sautée (dans l'ordre d'intégration).
+    /// </summary>
+    public static IReadOnlyList<string> EtapesASauter(IEnumerable<string> etapes, IEnumerable<string> lecturesRatees)
+    {
+        var ratees = new HashSet<string>(lecturesRatees);
+        var liste = etapes.ToList();
+        var sautees = new List<string>();
+        foreach (var e in liste)
+        {
+            var besoins = Prealables.TryGetValue(e, out var p) ? p : [e];
+            if (ratees.Contains(e) || besoins.Any(x => ratees.Contains(x) || sautees.Contains(x)))
+                sautees.Add(e);
+        }
+        return sautees;
+    }
+
     /// <summary>Étapes propres aux exports, intégrées par fg.reprise_integrer_exports.</summary>
     public static bool EtapeExports(string code) => code is "tiers_partiels" or "preparer_exports" or "finir_exports";
 

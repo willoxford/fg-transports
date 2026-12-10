@@ -92,4 +92,6 @@ public sealed class EtatInstallation
     /// <summary>Mise à jour commencée et pas encore terminée (version visée) : à réparer au prochain lancement.</summary>
     public string? MiseAJourEnCours { get; set; }
     public string? SauvegardeMiseAJourEnCours { get; set; }
+    /// <summary>Les outils (FgPoste) ont été remplacés pendant la mise à jour en cours : à remettre si elle est défaite.</summary>
+    public bool OutilsRemplacesMiseAJour { get; set; }
 }

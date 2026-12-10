@@ -79,7 +79,9 @@ public partial class EcranGasoil : UserControl
     private IReadOnlyList<long> ClientsCoches => _clients.Where(c => c.Coche).Select(c => c.Id).ToList();
 
     private decimal? LirePourcentage()
-        => decimal.TryParse(Pourcentage.Text.Trim().Replace('.', ','), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var p) ? p : null;
+        // La base garde 3 décimales : l'aperçu calcule avec le même pourcentage que celui qui sera appliqué.
+        => decimal.TryParse(Pourcentage.Text.Trim().Replace('.', ','), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var p)
+            ? Math.Round(p, 3, MidpointRounding.AwayFromZero) : null;
 
     private void Saisie_Changed(object sender, EventArgs e)
     {

@@ -84,14 +84,39 @@ public static class OutilsWindows
     }
 
     /// <summary>Arrête le planificateur de sauvegardes (il utilise le programme des outils).</summary>
-    public static void ArreterPlanificateur()
+    /// Seul le planificateur est arrêté (son numéro de processus est noté dans la configuration) : une autre fenêtre
+    /// de FG Transports ouverte en même temps n'est pas coupée. Rend vrai s'il tournait (pour le relancer ensuite).
+    public static bool ArreterPlanificateur(InstallationLocale inst)
     {
-        foreach (var p in Process.GetProcessesByName("FgPoste"))
+        if (!System.Threading.Mutex.TryOpenExisting(MutexPlanificateur, out var m)) return false;
+        m.Dispose();
+        var fichier = FichierPlanificateur(inst);
+        if (File.Exists(fichier) && int.TryParse(File.ReadAllText(fichier).Trim(), out var pid))
         {
-            if (p.Id == Environment.ProcessId) continue;
-            try { p.Kill(); p.WaitForExit(10_000); } catch { }
+            try
+            {
+                using var p = Process.GetProcessById(pid);
+                if (p.ProcessName.Equals("FgPoste", StringComparison.OrdinalIgnoreCase) && p.Id != Environment.ProcessId)
+                {
+                    p.Kill();
+                    p.WaitForExit(10_000);
+                }
+            }
+            catch { /* déjà arrêté */ }
         }
+        else
+        {
+            // Planificateur d'une version précédente (qui ne notait pas son numéro) : on arrête les autres FgPoste, comme avant.
+            foreach (var p in Process.GetProcessesByName("FgPoste"))
+            {
+                if (p.Id == Environment.ProcessId) continue;
+                try { p.Kill(); p.WaitForExit(10_000); } catch { }
+            }
+        }
+        return true;
     }
+
+    public static string FichierPlanificateur(InstallationLocale inst) => Path.Combine(inst.DossierConfig, "planificateur.pid");
 
     public static void DemarrerPlanificateur(InstallationLocale inst)
     {

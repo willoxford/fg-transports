@@ -53,12 +53,19 @@ public partial class EditeurTable : UserControl, IEnregistrable
         };
     }
 
+    private bool _signalCollegue;
+
     private void Abonner()
     {
         if (_ctx is null || _d is null || _abonnement is not null) return;
         _abonnement = _ctx.AbonnerTable(_d.Table, ch =>
         {
-            if (_enregistrementEnCours) return;
+            if (_enregistrementEnCours)
+            {
+                // Pendant notre enregistrement, on ignore nos propres signaux… mais pas ceux d'un collègue.
+                if (ch.Any(c => c.UtilisateurId != _ctx.Base.Session.UtilisateurId)) _signalCollegue = true;
+                return;
+            }
             if (ADesModifications) BandeauChangement.Visibility = Visibility.Visible;
             else _ = ChargerAsync();
         });
@@ -170,6 +177,12 @@ public partial class EditeurTable : UserControl, IEnregistrable
             // On ignore les signaux temps réel provoqués par notre propre enregistrement.
             await Task.Delay(500);
             _enregistrementEnCours = false;
+            if (_signalCollegue)
+            {
+                _signalCollegue = false;
+                if (ADesModifications) BandeauChangement.Visibility = Visibility.Visible;
+                else _ = ChargerAsync();
+            }
         }
     }
 

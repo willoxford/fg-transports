@@ -38,10 +38,10 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Texte(12, 49.5, 100, 22, Fmt.Adresse(d.Destinataire), s);
         t.Texte(12, 70, 100, 4, $"V/REF : {d.RefEnlevement}", s);
         t.Cadre(10, 75, 105, 18);
-        t.Texte(11, 75.5, 100, 7, "3- Lieu prévu pour la livraison de la marchandise\n    Taking over of the goods (place, country)", b);
+        t.Texte(11, 75.5, 100, 7, "3- Lieu prévu pour la livraison de la marchandise\n    Place of delivery of the goods (place, country)", b);
         t.Texte(12, 83, 100, 9, $"{d.Destinataire.Ville?.ToUpperInvariant()}\n{Fmt.Date(d.DateLivraison)}", s);
         t.Cadre(10, 93, 105, 18);
-        t.Texte(11, 93.5, 100, 7, "4- Lieu et date de prise en charge de la marchandise\n    Place of delivery of the goods (place, country)", b);
+        t.Texte(11, 93.5, 100, 7, "4- Lieu et date de prise en charge de la marchandise\n    Place and date of taking over the goods", b);
         t.Texte(12, 101, 100, 5, d.Expediteur.Ville?.ToUpperInvariant(), s);
         t.Texte(12, 106, 40, 5, Fmt.Date(d.DateEnlevement), Police.Mono(9, true));
         t.Texte(55, 106, 58, 5, string.IsNullOrWhiteSpace(d.RefBl) ? null : $"BL : {d.RefBl}", s);
@@ -54,7 +54,7 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
 
         // 12 Réserves au chargement
         t.Cadre(115, 45, 85, 66);
-        t.Texte(116, 45.5, 83, 4, "12- RÉSERVES AU CHARGEMENT", b);
+        t.Texte(116, 45.5, 83, 4, "18- RÉSERVES AU CHARGEMENT", b);
         string[] gauche = ["Emballage insuffisant", "Emballage abîmé", "Marchandises abîmées", "Carton(s) ouvert(s)", "Carton(s) mouillé(s)",
             "Palette(s) instable(s)", "Points de sanglage non protégés", "Conditionnement non adapté"];
         string[] droite = ["Palettes cassées ou non conformes", "Accès au quai interdit pour contrôle", "Espace entre les palettes (risque d'affaissement)",
@@ -71,7 +71,7 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Texte(100, 111.5, 40, 6, "9- Nature de la marchandise\n    Nature of goods", p);
         t.Texte(142, 111.5, 18, 6, "11- Poids brut\n    Gross weight", p);
         t.Texte(161, 111.5, 18, 6, "12- Cubage\n    Volume", p);
-        t.Texte(180, 111.5, 20, 6, "13- Mètres linéaires\n    Linear meters", p);
+        t.Texte(180, 111.5, 20, 6, "Mètres linéaires\n    Linear meters", p);
         var detail = string.Join(" + ", d.Colis.Select(c => $"{c.Quantite.ToString("0.##", Fmt.Fr)} {c.Emballage}"));
         t.Texte(42, 119, 56, 10, detail, s);
         t.Texte(142, 119, 18, 5, Fmt.N(d.PoidsKg), s, Alignement.Droite);
@@ -308,7 +308,9 @@ public sealed class GabaritRecapPalettes(RecapPalettesDoc d) : IGabarit
     public void Dessiner(ITraceur t)
     {
         const int parPage = 32;
+        const int avecTotaux = 23;   // la dernière page garde la place des totaux et du solde final
         var pages = Math.Max(1, (int)Math.Ceiling(d.Lignes.Count / (double)parPage));
+        if (d.Lignes.Count - (pages - 1) * parPage > avecTotaux) pages++;   // totaux seuls sur une page de plus
         var cumul = d.SoldeInitial;
         string[] entetes = ["Date", "Dossier", "Expéditeur → destinataire", "Réf.", "Chargées", "Rendues", "Livrées", "Reçues", "Solde"];
         double[] xs = [12, 30, 50, 112, 136, 151, 166, 180, 194];

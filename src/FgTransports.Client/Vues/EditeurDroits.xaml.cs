@@ -64,17 +64,25 @@ public partial class EditeurDroits : UserControl
     {
         if (_ctx is null || _table is null) return;
         Grille.CommitEdit(DataGridEditingUnit.Row, true);
-        var accordes = new List<(long, string)>();
+        // Seules les cases changées depuis l'affichage partent : un changement fait entre-temps par un collègue n'est pas écrasé.
+        var ajouts = new List<(long, string)>();
+        var retraits = new List<(long, string)>();
         foreach (DataRow r in _table.Rows)
-        foreach (var tc in _types)
-            if (r["t" + tc.Id] is true) accordes.Add((tc.Id, (string)r["code"]));
-        // Les droits des types administrateur ne sont pas affichés : on ne les touche pas.
-        var admins = (await _ctx.Systeme.TypesCompteAsync()).Where(t => t.EstAdmin).Select(t => t.Id).ToHashSet();
-        accordes.AddRange((await _ctx.Systeme.DroitsAccordesAsync()).Where(x => admins.Contains(x.TypeCompteId)));
-        if (await Dialogues.EssayerAsync(() => _ctx.Systeme.EnregistrerDroitsAsync(accordes)))
         {
-            _table.AcceptChanges();
-            Notifications.Afficher("Droits enregistrés. Ils s'appliquent à la prochaine connexion des utilisateurs.");
+            if (r.RowState != DataRowState.Modified) continue;
+            foreach (var tc in _types)
+            {
+                var avant = r["t" + tc.Id, DataRowVersion.Original] is true;
+                var apres = r["t" + tc.Id] is true;
+                if (apres && !avant) ajouts.Add((tc.Id, (string)r["code"]));
+                if (avant && !apres) retraits.Add((tc.Id, (string)r["code"]));
+            }
+        }
+        if (ajouts.Count + retraits.Count == 0) { Notifications.Afficher("Aucun changement à enregistrer."); return; }
+        if (await Dialogues.EssayerAsync(() => _ctx.Systeme.EnregistrerDroitsAsync(ajouts, retraits)))
+        {
+            Notifications.Afficher("Droits enregistrés. La base les applique tout de suite ; les menus d'un collègue déjà connecté changent à sa prochaine connexion.");
+            await ChargerAsync();   // montre aussi ce que les collègues ont pu changer entre-temps
         }
     }
 

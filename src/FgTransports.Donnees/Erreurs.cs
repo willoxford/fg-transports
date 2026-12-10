@@ -54,8 +54,11 @@ public static class TraductionErreurs
             "FG005" => new DroitManquantException(pg.MessageText, pg.Detail),
             var s when s.StartsWith("FG", StringComparison.Ordinal) => new ErreurMetier(pg.MessageText, s, pg),
             PostgresErrorCodes.UniqueViolation => new ErreurMetier(MessageUnicite(pg), pg.SqlState, pg),
-            PostgresErrorCodes.ForeignKeyViolation when pg.MessageText.Contains("delete", StringComparison.OrdinalIgnoreCase)
-                || pg.MessageText.Contains("supprimer", StringComparison.OrdinalIgnoreCase) || pg.TableName != pg.ConstraintName
+            // « insert or update … » : la fiche choisie n'existe plus (supprimée par un collègue entre-temps) ;
+            // « update or delete … » : la fiche à supprimer est utilisée ailleurs.
+            PostgresErrorCodes.ForeignKeyViolation when pg.MessageText.Contains("insert", StringComparison.OrdinalIgnoreCase)
+                => new ErreurMetier("Enregistrement impossible : un élément choisi n'existe plus (un collègue l'a peut-être supprimé). Rechargez puis choisissez-en un autre.", pg.SqlState, pg),
+            PostgresErrorCodes.ForeignKeyViolation
                 => new ErreurMetier("Impossible de supprimer : cette fiche est utilisée ailleurs. Vous pouvez la désactiver à la place.", pg.SqlState, pg),
             PostgresErrorCodes.CheckViolation => new ErreurMetier($"Valeur refusée ({pg.ConstraintName}).", pg.SqlState, pg),
             PostgresErrorCodes.NotNullViolation => new ErreurMetier($"Le champ « {pg.ColumnName} » est obligatoire.", pg.SqlState, pg),

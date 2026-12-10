@@ -65,6 +65,11 @@ public sealed class Contexte : IAsyncDisposable
         Tarifs = new DepotTarifs(b);
         _ecouteur = new EcouteurChangements(b);
         _ecouteur.ChangementRecu += c => Application.Current?.Dispatcher.BeginInvoke(() => Distribuer(c));
+        // Après une coupure (VPN, réseau), chaque écran ouvert relit ses données : les changements faits entre-temps ailleurs apparaissent.
+        _ecouteur.Rattrapage += () => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            foreach (var table in _abonnements.Keys.ToList()) Distribuer(new Changement(table, null, 'U', null));
+        });
         _ecouteur.EtatLiaison += ok => Application.Current?.Dispatcher.BeginInvoke(() => LiaisonTempsReel?.Invoke(ok));
         _presence = new DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
         _presence.Tick += async (_, _) => await VerifierPresenceAsync();

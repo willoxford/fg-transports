@@ -126,6 +126,7 @@ public partial class App : Application
     {
         using var mutex = new Mutex(true, OutilsWindows.MutexPlanificateur, out var seul);
         if (!seul || Installation is not { } inst) { Shutdown(0); return; }
+        try { File.WriteAllText(OutilsWindows.FichierPlanificateur(inst), Environment.ProcessId.ToString()); } catch { }
         await PlanificateurLocal.ExecuterAsync(inst, CancellationToken.None);
         Shutdown(0);
     }

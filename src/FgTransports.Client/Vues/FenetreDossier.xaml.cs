@@ -828,7 +828,7 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     private async Task ChangementRecuAsync(IReadOnlyList<Changement> ch)
     {
-        if (_ctx is null || _d.Id == 0 || !ch.Any(c => c.Id == _d.Id)) return;
+        if (_ctx is null || _d.Id == 0 || !ch.Any(c => c.Id == _d.Id || c.Id is null)) return;   // sans numéro : relecture après une coupure
         try
         {
             var actuelle = await _ctx.Dossiers.LireLigneAsync(_d.Id);

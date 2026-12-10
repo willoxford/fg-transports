@@ -394,6 +394,40 @@ Rapport : `docs/audits/2026-12-audit-nuit.md`.
 - **Date de facture** : `exiger_date_chronologique` refuse toute date après `current_date` ; le paramètre est supprimé.
 - **Dossiers annulés de Winfret** : repris tels quels (statut conservé), sans traitement particulier.
 
+### Version 1.13.0 (migration 0021, audit de nuit n°2)
+- **Avoirs** : `emettre_avoir` ignore les lignes sans dossier pour les statuts (plus de `dossier_id` nul) ; numéro pris
+  par `fg.numero_facture()` (interne). `v_factures_suivi.reste` : un avoir rattaché vaut 0 ; la facture d'origine vaut
+  TTC − réglé + Σ(avoir TTC − réglé sur l'avoir).
+- **Numérotation** : `prochain_numero('FACTURE')` refusé à `fg_app` ; seules `emettre_facture`/`emettre_avoir` numérotent.
+- **Sécurité** : `parametre`, `regime_tva_tiers`, `attendu_facture_fournisseur` exigent une session pour `fg_app` ;
+  `poser_statut` (publique) force l'origine `MANUEL`, `poser_statut_interne` (non exécutable par `fg_app`) sert à
+  `document_statut`. `a_droit`, `session_valide`, `ouvrir_session` exigent `types_compte.actif`. Fonctions internes
+  fermées à PUBLIC : `dossier_recalculer_totaux`, `gasoil_hausse_du_dossier`, `gasoil_recalculer_dossier`,
+  `gasoil_totaliser`, `facture_totaliser`, `exiger_date_chronologique`, `en_reprise`, `reprise_*`, `generer_etapes`,
+  `recopier_chauffeur` (les déclencheurs gasoil passent en `security definer`). Le réglage
+  `alter default privileges … in schema fg revoke … from public` n'a pas d'effet : chaque fonction interne est fermée
+  explicitement. Déclencheurs `b_droits` sur `etapes` (groupages.modifier), `trajets` (suppression : parametres.modifier),
+  `documents` (suppression : dossiers.modifier), `impressions` (modification : parametres.modifier).
+- **Verrous** : `pg_advisory_xact_lock` dans `appliquer/modifier/annuler_hausse_gasoil` et `grille_enregistrer` (par client).
+- **Codes postaux** : déclencheur renommé `a00_code_postal` (avant `a0_normaliser`), `adresse_norm` recalculée.
+- **Reprise** : `reprise_date` (ISO ou JJ/MM/AAAA), `reprise_pays` (conversion, code, nom), domaine de conversion
+  `NATURE_FACTURE` ; `reprise_integrer` saute les dossiers facturés/verrouillés et refuse un numéro de dossier ou de
+  groupage déjà pris hors correspondances, reprend les avoirs après les factures, refuse une facture sans date ou
+  future, pointe les règlements sur une facture du même client (alerte sinon), cherche un suffixe de code libre.
+  Côté C#, `Entites.Prealables`/`EtapesASauter` : une étape n'est pas intégrée si une lecture dont elle dépend a échoué.
+- **Poste local** : `RestaurerAsync` met à niveau (ou amorce) la base temporaire avant l'échange, puis échange par
+  renommage (`_ancienne`). `AmorcerAsync` règle le fuseau `Europe/Paris` avec le compte administrateur. Verrou fichier
+  `config/operation.verrou` (mise à jour, retour arrière ; le lancement attend). `EtatInstallation.OutilsRemplacesMiseAJour`.
+  Réparation sans sauvegarde ou ratée : message, marqueur gardé ; une restauration choisie par l'utilisateur l'efface.
+  Base d'une installation interrompue mise de côté (`systeme/base_abandonnee_…`). Planificateur arrêté par son numéro
+  de processus (`config/planificateur.pid`) et relancé après restauration/réinitialisation.
+- **Temps réel** : `EcouteurChangements.Rattrapage` après une coupure ; `Contexte` diffuse un changement sans numéro à
+  chaque table suivie (les fiches ouvertes vérifient leur version).
+- **Paramétrage** : `EnregistrerDroitsAsync(ajouts, retraits)` ; numéros et versions posés après validation de la
+  transaction ; signaux d'un collègue repérés pendant un enregistrement ; message de clé étrangère distingué.
+- **Documents** : `DepotImpressions.GrosNumeroEtiquette`, `SousTraitantDeLaLigne` (règle de `v_achats_attendus`),
+  relance paginée, récap palettes avec page de totaux, libellés CMR.
+
 ## 8. Migrations
 - Fichiers `src/FgTransports.Donnees/Migrations/NNNN_nom.sql`, appliqués dans l'ordre par `FgOutils migrer`,
   chacun dans une transaction, une seule fois (table `fg.migrations` avec empreinte : une migration déjà appliquée ne

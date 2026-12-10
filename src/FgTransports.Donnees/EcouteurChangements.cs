@@ -24,6 +24,12 @@ public sealed class EcouteurChangements : IAsyncDisposable
     /// <summary>Appelé quand la liaison temps réel est perdue (false) ou rétablie (true).</summary>
     public event Action<bool>? EtatLiaison;
 
+    /// <summary>
+    /// Appelé quand la liaison revient après une coupure : les signaux envoyés pendant la coupure sont perdus
+    /// (la base ne les garde pas), les écrans doivent donc tout relire.
+    /// </summary>
+    public event Action? Rattrapage;
+
     public EcouteurChangements(Base b) : this(b.ChaineConnexionSession) { }
 
     public EcouteurChangements(string chaineConnexion)
@@ -52,6 +58,7 @@ public sealed class EcouteurChangements : IAsyncDisposable
     private async Task BoucleAsync(CancellationToken ct)
     {
         var attente = TimeSpan.FromSeconds(1);
+        var coupe = false;
         while (!ct.IsCancellationRequested)
         {
             try
@@ -64,12 +71,14 @@ public sealed class EcouteurChangements : IAsyncDisposable
                 };
                 await using (var cmd = new NpgsqlCommand($"listen {Canal}", cnx)) await cmd.ExecuteNonQueryAsync(ct);
                 EtatLiaison?.Invoke(true);
+                if (coupe) { coupe = false; Rattrapage?.Invoke(); }
                 attente = TimeSpan.FromSeconds(1);
                 while (!ct.IsCancellationRequested) await cnx.WaitAsync(ct);
             }
             catch (OperationCanceledException) { break; }
             catch
             {
+                coupe = true;
                 EtatLiaison?.Invoke(false);
                 try { await Task.Delay(attente, ct); } catch (OperationCanceledException) { break; }
                 attente = TimeSpan.FromSeconds(Math.Min(30, attente.TotalSeconds * 2));

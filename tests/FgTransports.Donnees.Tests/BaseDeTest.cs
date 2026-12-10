@@ -55,3 +55,7 @@ public sealed class BaseDeTest : IAsyncLifetime
 
 [CollectionDefinition("base")]
 public sealed class CollectionBase : ICollectionFixture<BaseDeTest>;
+
+/// <summary>Une seconde base, pour les tests qui faussent les chiffres de contrôle des autres (reprise).</summary>
+[CollectionDefinition("base reprise", DisableParallelization = true)]
+public sealed class CollectionBaseReprise : ICollectionFixture<BaseDeTest>;

@@ -33,7 +33,17 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     {
         if (inst.EstInstallee) throw new InvalidOperationException($"FG Transports est déjà installé dans {inst.Racine}.");
         if (Directory.Exists(inst.DossierDonnees))
-            throw new InvalidOperationException($"Le dossier {inst.Racine} contient déjà une base. Choisissez un autre dossier, ou désinstallez d'abord.");
+        {
+            // Reste d'une installation interrompue (pas d'état d'installation) : on l'arrête et on le met de côté, sans rien effacer.
+            try { await Serveur.ArreterAsync(ct); } catch { /* déjà arrêtée */ }
+            var cote = Path.Combine(Path.GetDirectoryName(inst.DossierDonnees)!, $"base_abandonnee_{DateTime.Now:yyyyMMdd_HHmmss}");
+            try { Directory.Move(inst.DossierDonnees, cote); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException($"Le dossier {inst.Racine} contient la base d'une installation interrompue, encore utilisée. " +
+                                                    "Redémarrez le PC, puis relancez l'installation.");
+            }
+        }
         if (!DossierInstallable(inst.Racine))
             throw new InvalidOperationException($"Le dossier {inst.Racine} contient déjà d'autres fichiers. Choisissez un dossier vide " +
                                                 "(par exemple « FG-Transports-Test ») : la désinstallation supprime tout ce qu'il contient.");
@@ -134,6 +144,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// <summary>Démarre la base si besoin et donne le programme à lancer.</summary>
     public async Task<string> PreparerLancementAsync(CancellationToken ct = default)
     {
+        using (PrendreVerrouOperation()) { }   // une mise à jour en cours sur ce PC : on ne lance pas en plein milieu
         await Serveur.DemarrerAsync(ct);
         await ReparerMiseAJourInterrompueAsync(null, ct);
         var etat = inst.LireEtat();
@@ -219,7 +230,6 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             p?.Report("Copie de sécurité de l'état actuel…");
             securite = await SauvegarderAsync("avant restauration", ct: ct);
         }
-        var garde = securite is null ? "" : $"\nVos données d'avant sont aussi gardées dans {Path.GetFileName(securite)}.";
         p?.Report("Restauration…");
         var etat = inst.LireEtat();
         await Serveur.DemarrerAsync(ct);
@@ -244,21 +254,41 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             throw new InvalidOperationException(refus + "\nVos données actuelles n'ont pas été touchées.");
         }
 
+        // Mise à niveau et réglages de la base (fuseau horaire, accès) AVANT l'échange : si elle échoue,
+        // les données actuelles n'ont pas bougé.
+        var chaineTemporaire = Serveur.ChaineAdmin(etat, BaseTemporaire);
+        try
+        {
+            if (migrer) await Migrateur.MigrerAsync(chaineTemporaire, ct);
+            else
+            {
+                await using var c = new NpgsqlConnection(chaineTemporaire);
+                await c.OpenAsync(ct);
+                await Migrateur.AmorcerAsync(c, ct);
+            }
+        }
+        catch (Exception ex)
+        {
+            await SupprimerBaseTemporaireAsync(etat);
+            throw new InvalidOperationException("Cette sauvegarde n'a pas pu être mise à niveau pour cette version : vos données actuelles n'ont pas été touchées.\n\nDétail : " + ex.Message, ex);
+        }
+
+        // Échange sans moment « sans base » : l'actuelle est renommée, la restaurée prend sa place, puis l'ancienne est supprimée.
         NpgsqlConnection.ClearAllPools();
         await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, "postgres")))
         {
             await c.OpenAsync(ct);
-            await c.ExecuteAsync($"drop database if exists {InstallationLocale.NomBase} with (force)");
-            await c.ExecuteAsync($"alter database {BaseTemporaire} rename to {InstallationLocale.NomBase}");
-        }
-        if (migrer)
-        {
-            try { await Migrateur.MigrerAsync(Serveur.ChaineAdmin(etat), ct); }
-            catch (Exception ex)
+            await c.ExecuteAsync($"drop database if exists {BaseAncienne} with (force)");
+            if (await c.ExecuteScalarAsync<bool>("select exists (select 1 from pg_database where datname = @n)", new { n = InstallationLocale.NomBase }))
             {
-                throw new InvalidOperationException("La sauvegarde a été remise, mais sa mise à niveau pour cette version a échoué : " + ex.Message + garde, ex);
+                await c.ExecuteAsync("select pg_terminate_backend(pid) from pg_stat_activity where datname = @n and pid <> pg_backend_pid()", new { n = InstallationLocale.NomBase });
+                await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} rename to {BaseAncienne}");
             }
+            await c.ExecuteAsync($"alter database {BaseTemporaire} rename to {InstallationLocale.NomBase}");
+            await c.ExecuteAsync($"drop database if exists {BaseAncienne} with (force)");
         }
+        if (copieAvant && inst.LireEtat() is { MiseAJourEnCours: not null } e)
+            AbandonnerMiseAJourInterrompue(e);   // l'utilisateur a choisi ses données : la mise à jour interrompue est oubliée
         // Les comptes du logiciel gardent leurs mots de passe (ils sont propres au PC, pas à la sauvegarde).
         inst.Noter($"Restauration de {fichier}");
         p?.Report("Restauration terminée.");
@@ -266,6 +296,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     }
 
     private const string BaseTemporaire = InstallationLocale.NomBase + "_restauration";
+    private const string BaseAncienne = InstallationLocale.NomBase + "_ancienne";
 
     private async Task SupprimerBaseTemporaireAsync(EtatInstallation etat)
     {
@@ -327,6 +358,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     public async Task AppliquerMiseAJourAsync(string dossierContenu, string version, string? programmeOutils,
         IProgress<string>? p = null, CancellationToken ct = default)
     {
+        using var verrou = PrendreVerrouOperation();
         await ReparerMiseAJourInterrompueAsync(p, ct);
         var etat = inst.LireEtat();
         if (etat.VersionActuelle == version) throw new InvalidOperationException($"La version {version} est déjà installée.");
@@ -354,6 +386,8 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
                 Directory.CreateDirectory(inst.DossierOutilsPrecedents);
                 if (File.Exists(ProgrammeOutils)) File.Copy(ProgrammeOutils, Path.Combine(inst.DossierOutilsPrecedents, NomOutils), overwrite: true);
                 outilsRemplaces = true;
+                etat.OutilsRemplacesMiseAJour = true;
+                inst.EcrireEtat(etat);
                 File.Copy(programmeOutils, ProgrammeOutils, overwrite: true);
             }
         }
@@ -369,6 +403,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
                 try { Directory.Delete(cible, true); } catch { }
                 etat.MiseAJourEnCours = null;
                 etat.SauvegardeMiseAJourEnCours = null;
+                etat.OutilsRemplacesMiseAJour = false;
                 inst.EcrireEtat(etat);
             }
             catch (Exception ex2)
@@ -389,6 +424,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         etat.DateMiseAJour = DateTime.Now;
         etat.MiseAJourEnCours = null;
         etat.SauvegardeMiseAJourEnCours = null;
+        etat.OutilsRemplacesMiseAJour = false;
         inst.EcrireEtat(etat);
         NettoyerVersions(etat);
         NettoyerSauvegardesMisesAJour(etat);
@@ -405,15 +441,55 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         var etat = inst.LireEtat();
         if (etat.MiseAJourEnCours is null) return false;
         p?.Report("Une mise à jour a été interrompue : remise en état…");
-        if (etat.SauvegardeMiseAJourEnCours is { } s && File.Exists(s))
-            await RestaurerAsync(s, ct: ct, copieAvant: false, migrer: false, controler: false);
-        if (etat.MiseAJourEnCours != etat.VersionActuelle)
-            try { Directory.Delete(inst.DossierVersion(etat.MiseAJourEnCours), true); } catch { }
-        inst.Noter($"Mise à jour interrompue vers {etat.MiseAJourEnCours} : données et version {etat.VersionActuelle} remises.");
+        var s = etat.SauvegardeMiseAJourEnCours;
+        if (s is null || !File.Exists(s))
+            throw new InvalidOperationException(
+                $"Une mise à jour vers la version {etat.MiseAJourEnCours} a été interrompue, et la sauvegarde faite juste avant est introuvable.\n\n" +
+                "Utilisez « Restaurer une sauvegarde » pour remettre vos données d'une sauvegarde : le logiciel repartira de là.");
+        try { await RestaurerAsync(s, ct: ct, copieAvant: false, migrer: false, controler: false); }
+        catch (Exception ex)
+        {
+            inst.Noter("Échec de la remise en état après une mise à jour interrompue : " + ex);
+            throw new InvalidOperationException(
+                $"Une mise à jour vers la version {etat.MiseAJourEnCours} a été interrompue, et la remise en état automatique a échoué.\n\n" +
+                $"Vos données sont dans la sauvegarde « {Path.GetFileName(s)} » (dossier Sauvegardes\\Avant mises a jour).\n" +
+                "Utilisez « Restaurer une sauvegarde » pour la remettre (ou en remettre une autre) : le logiciel repartira de là.\n\n" +
+                $"Détail : {ex.Message}", ex);
+        }
+        AbandonnerMiseAJourInterrompue(etat);
+        inst.Noter($"Mise à jour interrompue : données et version {etat.VersionActuelle} remises.");
+        return true;
+    }
+
+    /// <summary>Défait ce qu'une mise à jour interrompue a laissé (version à moitié copiée, outils remplacés) et l'oublie.</summary>
+    private void AbandonnerMiseAJourInterrompue(EtatInstallation etat)
+    {
+        if (etat.MiseAJourEnCours is { } v && v != etat.VersionActuelle)
+            try { Directory.Delete(inst.DossierVersion(v), true); } catch { }
+        var precedent = Path.Combine(inst.DossierOutilsPrecedents, NomOutils);
+        if (etat.OutilsRemplacesMiseAJour && File.Exists(precedent))
+            try { File.Copy(precedent, ProgrammeOutils, overwrite: true); } catch { /* outil en cours d'utilisation : remis à la prochaine mise à jour */ }
         etat.MiseAJourEnCours = null;
         etat.SauvegardeMiseAJourEnCours = null;
+        etat.OutilsRemplacesMiseAJour = false;
         inst.EcrireEtat(etat);
-        return true;
+    }
+
+    /// <summary>
+    /// Une seule grosse opération à la fois sur ce PC (mise à jour, retour arrière) ; un lancement attend qu'elle soit finie.
+    /// Le verrou est un fichier ouvert en exclusif : il se libère tout seul si le programme s'arrête.
+    /// </summary>
+    private FileStream PrendreVerrouOperation()
+    {
+        Directory.CreateDirectory(inst.DossierConfig);
+        try
+        {
+            return new FileStream(Path.Combine(inst.DossierConfig, "operation.verrou"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException)
+        {
+            throw new InvalidOperationException("Une mise à jour est en cours sur ce PC : attendez qu'elle soit terminée, puis relancez FG Transports.");
+        }
     }
 
     /// <summary>Garde les 5 dernières sauvegardes « avant mise à jour » (et celle qui sert au retour arrière).</summary>
@@ -444,6 +520,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// </summary>
     public async Task<string> RevenirAsync(IProgress<string>? p = null, CancellationToken ct = default)
     {
+        using var verrou = PrendreVerrouOperation();
         await ReparerMiseAJourInterrompueAsync(p, ct);
         var etat = inst.LireEtat();
         if (RetourPossible() is not { } retour) throw new InvalidOperationException("Il n'y a pas de version précédente à remettre.");

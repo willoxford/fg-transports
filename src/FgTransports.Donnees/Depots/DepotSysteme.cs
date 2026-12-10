@@ -59,16 +59,18 @@ public sealed class DepotSysteme(Base b)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<(long, string)>)(await c.QueryAsync<(long, string)>(
             "select type_compte_id, droit_code from fg.types_compte_droits")).AsList());
 
-    /// <summary>Remplace les droits accordés par la liste donnée (une seule transaction).</summary>
-    public Task EnregistrerDroitsAsync(IReadOnlyCollection<(long TypeCompteId, string Droit)> accordes)
+    /// <summary>
+    /// Enregistre seulement les cases changées à l'écran (une seule transaction) : ce qu'un collègue a changé entre-temps
+    /// sur d'autres cases, et les droits des types de compte qui ne sont pas à l'écran (inactifs, créés depuis), restent.
+    /// </summary>
+    public Task EnregistrerDroitsAsync(IReadOnlyCollection<(long TypeCompteId, string Droit)> ajouts,
+                                       IReadOnlyCollection<(long TypeCompteId, string Droit)> retraits)
         => b.EnTransactionAsync(async (c, tx) =>
         {
-            var actuels = (await c.QueryAsync<(long, string)>("select type_compte_id, droit_code from fg.types_compte_droits", transaction: tx)).ToHashSet();
-            var voulus = accordes.ToHashSet();
-            foreach (var (t, d) in actuels.Except(voulus))
+            foreach (var (t, d) in retraits)
                 await c.ExecuteAsync("delete from fg.types_compte_droits where type_compte_id = @t and droit_code = @d", new { t, d }, tx);
-            foreach (var (t, d) in voulus.Except(actuels))
-                await c.ExecuteAsync("insert into fg.types_compte_droits (type_compte_id, droit_code) values (@t, @d)", new { t, d }, tx);
+            foreach (var (t, d) in ajouts)
+                await c.ExecuteAsync("insert into fg.types_compte_droits (type_compte_id, droit_code) values (@t, @d) on conflict do nothing", new { t, d }, tx);
         });
 
     public Task DefinirMotDePasseAsync(long utilisateurId, string motDePasse, bool provisoire = true)

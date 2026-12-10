@@ -342,6 +342,21 @@ Rien de nouveau à apprendre. Quelques vérifications simples :
 - « Restaurer » : choisissez un fichier qui n'est pas une sauvegarde (un PDF renommé en .dump) : refusé, et vos
   données sont toujours là.
 
+17 quater. AUDIT DE NUIT N°2 (version 1.13.0)
+--------------------------------------------
+Rien de nouveau à apprendre. Quelques vérifications simples :
+- Lettre de relance : pour un client qui a plus de 20 factures impayées, toutes sont listées (sur deux pages s'il le
+  faut), et le total correspond à la liste.
+- Étiquettes : pour un destinataire en Corse, le gros numéro est 2A ou 2B. Pour un destinataire belge, c'est « BE ».
+- Confirmation d'affrètement : sur un dossier avec un sous-traitant à l'enlèvement et un autre à la livraison, chacun
+  ne voit que son prix.
+- Paramètres > Droits par type de compte : cochez une case, enregistrez. Seule cette case change.
+- Paramètres > Types de compte : décochez « Actif » sur un type. Ses utilisateurs ne peuvent plus se connecter.
+  Recochez-le ensuite.
+- Coupez le Wi-Fi ou le câble réseau une minute pendant que FG Transports est ouvert, puis rebranchez : les listes se
+  remettent à jour toutes seules.
+- Récapitulatif palettes Europe d'un client avec beaucoup de mouvements : le solde final est toujours lisible en bas.
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.
