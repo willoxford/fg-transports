@@ -481,3 +481,10 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 2. Plannings : cliquez sur ◀ ou ▶ à droite du titre d'un planning : il change de place. Relancez : l'ordre est gardé.
 3. L'onglet « Arrivages » n'apparaît plus.
 
+22. SERVICES, SENS ET PETITS RÉGLAGES (version 1.22.0)
+1. Nouveau dossier : la liste Service ne propose que STANDARD, RÉGIONAL, STOCK IN, STOCK OUT, AFFRÈTEMENT, PRESTA ;
+   la liste Sens que Lille livraison et Bordeaux livraison.
+2. Donneur d'ordre : tapez le début d'un code, cliquez une fois sur le tiers dans la liste : il est choisi.
+3. Métrage : la case s'appelle « saisi à la main ». Laissez-la décochée : le métrage se calcule avec la quantité et
+   l'emballage (Paramètres > Emballages, colonne « Mètres linéaires par unité »).
+

@@ -191,9 +191,15 @@ public partial class SelecteurTiers : UserControl
         }
     }
 
-    private void Liste_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    /// <summary>Un seul clic sur un tiers de la liste le choisit.</summary>
+    private void Liste_Clic(object sender, MouseButtonEventArgs e)
     {
-        if (Liste.SelectedItem is TiersLigne t) { Choisir(t); Saisie.Focus(); }
+        if (e.OriginalSource is not DependencyObject o
+            || ItemsControl.ContainerFromElement(Liste, o) is not ListBoxItem { DataContext: TiersLigne t }) return;
+        e.Handled = true;
+        Choisir(t);
+        Saisie.Focus();
+        Avancer();
     }
 
     private void Saisie_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)

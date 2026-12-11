@@ -13,7 +13,7 @@
         <Popup x:Name="Propositions" PlacementTarget="{Binding ElementName=Saisie}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
             <Border Background="White" BorderBrush="{StaticResource Primaire}" BorderThickness="1" CornerRadius="3">
                 <ListBox x:Name="Liste" MaxHeight="280" MinWidth="520" BorderThickness="0"
-                         PreviewKeyDown="Liste_PreviewKeyDown" MouseDoubleClick="Liste_MouseDoubleClick">
+                         PreviewKeyDown="Liste_PreviewKeyDown" PreviewMouseLeftButtonUp="Liste_Clic">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" ToolTip="{Binding InfoInfobulle, Converter={StaticResource TexteVersInfobulle}}">

@@ -513,6 +513,12 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.22.0 (migration 0028 — services et sens de la reprise)
+- Conversions SERVICE LILLEINTRA → REGIONAL et HAYON → STANDARD. Services créés par la reprise (libellé = code) :
+  dossiers et tiers passés sur le service converti, puis service supprimé (désactivé s'il sert encore).
+  Sens créés par la reprise (ex. DEPART) : désactivés (supprimés s'ils ne servent plus). Décision en attente pour DEPART.
+- `SelecteurTiers` : un clic dans la liste choisit le tiers. Libellés « saisi à la main » (métrage) et « Échange palettes Europe… ».
+
 ### Version 1.21.0 (interface)
 - Style `OngletPrincipal` / `OngletsPrincipaux` : rangée d'onglets de la fenêtre principale sur fond `Primaire`.
 - `EcranPlannings` : flèches gauche/droite (`DecalerAsync`) en plus du glisser-déposer, même mémorisation `plannings.ordre`.

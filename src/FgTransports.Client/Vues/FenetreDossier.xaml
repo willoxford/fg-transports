@@ -146,7 +146,7 @@
                                         <TextBlock Grid.Column="2" Text="ml" Style="{StaticResource Libelle}" />
                                         <TextBox x:Name="ChampMl" Grid.Column="3" Text="{Binding Ml, StringFormat=0.00, UpdateSourceTrigger=LostFocus}" LostFocus="ChampMl_LostFocus"
                                                  ToolTip="Calculé d'après les emballages. Tapez une autre valeur pour le forcer." />
-                                        <CheckBox Grid.Column="4" x:Name="CaseMlForce" Content="forcé" IsChecked="{Binding MlForce}" Click="Recalculer" />
+                                        <CheckBox Grid.Column="4" x:Name="CaseMlForce" Content="saisi à la main" IsChecked="{Binding MlForce}" ToolTip="Coché : le métrage tapé est gardé tel quel. Décoché : il est recalculé tout seul (quantité × mètres linéaires de l'emballage). Se coche tout seul quand vous tapez un métrage différent du calcul." Click="Recalculer" />
                                         <TextBlock Grid.Column="5" x:Name="TextePoidsTaxable" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" />
                                     </Grid>
                                     <WrapPanel Margin="0,6,0,0">
@@ -154,8 +154,8 @@
                                         <CheckBox x:Name="CasePalettes" Content="Palettes consignées (Europe)" IsChecked="{Binding PalettesConsignees}" Click="Recalculer" />
                                         <TextBlock Text="Nombre" Style="{StaticResource Libelle}" />
                                         <TextBox x:Name="ChampPalettesNombre" Width="50" Text="{Binding PalettesNombre, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
-                                        <Button x:Name="BoutonPalettes" Content="Grille palettes…" Tag="&#xE8FD;" Margin="6,0,0,0" Click="Palettes_Click"
-                                                ToolTip="Palettes Europe chargées, rendues, livrées, reçues (retour de la CMR signée)" />
+                                        <Button x:Name="BoutonPalettes" Content="Échange palettes Europe…" Tag="&#xE8FD;" Margin="6,0,0,0" Click="Palettes_Click"
+                                                ToolTip="À remplir avec la CMR signée : palettes Europe chargées et rendues à l'enlèvement, livrées et récupérées à la livraison. Met à jour le solde de palettes de chaque client (onglet Palettes Europe)." />
                                         <TextBlock x:Name="TexteSoldePalettes" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="8,0,10,0" />
                                         <CheckBox x:Name="CaseAdr" Content="Matières dangereuses (ADR)" IsChecked="{Binding Adr}" Click="Recalculer" Margin="10,3,14,3" />
                                     </WrapPanel>
