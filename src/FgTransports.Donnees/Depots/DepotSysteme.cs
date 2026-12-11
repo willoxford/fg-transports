@@ -41,6 +41,19 @@ public sealed class UtilisateurConnecte
     public DateTime Depuis { get; set; }
 }
 
+/// <summary>Résultat de l'ouverture d'une fiche : main prise, ou qui l'a déjà.</summary>
+public sealed class EtatVerrou
+{
+    public bool ALaMain { get; set; }
+    public string? NomComplet { get; set; }
+    public string? Machine { get; set; }
+    public DateTime? Depuis { get; set; }
+
+    /// <summary>« Ouvert par Jordan Exploit (PC-02) depuis 09:12 ».</summary>
+    public string Texte => ALaMain ? "" :
+        $"Ouvert par {NomComplet}{(string.IsNullOrWhiteSpace(Machine) ? "" : $" ({Machine})")}{(Depuis is { } d ? $" depuis {d.ToLocalTime():HH:mm}" : "")}";
+}
+
 /// <summary>Utilisateurs, droits, journal, verrous, préférences, version minimale.</summary>
 public sealed class DepotSysteme(Base b)
 {
@@ -105,12 +118,16 @@ public sealed class DepotSysteme(Base b)
              limit @Limite
             """, f)).AsList());
 
-    // ----- Verrous visibles -----
+    // ----- Verrou des fiches -----
 
-    /// <summary>Note que la fiche est ouverte ici et retourne les autres personnes qui l'ont ouverte.</summary>
-    public Task<IReadOnlyList<UtilisateurConnecte>> OuvrirFicheAsync(string objetType, long objetId)
-        => b.AvecConnexionAsync(async c => (IReadOnlyList<UtilisateurConnecte>)(await c.QueryAsync<UtilisateurConnecte>(
-            "select login, nom_complet, machine, depuis from fg.prendre_verrou(@objetType, @objetId)", new { objetType, objetId })).AsList());
+    /// <summary>
+    /// Ouvre une fiche (dossier, groupage, tiers) : prend la main si personne ne l'a,
+    /// sinon indique qui l'a (la fiche est alors en lecture seule).
+    /// </summary>
+    public Task<EtatVerrou> OuvrirFicheAsync(string objetType, long objetId)
+        => b.AvecConnexionAsync(c => c.QuerySingleAsync<EtatVerrou>(
+            "select a_la_main as ALaMain, nom_complet as NomComplet, machine as Machine, depuis as Depuis from fg.ouvrir_fiche(@objetType, @objetId)",
+            new { objetType, objetId }));
 
     public Task FermerFicheAsync(string objetType, long objetId)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.liberer_verrou(@objetType, @objetId)", new { objetType, objetId }));

@@ -84,7 +84,7 @@
             <!-- ======================= Commande ======================= -->
             <TabItem Header="Commande">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <Grid Margin="6,8">
+                    <Grid x:Name="ContenuCommande" Margin="6,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="16" />
@@ -103,7 +103,7 @@
                                               ToolTip="Zone de livraison" />
                                     <TextBlock Grid.Column="2" Text="Service" Style="{StaticResource LibelleObligatoire}" />
                                     <ComboBox x:Name="ChampService" Grid.Column="3" DisplayMemberPath="Code" SelectedValuePath="Id" SelectedValue="{Binding ServiceId}" />
-                                    <CheckBox Grid.Row="1" Grid.Column="1" Content="Facturable" IsChecked="{Binding Facturable}" ToolTip="Décochez pour un transport non facturé (ex. transport de service)" />
+                                    <CheckBox x:Name="CaseFacturable" Grid.Row="1" Grid.Column="1" Content="Facturable" IsChecked="{Binding Facturable}" ToolTip="Décochez pour un transport non facturé (ex. transport de service)" />
                                     <TextBlock Grid.Row="2" Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
                                     <c:SelecteurTiers x:Name="ChampDonneurOrdre" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
                                     <TextBlock Grid.Row="3" Text="Expéditeur" Style="{StaticResource LibelleObligatoire}" />
@@ -153,7 +153,7 @@
                                         <CheckBox Content="Hayon" IsChecked="{Binding Hayon}" />
                                         <CheckBox x:Name="CasePalettes" Content="Palettes consignées (Europe)" IsChecked="{Binding PalettesConsignees}" Click="Recalculer" />
                                         <TextBlock Text="Nombre" Style="{StaticResource Libelle}" />
-                                        <TextBox Width="50" Text="{Binding PalettesNombre, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
+                                        <TextBox x:Name="ChampPalettesNombre" Width="50" Text="{Binding PalettesNombre, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
                                         <Button x:Name="BoutonPalettes" Content="Grille palettes…" Tag="&#xE8FD;" Margin="6,0,0,0" Click="Palettes_Click"
                                                 ToolTip="Palettes Europe chargées, rendues, livrées, reçues (retour de la CMR signée)" />
                                         <TextBlock x:Name="TexteSoldePalettes" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="8,0,10,0" />
@@ -257,7 +257,7 @@
 
             <!-- ======================= Préfacturation ======================= -->
             <TabItem Header="Préfacturation">
-                <DockPanel Margin="6,8">
+                <DockPanel x:Name="ContenuPrefact" Margin="6,8">
                     <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8" TextWrapping="Wrap"
                                Text="Le prix de vente est celui de la commande du client. Les lignes par défaut viennent du donneur d'ordre. Pour un dossier affrété, saisissez le prix d'achat et le sous-traitant." />
                     <TextBlock x:Name="TextePrixGrille" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
@@ -319,7 +319,7 @@
 
             <!-- ======================= Autres infos ======================= -->
             <TabItem Header="Autres infos">
-                <StackPanel Margin="6,8" MaxWidth="640" HorizontalAlignment="Left">
+                <StackPanel x:Name="ContenuAutres" Margin="6,8" MaxWidth="640" HorizontalAlignment="Left">
                     <TextBlock Text="Champs peu utilisés (repris de Winfret)" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -332,7 +332,7 @@
                         <TextBlock Grid.Row="3" Text="Contre-remboursement (€)" Style="{StaticResource Libelle}" />
                         <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ContreRemboursement, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
                         <TextBlock Grid.Row="4" Text="Volume (m³)" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding VolumeM3, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
+                        <TextBox x:Name="ChampVolume" Grid.Row="4" Grid.Column="1" Text="{Binding VolumeM3, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
                     </Grid>
                 </StackPanel>
             </TabItem>

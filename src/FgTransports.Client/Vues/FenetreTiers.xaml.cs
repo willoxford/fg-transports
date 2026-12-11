@@ -36,6 +36,9 @@ public partial class FenetreTiers : Window, IEnregistrable
     private bool _doublonsVerifies;
     private bool _fermetureAcceptee;
     private IDisposable? _abonnement;
+    private IDisposable? _abonnementVerrou;
+    /// <summary>Vrai quand un collègue a la main sur cette fiche : on la consulte sans pouvoir la modifier.</summary>
+    private bool _lectureSeule;
     private RibTiers? _ribCourant;
     private GenerateurCodeTiers _generateur = new();
 
@@ -51,6 +54,7 @@ public partial class FenetreTiers : Window, IEnregistrable
         OngletRib.Visibility = ctx.Droits.A(Droits.TiersRib) ? Visibility.Visible : Visibility.Collapsed;
         OngletHistorique.Visibility = ctx.Droits.A(Droits.JournalConsulter) ? Visibility.Visible : Visibility.Collapsed;
         _abonnement = ctx.AbonnerTable("tiers", async ch => await ChangementRecuAsync(ch));
+        _abonnementVerrou = ctx.AbonnerTable("verrous.tiers", async ch => await VerrouLibereAsync(ch));
     }
 
     // ------------------------------------------------------------------ ouverture
@@ -159,18 +163,39 @@ public partial class FenetreTiers : Window, IEnregistrable
             GrilleHistorique.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "tiers", _fiche.Id, null, 500));
     }
 
+    /// <summary>Le premier qui ouvre la fiche en a la main ; pour les autres, elle est en lecture seule.</summary>
     private async Task AfficherVerrouAsync()
     {
         if (_ctx is null || _fiche.Id == 0) return;
         try
         {
-            var autres = await _ctx.Systeme.OuvrirFicheAsync("tiers", _fiche.Id);
-            BandeauVerrou.Visibility = autres.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            TexteVerrou.Text = "Cette fiche est aussi ouverte par " +
-                               string.Join(", ", autres.Select(a => $"{a.NomComplet} ({a.Machine}) depuis {a.Depuis.ToLocalTime():HH:mm}")) +
-                               ". Si vous la modifiez tous les deux, le second à enregistrer sera prévenu : rien ne sera écrasé.";
+            var etat = await _ctx.Systeme.OuvrirFicheAsync("tiers", _fiche.Id);
+            _lectureSeule = !etat.ALaMain;
+            BandeauVerrou.Visibility = _lectureSeule ? Visibility.Visible : Visibility.Collapsed;
+            TexteVerrou.Text = etat.Texte + " : vous la voyez en lecture seule. Elle redeviendra modifiable ici dès qu'elle sera fermée.";
         }
-        catch { /* information seulement */ }
+        catch { }
+        MettreAJourEntete();
+    }
+
+    private async Task VerrouLibereAsync(IReadOnlyList<Changement> ch)
+    {
+        if (_ctx is null || _fiche.Id == 0 || !_lectureSeule || !ch.Any(c => c.Id == _fiche.Id || c.Id is null)) return;
+        await AfficherVerrouAsync();
+        if (_lectureSeule) return;
+        await Recharger(seulementSansSaisie: true);
+        Notifications.Afficher($"Fiche {_fiche.Code} : vous pouvez maintenant la modifier.");
+    }
+
+    /// <summary>Onglets de saisie grisés quand un collègue a la main (les documents et l'historique restent consultables).</summary>
+    private void AppliquerLectureSeule()
+    {
+        foreach (var t in Onglets.Items.OfType<TabItem>())
+        {
+            if (t == OngletDocuments || t == OngletHistorique) continue;
+            var contenu = t.Content is ScrollViewer sv ? sv.Content : t.Content;
+            if (contenu is UIElement u) u.IsEnabled = !_lectureSeule;
+        }
     }
 
     private static FicheTiers Copier(FicheTiers f) => JsonSerializer.Deserialize<FicheTiers>(JsonSerializer.Serialize(f))!;
@@ -211,8 +236,9 @@ public partial class FenetreTiers : Window, IEnregistrable
         BandeauConseils.Visibility = conseils.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         TexteConseils.Text = "Conseil : " + string.Join("  •  ", conseils);
         var editable = _ctx is not null && _ctx.Droits.A(_fiche.Id == 0 ? Droits.TiersCreer : Droits.TiersModifier);
-        BoutonEnregistrer.IsEnabled = editable;
+        BoutonEnregistrer.IsEnabled = editable && !_lectureSeule;
         if (!editable) BoutonEnregistrer.ToolTip = "Vous n'avez pas le droit de modifier les tiers.";
+        AppliquerLectureSeule();
     }
 
     // ------------------------------------------------------------------ code tiers et doublons
@@ -566,6 +592,7 @@ public partial class FenetreTiers : Window, IEnregistrable
     {
         base.OnClosed(e);
         _abonnement?.Dispose();
+        _abonnementVerrou?.Dispose();
         if (_fiche.Id != 0 && Ouvertes.TryGetValue(_fiche.Id, out var f) && f == this) Ouvertes.Remove(_fiche.Id);
         if (_cleOuverte is { } k && Ouvertes.TryGetValue(k, out var g) && g == this) Ouvertes.Remove(k);
         if (_ctx is not null && _fiche.Id != 0)

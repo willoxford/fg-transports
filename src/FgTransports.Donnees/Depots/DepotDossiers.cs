@@ -262,12 +262,14 @@ public sealed class DepotDossiers(Base b)
             var i = d.ProfilCo2Id is null ? (decimal?)null : await c.ExecuteScalarAsync<decimal?>("select indice from fg.profils_co2 where id = @id", new { id = d.ProfilCo2Id });
             return (e, k, i);
         });
+        d.Co2Kg = CalculsDossier.Co2Kg(d.Km, indice, d.PoidsKg);
+        // Dossier facturé : colis, métrage et poids taxable sont ceux de la facture, on ne les recalcule pas.
+        if (d.Verrouille) return;
         var lignes = d.Marchandises.Where(m => m.EmballageId is not null || m.Quantite != 0)
             .Select(m => new LigneMarchandise(m.Quantite, m.EmballageId is { } e ? emballages.GetValueOrDefault(e) : 0m)).ToList();
         d.Quantite = CalculsDossier.Quantite(lignes);
         if (!d.MlForce) d.Ml = CalculsDossier.MetrageLineaire(lignes);
         d.PoidsTaxableKg = CalculsDossier.PoidsTaxable(d.PoidsKg, d.Ml, kgParMl);
-        d.Co2Kg = CalculsDossier.Co2Kg(d.Km, indice, d.PoidsKg);
     }
 
     private static object Parametres(FicheDossier d)

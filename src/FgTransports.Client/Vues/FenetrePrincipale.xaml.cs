@@ -162,6 +162,17 @@ public partial class FenetrePrincipale : Window
         };
         ctx.SessionInvalide += () =>
         {
+            if (MiseAJourPoste.VersionDisponible() is { } v)
+            {
+                // Mise à jour publiée (normalement le soir) : obligatoire pour continuer.
+                var relance = MiseAJourPoste.Lanceur is not null;
+                Dialogues.Erreur($"Une mise à jour du logiciel a été publiée (version {v}).\n\n" +
+                                 (relance ? "Le logiciel va se fermer, se mettre à jour, puis se rouvrir sur l'écran de connexion."
+                                          : MiseAJourPoste.ConseilSansLanceur));
+                Close();
+                if (relance) MiseAJourPoste.Relancer();
+                return;
+            }
             Dialogues.Erreur("Votre session n'est plus valable (le logiciel a été mis à jour, ou votre compte a été modifié).\n\n" +
                              "Le logiciel va se fermer : relancez-le pour vous reconnecter.");
             Close();

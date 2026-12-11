@@ -165,15 +165,20 @@ public class SocleTests(BaseDeTest bdd)
     }
 
     [Fact]
-    public async Task Verrou_visible_ouvert_par()
+    public async Task Verrou_le_premier_a_la_main_les_autres_en_lecture_seule()
     {
         await using var a = await bdd.ConnecterAsync("exploit");
         await using var c = await bdd.ConnecterAsync("compta");
-        Assert.Empty(await new DepotSysteme(a).OuvrirFicheAsync("tiers", 424242));
-        var autres = await new DepotSysteme(c).OuvrirFicheAsync("tiers", 424242);
-        Assert.Equal("Jordan Exploit", Assert.Single(autres).NomComplet);
+        Assert.True((await new DepotSysteme(a).OuvrirFicheAsync("tiers", 424242)).ALaMain);
+        Assert.True((await new DepotSysteme(a).OuvrirFicheAsync("tiers", 424242)).ALaMain); // rouvrir chez soi : on garde la main
+        var autre = await new DepotSysteme(c).OuvrirFicheAsync("tiers", 424242);
+        Assert.False(autre.ALaMain);
+        Assert.Equal("Jordan Exploit", autre.NomComplet);
+        Assert.StartsWith("Ouvert par Jordan Exploit", autre.Texte);
         await new DepotSysteme(a).FermerFicheAsync("tiers", 424242);
-        Assert.Empty(await new DepotSysteme(c).OuvrirFicheAsync("tiers", 424242));
+        Assert.True((await new DepotSysteme(c).OuvrirFicheAsync("tiers", 424242)).ALaMain);
+        Assert.False((await new DepotSysteme(a).OuvrirFicheAsync("tiers", 424242)).ALaMain);
+        await new DepotSysteme(c).FermerFicheAsync("tiers", 424242);
     }
 
     [Fact]

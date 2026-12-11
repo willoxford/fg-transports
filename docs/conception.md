@@ -86,8 +86,9 @@ Les mots de passe de `fg_app` et `fg_sauvegarde` sont tirés au hasard par l'out
 - Chaque fiche a un numéro de `version`, augmenté à chaque modification par la base.
 - Une mise à jour se fait `where id = … and version = …` : si quelqu'un a modifié la fiche entre-temps, rien n'est
   enregistré et l'utilisateur est prévenu (« modifiée par X à HH:MM »).
-- Verrou **visible** (`fg.verrous`) : en ouvrant une fiche, on voit qui d'autre l'a ouverte. Il n'empêche pas de
-  travailler : la protection réelle est le numéro de version.
+- **Verrou des fiches** (`fg.verrous`, version 1.14.0) : le premier qui ouvre un dossier, un groupage ou un tiers en
+  a la main ; les autres l'ont en lecture seule. Le verrou est contrôlé par la base (voir « Version 1.14.0 »).
+  Le numéro de version reste la protection de dernier recours.
 - Les fiches ouvertes sont averties en direct si un collègue enregistre la même fiche.
 
 ### Numérotation
@@ -444,3 +445,31 @@ Rapport : `docs/audits/2026-12-audit-nuit.md`.
 | Documents sur le partage | Base légère, sauvegardes rapides ; empreinte SHA-256 pour détecter une altération. |
 | pg_dump au format « custom » | Sauvegarde cohérente sans bloquer ; restauration sélective possible. |
 | Détection des modifications « sans valider » (`SaisieEnCours`) | Ce qui tourne tout seul (indicateur chaque seconde, prix de la grille) ne doit jamais valider la cellule en cours : cela refermait les menus déroulants (corrigé en 1.10.3). Seuls Enregistrer et la fermeture valident la saisie. |
+
+### Version 1.14.0 (migration 0022, lot 9 — travail à plusieurs)
+Décisions de Ludovic du 11/12/2026 (cahier des charges §2, §3, §4, §8.3).
+- **Verrou des fiches.** `fg.ouvrir_fiche(type, id)` : prend la main si personne ne l'a, sinon renvoie qui l'a.
+  Un verrou d'une session fermée ou d'un poste qui ne se signale plus depuis 3 minutes (PC arrêté, plantage) ne compte
+  plus ; sinon il ne tombe jamais avec le temps (chaque poste se signale toutes les minutes). Les deux ouvertures
+  simultanées sont départagées par un verrou consultatif PostgreSQL.
+  - Contrôle à l'écriture : déclencheur `c_verrou_fiche` sur `dossiers`, `dossiers_marchandises`,
+    `dossiers_prefacturation`, `groupages`, `tiers`, `tiers_rib`, `tiers_prefacturation_defaut` : une écriture faite
+    par `fg_app` sur une fiche tenue par une autre session est refusée (`FG018`, « ouvert par X »).
+  - Ne sont **pas** bloqués : les traitements de la base (fonctions `security definer` : facturation, hausse gasoil,
+    statuts…) et l'affectation d'un chauffeur depuis le planning (« Enlèvement par » / « Livraison par »).
+  - `fg.liberer_verrou` et `fg.fermer_session` envoient `verrous.<type>` en temps réel : la fenêtre en lecture seule
+    reprend la main toute seule. L'ancienne `fg.prendre_verrou` suit la même règle (postes pas encore à jour).
+- **Dossier facturé, blocage partiel.** `fg.dossier_verrou` ne refuse plus que les changements des champs recopiés sur la
+  facture (`fg.dossier_champs_factures` : client, facturable, colis, poids, ml, volume, palettes, totaux, facture) et
+  des lignes de marchandise et de préfacturation (une réécriture à l'identique est acceptée). Le droit
+  `dossiers.factures` (Compta, Secrétariat) passe outre, comme avant. Le poste ne recalcule plus colis / ml / poids
+  taxable d'un dossier facturé.
+- **Mises à jour obligatoires.** Le lanceur passe `--lanceur <chemin>` au logiciel. À la connexion, si le serveur
+  publie une version plus récente (`versions/version.json`) ou si la base refuse la version (`FG002`), l'écran de
+  connexion affiche « Une mise à jour est disponible » et un bouton **Mettre à jour** qui relance le lanceur ;
+  la connexion est impossible avant. Un poste resté ouvert pendant la publication est déconnecté et relancé.
+- **Publication depuis le PC de l'administrateur** (`FgTransports.Poste.PublicationServeur`) : refus si quelqu'un est
+  connecté (sauf confirmation), dépôt des fichiers (inactifs), sauvegarde, migration de la base, puis activation et
+  version minimale. Si la migration échoue, rien n'est activé. Le branchement sur le double-clic « Mettre à jour » se
+  fera au passage au serveur (il faut l'adresse du serveur et le compte d'administration de la base).
+

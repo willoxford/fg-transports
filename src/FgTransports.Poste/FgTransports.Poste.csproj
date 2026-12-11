@@ -6,5 +6,6 @@
   <ItemGroup>
     <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
     <ProjectReference Include="..\FgTransports.Sauvegarde\FgTransports.Sauvegarde.csproj" />
+    <ProjectReference Include="..\FgTransports.MiseAJour\FgTransports.MiseAJour.csproj" />
   </ItemGroup>
 </Project>

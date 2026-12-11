@@ -182,13 +182,18 @@ public class DossiersTests(BaseDeTest bdd)
         await using (var sa = new NpgsqlConnection(bdd.ChaineAdmin))
             await sa.ExecuteAsync("update fg.dossiers set verrouille = true, facture_le = now() where id = @Id", d);
 
+        // Depuis le 11/12/2026 : le reste du dossier reste modifiable, seule la partie facturée est figée.
         var vueE = (await depot.LireAsync(d.Id))!;
         vueE.Commentaires = "modif";
+        await depot.ModifierAsync(vueE);
+        vueE = (await depot.LireAsync(d.Id))!;
+        vueE.PoidsKg = 1234;
         var ex = await Assert.ThrowsAsync<ErreurMetier>(() => depot.ModifierAsync(vueE));
         Assert.Equal("FG012", ex.Code);
         await Assert.ThrowsAsync<ErreurMetier>(() => depot.SupprimerAsync(d.Id, vueE.Version));
 
         var vueC = (await new DepotDossiers(c).LireAsync(d.Id))!;
+        vueC.PoidsKg = 1234;
         vueC.Commentaires = "correction compta";
         await new DepotDossiers(c).ModifierAsync(vueC);
         Assert.Equal("correction compta", (await depot.LireAsync(d.Id))!.Commentaires);

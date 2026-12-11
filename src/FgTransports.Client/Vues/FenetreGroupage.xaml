@@ -28,6 +28,9 @@
             </DockPanel>
         </Border>
         <StackPanel DockPanel.Dock="Top" Margin="16,8,16,0">
+            <Border x:Name="BandeauOuvertPar" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
+                <TextBlock x:Name="TexteOuvertPar" TextWrapping="Wrap" />
+            </Border>
             <Border x:Name="BandeauSemi" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
                 <TextBlock Text="Rappel : la semi n'est pas renseignée. Elle permet au quai d'arrivée de savoir, le matin, dans quelle semi se trouve chaque lot." TextWrapping="Wrap" />
             </Border>
@@ -38,7 +41,7 @@
 
         <Grid Margin="16,8,16,8">
             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-            <Border Style="{StaticResource Carte}" Margin="0,0,0,10">
+            <Border x:Name="CarteEntete" Style="{StaticResource Carte}" Margin="0,0,0,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="*" />
@@ -76,7 +79,7 @@
 
             <DockPanel Grid.Row="1">
                 <Expander DockPanel.Dock="Top" Header="Autres informations (km, références, commentaires)" Margin="0,0,0,8">
-                    <WrapPanel Margin="0,6,0,0">
+                    <WrapPanel x:Name="ContenuAutres" Margin="0,6,0,0">
                         <TextBlock Text="Km effectués" Style="{StaticResource Libelle}" />
                         <TextBox Width="80" Text="{Binding Km, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
                         <TextBlock Text="Référence" Style="{StaticResource Libelle}" Margin="12,0,8,0" />
@@ -87,7 +90,7 @@
                     </WrapPanel>
                 </Expander>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel x:Name="BoutonsLots" DockPanel.Dock="Right" Orientation="Horizontal">
                         <TextBox x:Name="AjoutReference" Width="180" Tag="entree-libre" KeyDown="AjoutReference_KeyDown"
                                  ToolTip="Tapez un n° de dossier ou une référence d'enlèvement puis Entrée pour l'ajouter" />
                         <Button Content="Ajouter" Tag="&#xE710;" Click="Ajouter_Click" />

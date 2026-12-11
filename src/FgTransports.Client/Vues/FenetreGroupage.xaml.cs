@@ -25,6 +25,9 @@ public partial class FenetreGroupage : Window, IEnregistrable
     private Point _debutGlisser;
     private LignePlanning? _glisse;
     private IDisposable? _abonnement;
+    private IDisposable? _abonnementVerrou;
+    /// <summary>Vrai quand un collègue a la main sur ce groupage : on le consulte sans pouvoir le modifier.</summary>
+    private bool _lectureSeule;
     private bool _fermetureAcceptee;
     private bool _enregistrementEnCours;
     private static bool _creationEnCours;
@@ -49,6 +52,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
         BoutonSupprimer.Visibility = ctx.Droits.A(Droits.GroupagesSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         BoutonEnregistrer.IsEnabled = ctx.Droits.A(Droits.GroupagesModifier);
         _abonnement = ctx.AbonnerTable("etapes", async ch => { if (!Modifie) await ChargerLotsAsync(); });
+        _abonnementVerrou = ctx.AbonnerTable("verrous.groupages", async ch => await VerrouLibereAsync(ch));
     }
 
     public static void Ouvrir(Contexte ctx, long id, Window? proprietaire)
@@ -85,6 +89,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
             ChampTracteur.ItemsSource = (await _ctx.Groupages.VehiculesAsync(false)).Prepend(new ElementCode { Id = -1, Libelle = "(aucun)" }).ToList();
             ChampRemorque.ItemsSource = (await _ctx.Groupages.VehiculesAsync(true)).Prepend(new ElementCode { Id = -1, Libelle = "(aucune)" }).ToList();
             _g = await _ctx.Groupages.LireAsync(id) ?? throw new ErreurMetier("Ce groupage n'existe plus.");
+            await PrendreMainAsync();
             await AfficherAsync();
             ChampChauffeur.Focus();
         }
@@ -113,6 +118,33 @@ public partial class FenetreGroupage : Window, IEnregistrable
         await ChargerLotsAsync();
         PrendreInstantane();
         Semi_Changed(this, null!);
+    }
+
+    /// <summary>Le premier qui ouvre le groupage en a la main ; pour les autres, il est en lecture seule.</summary>
+    private async Task PrendreMainAsync()
+    {
+        if (_ctx is null || _g.Id == 0) return;
+        try
+        {
+            var etat = await _ctx.Systeme.OuvrirFicheAsync("groupages", _g.Id);
+            _lectureSeule = !etat.ALaMain;
+            BandeauOuvertPar.Visibility = _lectureSeule ? Visibility.Visible : Visibility.Collapsed;
+            TexteOuvertPar.Text = etat.Texte + " : vous le voyez en lecture seule. Il redeviendra modifiable ici dès qu'il sera fermé.";
+        }
+        catch { }
+        BoutonEnregistrer.IsEnabled = _ctx.Droits.A(Droits.GroupagesModifier) && !_lectureSeule;
+        BoutonSupprimer.IsEnabled = CarteEntete.IsEnabled = ContenuAutres.IsEnabled = BoutonsLots.IsEnabled = !_lectureSeule;
+        Grille.AllowDrop = !_lectureSeule;
+    }
+
+    private async Task VerrouLibereAsync(IReadOnlyList<Changement> ch)
+    {
+        if (_ctx is null || _g.Id == 0 || !_lectureSeule || !ch.Any(c => c.Id == _g.Id || c.Id is null)) return;
+        await PrendreMainAsync();
+        if (_lectureSeule) return;
+        _g = await _ctx.Groupages.LireAsync(_g.Id) ?? _g;
+        await AfficherAsync();
+        Notifications.Afficher($"Groupage {_g.Numero} : vous pouvez maintenant le modifier.");
     }
 
     private async Task ChargerLotsAsync()
@@ -184,7 +216,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     private void Grille_PreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _glisse is null) return;
+        if (e.LeftButton != MouseButtonState.Pressed || _glisse is null || _lectureSeule) return;
         var p = e.GetPosition(Grille);
         if (Math.Abs(p.Y - _debutGlisser.Y) < SystemParameters.MinimumVerticalDragDistance * 2) return;
         DragDrop.DoDragDrop(Grille, _glisse, DragDropEffects.Move);
@@ -193,7 +225,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     private async void Grille_Drop(object sender, DragEventArgs e)
     {
-        if (e.Data.GetData(typeof(LignePlanning)) is not LignePlanning source) return;
+        if (_lectureSeule || e.Data.GetData(typeof(LignePlanning)) is not LignePlanning source) return;
         var cible = (e.OriginalSource as FrameworkElement)?.DataContext as LignePlanning;
         if (cible is null || ReferenceEquals(cible, source)) return;
         _lots.Move(_lots.IndexOf(source), _lots.IndexOf(cible));
@@ -309,10 +341,13 @@ public partial class FenetreGroupage : Window, IEnregistrable
         Close();
     }
 
-    protected override void OnClosed(EventArgs e)
+    protected override async void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
         _abonnement?.Dispose();
+        _abonnementVerrou?.Dispose();
+        if (_ctx is not null && _g.Id != 0)
+            try { await _ctx.Systeme.FermerFicheAsync("groupages", _g.Id); } catch { }
         if (Ouvertes.TryGetValue(_g.Id, out var f) && f == this) Ouvertes.Remove(_g.Id);
         foreach (var kv in Ouvertes.Where(kv => kv.Value == this).ToList()) Ouvertes.Remove(kv.Key);
     }

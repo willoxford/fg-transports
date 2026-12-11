@@ -357,6 +357,32 @@ Rien de nouveau à apprendre. Quelques vérifications simples :
   remettent à jour toutes seules.
 - Récapitulatif palettes Europe d'un client avec beaucoup de mouvements : le solde final est toujours lisible en bas.
 
+17 quinquies. TRAVAIL À PLUSIEURS (version 1.14.0)
+-------------------------------------------------
+Pour jouer deux personnes sur votre seul PC : double-cliquez deux fois sur « Lancer FG Transports ».
+Connectez-vous avec JORDAN dans la première fenêtre et FLORIAN dans la seconde (mot de passe : essai2026).
+Disposez les deux fenêtres côte à côte.
+
+Verrou des fiches
+- JORDAN ouvre le dossier d'exemple de votre choix. FLORIAN ouvre le même dossier : un bandeau dit « Ouvert par
+  Jordan Exploitation… » et tout est grisé (lecture seule). Le bouton Enregistrer est désactivé.
+- JORDAN ferme son dossier : quelques secondes après, chez FLORIAN, le dossier redevient modifiable tout seul
+  (message « vous pouvez maintenant le modifier »).
+- Même chose avec un groupage et avec une fiche tiers.
+- Le verrou ne tombe jamais avec le temps : laissez le dossier ouvert chez JORDAN une heure, il reste à lui.
+  Il tombe seulement quand JORDAN ferme le dossier ou le logiciel (ou si son PC s'arrête).
+- Les plannings restent utilisables : FLORIAN peut affecter un chauffeur à un dossier ouvert par JORDAN.
+
+Dossier facturé
+- JORDAN ouvre un dossier livré. Dans l'autre fenêtre, connectez-vous avec COLINE (la compta) et facturez ce
+  dossier : la facture sort normalement, même si JORDAN a le dossier ouvert.
+- JORDAN ferme puis rouvre le dossier : la préfacturation, les marchandises, le poids, les palettes et le client sont
+  grisés. Mais il peut encore changer les dates, les adresses, les références, les commentaires… et enregistrer.
+
+Mise à jour obligatoire
+- Cette partie ne se voit qu'avec le serveur : le matin, à la connexion, un bandeau « Une mise à jour est disponible »
+  avec un bouton « Mettre à jour » ; on ne peut pas se connecter avant. Rien à tester pour l'instant sur votre PC.
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

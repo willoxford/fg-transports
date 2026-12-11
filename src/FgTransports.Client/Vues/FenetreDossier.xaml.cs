@@ -48,6 +48,9 @@ public partial class FenetreDossier : Window, IEnregistrable
     private bool _trajetAMemoriser;
     private bool _refObligatoire;
     private IDisposable? _abonnement;
+    private IDisposable? _abonnementVerrou;
+    /// <summary>Vrai quand un collègue a la main sur ce dossier : on le consulte sans pouvoir le modifier.</summary>
+    private bool _lectureSeule;
 
     public bool ADesModifications => _ctx is not null && IsLoaded && ModifieSansValider;
     public string Nom => Title;
@@ -77,6 +80,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         InputBindings.Add(new KeyBinding(new CommandeSimple(Close), Key.Escape, ModifierKeys.None));
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Imprimer_Click(this, new RoutedEventArgs())), Key.P, ModifierKeys.Control));
         _abonnement = ctx.AbonnerTable("dossiers", async ch => await ChangementRecuAsync(ch));
+        _abonnementVerrou = ctx.AbonnerTable("verrous.dossiers", async ch => await VerrouLibereAsync(ch));
         ChoixStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
     }
 
@@ -150,7 +154,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             {
                 _d = await dep.LireAsync(i) ?? throw new ErreurMetier("Ce dossier n'existe plus.");
                 Ouvertes[i] = this;
-                await AfficherOuvertParAsync();
+                await PrendreMainAsync();
             }
             else if (modeleId is { } m) _d = await dep.DupliquerAsync(m);
             else
@@ -225,17 +229,42 @@ public partial class FenetreDossier : Window, IEnregistrable
             GrilleJournal.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "dossiers", _d.Id, null, 300));
     }
 
-    private async Task AfficherOuvertParAsync()
+    /// <summary>Le premier qui ouvre le dossier en a la main ; pour les autres, il est en lecture seule.</summary>
+    private async Task PrendreMainAsync()
     {
         if (_ctx is null || _d.Id == 0) return;
         try
         {
-            var autres = await _ctx.Systeme.OuvrirFicheAsync("dossiers", _d.Id);
-            BandeauOuvertPar.Visibility = autres.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            TexteOuvertPar.Text = "Ouvert par " + string.Join(", ", autres.Select(a => $"{a.NomComplet} ({a.Machine}) depuis {a.Depuis.ToLocalTime():HH:mm}")) +
-                                  ". Si vous le modifiez tous les deux, le second à enregistrer sera prévenu.";
+            var etat = await _ctx.Systeme.OuvrirFicheAsync("dossiers", _d.Id);
+            _lectureSeule = !etat.ALaMain;
+            BandeauOuvertPar.Visibility = _lectureSeule ? Visibility.Visible : Visibility.Collapsed;
+            TexteOuvertPar.Text = etat.Texte + " : vous le voyez en lecture seule. Il redeviendra modifiable ici dès qu'il sera fermé.";
         }
         catch { }
+        AppliquerModifiable();
+    }
+
+    /// <summary>Le collègue a fermé le dossier : on essaie de prendre la main.</summary>
+    private async Task VerrouLibereAsync(IReadOnlyList<Changement> ch)
+    {
+        if (_ctx is null || _d.Id == 0 || !_lectureSeule || !ch.Any(c => c.Id == _d.Id || c.Id is null)) return;
+        await PrendreMainAsync();
+        if (_lectureSeule) return;
+        await Recharger(seulementSansSaisie: true);
+        Notifications.Afficher($"Dossier {_d.Numero} : vous pouvez maintenant le modifier.");
+    }
+
+    /// <summary>Ce qui peut être modifié : rien si un collègue a la main ; après facture, tout sauf ce qui est sur la facture.</summary>
+    private void AppliquerModifiable()
+    {
+        var peutModifierFacture = _ctx?.Droits.A(Droits.DossiersFactures) == true;
+        var droit = _d.Id == 0 ? Droits.DossiersCreer : Droits.DossiersModifier;
+        BoutonEnregistrer.IsEnabled = BoutonEnregistrerNouveau.IsEnabled = _ctx?.Droits.A(droit) == true && !_lectureSeule;
+        ContenuCommande.IsEnabled = ContenuPrefact.IsEnabled = ContenuAutres.IsEnabled = !_lectureSeule;
+        var figes = _d.Verrouille && !peutModifierFacture;
+        GrilleMarchandises.IsReadOnly = GrillePrefact.IsReadOnly = figes;
+        foreach (var c in new UIElement[] { ChampDonneurOrdre, CaseFacturable, ChampPoids, ChampMl, CaseMlForce, CasePalettes, ChampPalettesNombre, ChampVolume })
+            c.IsEnabled = !figes;
     }
 
     private void MettreAJourEntete()
@@ -260,12 +289,10 @@ public partial class FenetreDossier : Window, IEnregistrable
         var peutModifierFacture = _ctx?.Droits.A(Droits.DossiersFactures) == true;
         BandeauVerrou.Visibility = _d.Verrouille ? Visibility.Visible : Visibility.Collapsed;
         TexteVerrou.Text = peutModifierFacture
-            ? "Dossier facturé : verrouillé. Vous pouvez le débloquer pour le corriger (la facture émise ne change pas)."
-            : "Dossier facturé : verrouillé. Seules la Compta et le Secrétariat peuvent le modifier.";
+            ? "Dossier facturé : le client, la préfacturation et les marchandises sont bloqués. Vous pouvez le débloquer pour les corriger (la facture émise ne change pas)."
+            : "Dossier facturé : le client, la préfacturation et les marchandises (colis, poids, palettes) sont bloqués. Le reste du dossier reste modifiable.";
         BoutonDebloquer.Visibility = _d.Verrouille && peutModifierFacture ? Visibility.Visible : Visibility.Collapsed;
-        var droit = _d.Id == 0 ? Droits.DossiersCreer : Droits.DossiersModifier;
-        BoutonEnregistrer.IsEnabled = BoutonEnregistrerNouveau.IsEnabled =
-            _ctx?.Droits.A(droit) == true && (!_d.Verrouille || peutModifierFacture);
+        AppliquerModifiable();
     }
 
     // ------------------------------------------------------------------ saisie
@@ -786,7 +813,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             if (nouveau)
             {
                 Ouvertes[_d.Id] = this;
-                await AfficherOuvertParAsync();
+                await PrendreMainAsync();
             }
             BandeauModifieAilleurs.Visibility = Visibility.Collapsed;
             _d = await _ctx.Dossiers.LireAsync(_d.Id) ?? _d;
@@ -912,6 +939,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     {
         base.OnClosed(e);
         _abonnement?.Dispose();
+        _abonnementVerrou?.Dispose();
         if (_d.Id != 0 && Ouvertes.TryGetValue(_d.Id, out var f) && f == this) Ouvertes.Remove(_d.Id);
         if (_cleOuverte is { } k && Ouvertes.TryGetValue(k, out var g) && g == this) Ouvertes.Remove(k);
         if (_ctx is not null && _d.Id != 0)

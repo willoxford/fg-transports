@@ -32,6 +32,12 @@ public partial class App : Application
             var psi = new ProcessStartInfo(resultat.Programme) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(resultat.Programme)! };
             psi.ArgumentList.Add("--connexion");
             psi.ArgumentList.Add(Path.Combine(config.Partage, "connexion.json"));
+            if (Environment.ProcessPath is { } lanceur)
+            {
+                // Le logiciel saura se faire relancer par ce lanceur quand une mise à jour sera publiée.
+                psi.ArgumentList.Add("--lanceur");
+                psi.ArgumentList.Add(lanceur);
+            }
             foreach (var a in e.Args) psi.ArgumentList.Add(a);
             Process.Start(psi);
         }

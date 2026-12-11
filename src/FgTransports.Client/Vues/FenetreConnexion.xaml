@@ -31,6 +31,13 @@
             <TextBox x:Name="Login" CharacterCasing="Upper" FontSize="15" />
             <TextBlock Text="Mot de passe" Style="{StaticResource LibelleObligatoire}" Margin="0,14,0,5" />
             <PasswordBox x:Name="MotDePasse" KeyDown="MotDePasse_KeyDown" FontSize="15" Padding="5,5" />
+            <Border x:Name="BandeauMiseAJour" Style="{StaticResource BandeauAlerte}" Margin="0,14,0,0" Visibility="Collapsed">
+                <DockPanel>
+                    <Button x:Name="BoutonMiseAJour" DockPanel.Dock="Right" Content="Mettre à jour" Tag="&#xE777;" Style="{StaticResource BoutonPrincipal}"
+                            Margin="8,0,0,0" Click="MettreAJour_Click" />
+                    <TextBlock x:Name="TexteMiseAJour" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
             <Border x:Name="BandeauErreur" Style="{StaticResource BandeauDanger}" Margin="0,14,0,0" Visibility="Collapsed">
                 <TextBlock x:Name="TexteErreur" TextWrapping="Wrap" Foreground="{StaticResource Danger}" />
             </Border>

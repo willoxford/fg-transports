@@ -44,6 +44,9 @@ public partial class App : Application
             return;
         }
 
+        MiseAJourPoste.CheminConnexion = cheminConnexion;
+        MiseAJourPoste.Lanceur = LireOption(e.Args, "--lanceur");
+
         ParametresConnexion parametres;
         try { parametres = ParametresConnexion.Lire(cheminConnexion); }
         catch (Exception ex)
