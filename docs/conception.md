@@ -473,3 +473,30 @@ Décisions de Ludovic du 11/12/2026 (cahier des charges §2, §3, §4, §8.3).
   version minimale. Si la migration échoue, rien n'est activé. Le branchement sur le double-clic « Mettre à jour » se
   fera au passage au serveur (il faut l'adresse du serveur et le compte d'administration de la base).
 
+### Version 1.15.0 (migration 0023, lot 10 — Claude branché sur le compte d'une personne)
+Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier des dossiers ; jamais la facturation.
+- **Principe.** `FgClaude.exe` est un serveur MCP local (bibliothèque `ModelContextProtocol`, transport stdio) lancé par
+  Claude Desktop sur le PC de la personne. Rien n'écoute sur le réseau ; il se connecte à la base comme le logiciel,
+  avec le compte `fg_app` et une session ouverte par jeton.
+- **Interrupteur (règle 1).** Module `claude` (Paramètres → Modules), éteint par défaut. Éteint : pas de nouveau
+  jeton, pas de session Claude, `fg.a_droit` refuse tout à une session Claude, et le déclencheur `claude_eteint`
+  ferme les sessions Claude en cours.
+- **Jeton.** `fg.creer_jeton_claude(machine)` (seulement depuis une session du logiciel) crée un jeton aléatoire de
+  32 octets ; la base n'en garde que l'empreinte SHA-256 (`fg.jetons_claude`) ; un nouveau branchement sur le même PC
+  remplace l'ancien. Le poste le garde chiffré par Windows (DPAPI, profil de l'utilisateur) dans
+  `%LOCALAPPDATA%\FgTransports\claude\jeton.dat`. `fg.revoquer_jetons_claude` coupe aussi les sessions Claude ouvertes.
+- **Session Claude.** `fg.ouvrir_session_claude(jeton, version, machine)` ouvre une session `origine = 'CLAUDE'`
+  (machine « Claude <PC> »). Ses droits = droits de la personne ∩ droits marqués `permis_claude` (dossiers, tiers,
+  consultations). La contrainte `droits_claude_sans_facturation` interdit de marquer `factures.*`, `fournisseurs.*`,
+  `reglements.*`, `dossiers.factures` et `tiers.rib`. `fg.a_droit` applique ce filtre, donc toutes les fonctions de
+  la base aussi ; jamais d'administrateur par Claude. Le journal note « LOGIN (via Claude) ».
+- **Outils** (`ServiceClaude`) : `rechercher`, `lister_dossiers`, `lire_dossier`, `lire_tiers`, `listes_de_choix`,
+  `creer_dossier`, `modifier_dossier`, `changer_statut`. Les tiers se désignent par code ; si un nom correspond à
+  plusieurs tiers, l'outil renvoie la liste pour que Claude demande. Les erreurs (droits, verrou de fiche, dossier
+  facturé, conflit de modification) reviennent en texte à Claude. Mêmes règles que les fenêtres : verrou des fiches
+  (`FG018`), contrôle de version (pas d'écrasement), valeurs par défaut du donneur d'ordre.
+- **Branchement** (menu Fichier) : crée le jeton, l'écrit, et déclare `fg-transports` dans
+  `claude_desktop_config.json` (emplacement habituel et version Microsoft Store), sans toucher aux autres réglages.
+  À chaque démarrage du logiciel, le chemin de `FgClaude.exe` est remis à jour (il change de dossier à chaque mise à
+  jour). `FgClaude.exe` est publié en un seul fichier à côté du logiciel (kit de test et kit serveur).
+

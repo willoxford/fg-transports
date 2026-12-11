@@ -14,6 +14,12 @@ function Publier($projet, $dossier) {
 }
 
 Publier "src\FgTransports.Client\FgTransports.Client.csproj"     (Join-Path $sortie "Logiciel\$Version")
+# Liaison Claude : un seul fichier, posé à côté du logiciel (ses bibliothèques ne se mélangent pas avec celles du logiciel).
+$claude = Join-Path ([IO.Path]::GetTempPath()) "fgclaude-$Version"
+dotnet publish (Join-Path $racine "src\FgTransports.Claude\FgTransports.Claude.csproj") -c Release -r win-x64 --self-contained true `
+    -p:Version=$Version -p:DebugType=none -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o $claude
+if ($LASTEXITCODE -ne 0) { throw "Échec de la publication de la liaison Claude" }
+Copy-Item (Join-Path $claude "FgClaude.exe") (Join-Path $sortie "Logiciel\$Version")
 Publier "src\FgTransports.Lanceur\FgTransports.Lanceur.csproj"   (Join-Path $sortie "Poste\FgTransports")
 Publier "src\FgTransports.Outils\FgTransports.Outils.csproj"     (Join-Path $sortie "Serveur\FgOutils")
 Publier "src\FgTransports.Sauvegarde\FgTransports.Sauvegarde.csproj" (Join-Path $sortie "Serveur\FgSauvegarde")

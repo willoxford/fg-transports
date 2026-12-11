@@ -383,6 +383,36 @@ Mise à jour obligatoire
 - Cette partie ne se voit qu'avec le serveur : le matin, à la connexion, un bandeau « Une mise à jour est disponible »
   avec un bouton « Mettre à jour » ; on ne peut pas se connecter avant. Rien à tester pour l'instant sur votre PC.
 
+17 sexies. CLAUDE BRANCHÉ SUR VOTRE COMPTE (version 1.15.0)
+-------------------------------------------------------------
+Il faut l'application Claude installée sur votre PC (Claude Desktop, sur claude.ai/download).
+
+Allumer (une seule fois, par l'administrateur)
+- Connectez-vous avec ADMIN : Paramètres → Système → Modules → cochez « Claude » et enregistrez.
+  Tant que ce n'est pas coché, personne ne peut brancher Claude. Si vous le décochez plus tard, tous les Claude
+  branchés sont coupés immédiatement.
+
+Brancher
+- Connectez-vous à FG Transports avec JORDAN. Menu Fichier → « Brancher Claude sur mon compte… », puis Oui.
+- Fermez complètement Claude (clic droit sur son icône près de l'horloge → Quitter) et rouvrez-le.
+- Dans Claude, demandez par exemple :
+  « Quels dossiers sont prévus en enlèvement demain ? »
+  « Montre-moi le dossier 12345 »
+  « Crée un dossier pour le client XXX : enlèvement demain chez YYY, livraison chez ZZZ, 3 palettes, 1 200 kg »
+  « Mets la référence de livraison RDV 8H sur le dossier 12345 »
+  La première fois, Claude demande la permission d'utiliser FG Transports : acceptez.
+- Vérifiez dans FG Transports : le dossier est bien là, et son historique dit « JORDAN (via Claude) ».
+
+Ce que Claude ne peut pas faire
+- Demandez-lui de facturer un dossier, ou de lire un RIB : il ne peut pas (la base refuse, même avec le compte ADMIN).
+- Ouvrez un dossier dans FG Transports, puis demandez à Claude de le modifier : il répond que le dossier est ouvert
+  par vous, en lecture seule. Fermez-le, redemandez : ça passe.
+- Avec FLORIAN (qui n'a pas le droit de créer des dossiers, par exemple), Claude n'a pas plus de droits que lui.
+
+Débrancher
+- Menu Fichier → « Débrancher Claude de mon compte… ». Tout de suite, Claude ne peut plus rien lire ni modifier
+  (il répond « Rebranchez Claude depuis FG Transports »).
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

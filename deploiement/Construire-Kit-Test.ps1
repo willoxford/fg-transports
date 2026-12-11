@@ -17,6 +17,14 @@ dotnet publish (Join-Path $racine "src\FgTransports.Client\FgTransports.Client.c
     -p:Version=$Version -p:DebugType=none -o (Join-Path $contenu "logiciel")
 if ($LASTEXITCODE -ne 0) { throw "Échec de la publication du logiciel" }
 
+Write-Host "Liaison avec Claude (FgClaude.exe)…"
+$claude = Join-Path $artefacts "claude-test"
+dotnet publish (Join-Path $racine "src\FgTransports.Claude\FgTransports.Claude.csproj") -c Release -r win-x64 --self-contained true -m:1 --disable-build-servers `
+    -p:Version=$Version -p:DebugType=none -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:EnableCompressionInSingleFile=true -o $claude
+if ($LASTEXITCODE -ne 0) { throw "Échec de la publication de la liaison Claude" }
+Copy-Item (Join-Path $claude "FgClaude.exe") (Join-Path $contenu "logiciel")
+
 Write-Host "Outils (installer, mettre à jour, sauvegarder…)…"
 $outils = Join-Path $artefacts "outils-test"
 dotnet publish (Join-Path $racine "src\FgTransports.PosteWindows\FgTransports.PosteWindows.csproj") -c Release -r win-x64 --self-contained true -m:1 --disable-build-servers `

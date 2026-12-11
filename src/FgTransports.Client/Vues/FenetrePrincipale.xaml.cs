@@ -184,6 +184,7 @@ public partial class FenetrePrincipale : Window
         }
         _suiviModifications.Tick += (_, _) => AfficherModificationsEnCours();
         _suiviModifications.Start();
+        ActualiserClaude();
     }
 
     // ------------------------------------------------------------------ navigation

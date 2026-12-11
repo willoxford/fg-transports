@@ -118,6 +118,20 @@ public sealed class DepotSysteme(Base b)
              limit @Limite
             """, f)).AsList());
 
+    // ----- Claude -----
+
+    /// <summary>Branche Claude sur ce PC : retourne le jeton (à garder sur le PC, il n'est montré qu'une fois).</summary>
+    public Task<string> CreerJetonClaudeAsync(string machine)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>("select fg.creer_jeton_claude(@machine)", new { machine }))!;
+
+    /// <summary>Débranche Claude de ce PC (ou de tous les PC si machine est null).</summary>
+    public Task<int> RevoquerJetonsClaudeAsync(string? machine)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.revoquer_jetons_claude(@machine)", new { machine }));
+
+    public Task<IReadOnlyList<(string Machine, DateTime CreeLe, DateTime? DernierUsage)>> JetonsClaudeAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<(string, DateTime, DateTime?)>)(await c.QueryAsync<(string, DateTime, DateTime?)>(
+            "select machine, cree_le, dernier_usage from fg.jetons_claude_actifs()")).AsList());
+
     // ----- Verrou des fiches -----
 
     /// <summary>

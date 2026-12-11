@@ -26,5 +26,6 @@
     <ProjectReference Include="..\..\src\FgTransports.Sauvegarde\FgTransports.Sauvegarde.csproj" />
     <ProjectReference Include="..\..\src\FgTransports.Poste\FgTransports.Poste.csproj" />
     <ProjectReference Include="..\..\src\FgTransports.Reprise\FgTransports.Reprise.csproj" />
+    <ProjectReference Include="..\..\src\FgTransports.Claude\FgTransports.Claude.csproj" />
   </ItemGroup>
 </Project>

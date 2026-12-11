@@ -59,6 +59,7 @@
                 <Separator />
                 <MenuItem x:Name="MenuSauvegarder" Header="Sauvegarder la base maintenant" Click="SauvegarderMaintenant_Click" />
                 <MenuItem Header="Changer mon mot de passe…" Click="MotDePasse_Click" />
+                <MenuItem x:Name="MenuClaude" Header="Brancher Claude sur mon compte…" Click="Claude_Click" />
                 <Separator />
                 <MenuItem Header="Se déconnecter" Click="Deconnecter_Click" />
                 <MenuItem Header="Quitter" InputGestureText="Alt+F4" Click="Quitter_Click" />

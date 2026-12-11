@@ -56,17 +56,28 @@ public sealed class Base : IAsyncDisposable
     }
 
     /// <summary>Vérifie l'identifiant et le mot de passe, contrôle la version du poste et ouvre une session.</summary>
-    public static async Task<Base> ConnecterAsync(ParametresConnexion parametres, string login, string motDePasse,
+    public static Task<Base> ConnecterAsync(ParametresConnexion parametres, string login, string motDePasse,
         string versionClient, string machine, CancellationToken ct = default)
+        => OuvrirSessionAsync(parametres, "select * from fg.ouvrir_session(@login, @mdp, @version, @machine)",
+            new { login, mdp = motDePasse, version = versionClient, machine }, ct);
+
+    /// <summary>
+    /// Session ouverte par le programme de liaison avec Claude, avec le jeton créé par « Brancher Claude ».
+    /// Les droits sont limités par la base aux actions permises à Claude (jamais la facturation).
+    /// </summary>
+    public static Task<Base> ConnecterClaudeAsync(ParametresConnexion parametres, string jeton,
+        string versionClient, string machine, CancellationToken ct = default)
+        => OuvrirSessionAsync(parametres, "select * from fg.ouvrir_session_claude(@jeton, @version, @machine)",
+            new { jeton, version = versionClient, machine }, ct);
+
+    private static async Task<Base> OuvrirSessionAsync(ParametresConnexion parametres, string sql, object args, CancellationToken ct)
     {
         SessionUtilisateur session;
         try
         {
             await using var cnx = new NpgsqlConnection(parametres.ChaineConnexion());
             await cnx.OpenAsync(ct);
-            var r = await cnx.QuerySingleAsync<LigneSession>(
-                new CommandDefinition("select * from fg.ouvrir_session(@login, @mdp, @version, @machine)",
-                    new { login, mdp = motDePasse, version = versionClient, machine }, cancellationToken: ct));
+            var r = await cnx.QuerySingleAsync<LigneSession>(new CommandDefinition(sql, args, cancellationToken: ct));
             if (r.ErreurCode is not null) throw new ErreurMetier(r.ErreurMessage ?? "Connexion refusée.", r.ErreurCode);
             session = new SessionUtilisateur(r.SessionId!.Value, r.UtilisateurId!.Value, r.Login!, r.NomComplet!, r.TypeCompte!, r.AgenceId,
                 r.DoitChangerMotDePasse == true, new Autorisations(r.EstAdmin == true, r.Droits ?? []));
