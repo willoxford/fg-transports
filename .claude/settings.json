@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(.claude/skills/impeccable/**)",
+      "Edit(.claude/skills/hallmark/**)",
+      "Edit(.claude/skills/design-taste-frontend/**)",
+      "Write(.claude/skills/impeccable/**)",
+      "Write(.claude/skills/hallmark/**)",
+      "Write(.claude/skills/design-taste-frontend/**)"
+    ]
+  }
+}

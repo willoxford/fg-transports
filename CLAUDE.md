@@ -31,3 +31,9 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 - Écris des tests automatiques pour tous les calculs et toutes les règles métier.
 - Tiens à jour `docs/conception.md` (modèle de données, choix techniques) et la documentation d'exploitation (installer, mettre à jour, sauvegarder, restaurer).
 - Messages de commit et documentation en français.
+
+## Design des écrans (conseillers)
+- Les skills de design copiées dans `.claude/skills/` (Impeccable, Hallmark, design-taste-frontend) sont des **conseillers** : les règles ci-dessus passent toujours avant elles. Voir `.claude/skills/README.md` (versions figées, sans scripts, jamais modifiées à la main).
+- Écrans compacts « clic d'abord », tableaux denses, détail sur un clic.
+- Jamais le nom, le logo ou le style d'un autre produit.
+- Toute modification d'écran : vérifier l'écran au lancement (`--verifier-ecrans`) et relire contrastes, alignements et densité avant la livraison.
