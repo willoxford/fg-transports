@@ -66,8 +66,9 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <WrapPanel>
-                        <Button x:Name="BoutonReprendre" Content="Lancer la reprise depuis Winfret" Tag="&#xE896;" Style="{StaticResource BoutonPrincipal}" Click="Reprendre_Click" />
-                        <Button x:Name="BoutonExports" Content="Reprendre l'historique depuis les exports Excel de Winfret" Tag="&#xE8E5;" Margin="6,0,0,0" Click="Exports_Click"
+                        <Button x:Name="BoutonReprendre" Content="Lancer la reprise depuis la base Winfret (SQL)" Tag="&#xE896;" Click="Reprendre_Click"
+                                ToolTip="Demande la connexion à la base Winfret (onglet 1). Sans elle, utilisez le bouton des exports Excel." />
+                        <Button x:Name="BoutonExports" Content="Reprendre l'historique depuis les exports Excel de Winfret" Tag="&#xE8E5;" Margin="6,0,0,0" Click="Exports_Click" Style="{StaticResource BoutonPrincipal}"
                                 ToolTip="Sans accès à la base Winfret : choisissez les fichiers « exporte.xls » de la liste des dossiers (un par période si Winfret coupe l'export)." />
                         <Button x:Name="BoutonDemo" Content="Essayer avec les données de démonstration" Tag="&#xE7BE;" Margin="6,0,0,0" Click="Demo_Click" />
                         <Button x:Name="BoutonArreter" Content="Arrêter" Tag="&#xE71A;" Margin="6,0,0,0" IsEnabled="False" Click="Arreter_Click" />

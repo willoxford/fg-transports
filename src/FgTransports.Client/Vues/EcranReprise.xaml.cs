@@ -75,8 +75,9 @@ public partial class EcranReprise : UserControl
         var c = Connexion();
         if (!c.EstComplete)
         {
-            Dialogues.Erreur("Renseignez d'abord la connexion à Winfret (onglet 1) : serveur, base, et identifiant en lecture seule.");
-            Etapes.SelectedIndex = 0;
+            Dialogues.Erreur("Ce bouton lit directement la base Winfret : il faut d'abord la connexion à Winfret (onglet 1).\n\n" +
+                             "Sans cette connexion, utilisez le bouton « Reprendre l'historique depuis les exports Excel de Winfret » " +
+                             "et choisissez vos fichiers « exporte.xls ».");
             return null;
         }
         return new SourceSqlServer(c);

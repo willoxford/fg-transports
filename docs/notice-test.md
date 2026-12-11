@@ -222,7 +222,7 @@ B. Avec Winfret (quand vous aurez l'accès) :
 - Onglet « 1. Connexion à Winfret » : tapez-les, « Enregistrer et tester ». Ils restent sur votre PC, chiffrés.
 - « Analyser la base Winfret » : enregistrez le fichier Excel et ENVOYEZ-LE MOI. Il me sert à régler la lecture
   de Winfret au plus juste (les noms des colonnes de Winfret ne sont pas publics). Une nouvelle version suivra.
-- Ensuite seulement : « Lancer la reprise depuis Winfret », et comparez le rapport de contrôle avec Winfret.
+- Ensuite seulement : « Lancer la reprise depuis la base Winfret (SQL) », et comparez le rapport de contrôle avec Winfret.
 - Rappel : pendant les essais, ne saisissez jamais de vrais dossiers dans les deux logiciels à la fois.
 
 C. Avec les exports Excel de Winfret (version 1.11.0, sans accès à la base) :
