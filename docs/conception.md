@@ -513,6 +513,14 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.20.0 (migration 0027 — le statut « livré » reste)
+- Le statut `A_FACTURER` perd sa case « À facturer (auto) » et est désactivé : `poser_statut_interne` et
+  `changer_facturable` ne le posent plus (ils ne le font que s'il existe un statut actif `a_facturer`). L'écran « À facturer »
+  s'appuie sur `livre_le`, `facturable` et `facture_le`, pas sur le statut. Rallumable dans le paramétrage des statuts.
+- Dossiers déjà « À FACTURER » : remis au premier statut `marque_livre` actif, avec une ligne d'historique AUTOMATIQUE.
+- `emettre_avoir` : sans statut « à facturer », le dossier rouvert reprend le statut « livré ».
+- `SelecteurTiers` : double-clic sur le code ou le libellé → `FenetreTiers.Ouvrir` ; après enregistrement le libellé suit.
+
 ### Version 1.19.0 (doublons de tiers classés)
 - `ClassementDoublons` (domaine, testé) : note de 0 à 100 par lien avec la fiche gardée (SIREN/TVA 100 ; nom proche et
   même adresse 95 ; nom proche dans la même ville 60 à 90 selon la ressemblance ; même adresse seule 50 ; lien indirect 30).

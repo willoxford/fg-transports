@@ -469,3 +469,10 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 3. Dans chaque groupe, la fiche du haut est celle proposée à garder ; changez-la si besoin (bouton rond).
 4. Décochez les groupes qui ne sont pas des doublons (ou « Pas des doublons »), puis « Fusionner les groupes cochés ».
 
+20. DOSSIERS LIVRÉS ET FICHE TIERS DEPUIS UN DOSSIER (version 1.20.0)
+1. Dossiers : les commandes que vous aviez passées en LIVRÉ (et devenues « À FACTURER ») sont revenues à « LIVRÉ ».
+2. Onglet « À facturer » : elles y sont toutes.
+3. Passez une nouvelle commande en LIVRÉ : elle reste « LIVRÉ » et arrive dans « À facturer ».
+4. Ouvrez un dossier, double-cliquez sur le code ou le nom du donneur d'ordre : sa fiche s'ouvre. Modifiez-la,
+   enregistrez : le nom affiché dans le dossier suit.
+

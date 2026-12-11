@@ -205,8 +205,9 @@ public class ParcoursCompletTests(BaseDeTest bdd, ITestOutputHelper sortie)
             if (Directory.Exists(dossierDocs)) Directory.Delete(dossierDocs, true);
         }
         var statuts = (await depot.ListerAsync(new FiltreDossiers(null, null))).Where(l => ids.Contains(l.Id)).GroupBy(l => l.StatutLibelle).ToDictionary(g => g.Key ?? "", g => g.Count());
-        Assert.Equal(NombreCommandes, statuts.GetValueOrDefault("À FACTURER"));
-        Noter($"Livraison : 10 CMR signées jointes, 90 passés « livré » : {NombreCommandes} dossiers « À FACTURER »");
+        Assert.Equal(NombreCommandes, statuts.GetValueOrDefault("LIVRÉ"));
+        Assert.Equal(NombreCommandes, (await new DepotFacturation(c).AFacturerAsync()).Count(l => ids.Contains(l.DossierId)));
+        Noter($"Livraison : 10 CMR signées jointes, 90 passés « livré » : {NombreCommandes} dossiers « LIVRÉ », tous dans « À facturer »");
 
         // ------------------------------------------------------------ 5. facturation
         var fact = new DepotFacturation(c);

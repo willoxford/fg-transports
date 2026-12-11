@@ -2,13 +2,13 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <DockPanel>
+        <DockPanel PreviewMouseLeftButtonDown="Zone_PreviewMouseLeftButtonDown">
             <Button x:Name="BoutonPlus" DockPanel.Dock="Right" Content="+" MinWidth="28" Padding="4,1" Margin="4,0,0,0" Click="Plus_Click"
                     ToolTip="Créer un tiers sans quitter cet écran" Focusable="False" />
             <TextBox x:Name="Saisie" Width="140" CharacterCasing="Upper" Tag="entree-libre"
                      TextChanged="Saisie_TextChanged" PreviewKeyDown="Saisie_PreviewKeyDown" LostKeyboardFocus="Saisie_LostKeyboardFocus"
-                     ToolTip="Code du tiers (début du code, nom ou ville). « * » puis Entrée : adresse ponctuelle." />
-            <TextBlock x:Name="Libelle" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                     ToolTip="Code du tiers (début du code, nom ou ville). « * » puis Entrée : adresse ponctuelle. Double-clic : ouvrir la fiche du tiers." />
+            <TextBlock x:Name="Libelle" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" Background="Transparent" />
         </DockPanel>
         <Popup x:Name="Propositions" PlacementTarget="{Binding ElementName=Saisie}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
             <Border Background="White" BorderBrush="{StaticResource Primaire}" BorderThickness="1" CornerRadius="3">

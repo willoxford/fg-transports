@@ -107,7 +107,7 @@ public class DossiersTests(BaseDeTest bdd)
             await depot.CreerAsync(d);
             ids.Add(d.Id);
         }
-        await depot.PoserStatutAsync([ids[0], ids[1]], livre);   // livrés et facturables : « À FACTURER »
+        await depot.PoserStatutAsync([ids[0], ids[1]], livre);   // livrés et facturables : restent « LIVRÉ »
         await using (var sa = new NpgsqlConnection(bdd.ChaineAdmin))
             await sa.ExecuteAsync("update fg.dossiers set verrouille = true, facture_le = now() where id = @id", new { id = ids[1] });
 
@@ -122,7 +122,7 @@ public class DossiersTests(BaseDeTest bdd)
 
         (changes, _) = await depot.ChangerFacturableAsync([ids[0], ids[2]], true);
         Assert.Equal(2, changes);
-        Assert.Equal("À FACTURER", (await depot.LireLigneAsync(ids[0]))!.StatutLibelle);
+        Assert.Equal("LIVRÉ", (await depot.LireLigneAsync(ids[0]))!.StatutLibelle);
         Assert.True((await depot.LireAsync(ids[2]))!.Facturable);
     }
 
@@ -152,11 +152,11 @@ public class DossiersTests(BaseDeTest bdd)
             await depot.PoserStatutAsync([d.Id], aCharger);
             Assert.Equal("À CHARGER", (await depot.LireLigneAsync(d.Id))!.StatutLibelle);
 
-            // CMR signée : LIVRÉ puis À FACTURER (facturable, pas encore facturé)
+            // CMR signée : LIVRÉ, et il le reste (décision du 11/12/2026) ; l'écran « À facturer » le liste quand même.
             await new DepotDocuments(e).JoindreAsync("dossiers", d.Id, fichier, cmr);
-            Assert.Equal("À FACTURER", (await depot.LireLigneAsync(d.Id))!.StatutLibelle);
+            Assert.Equal("LIVRÉ", (await depot.LireLigneAsync(d.Id))!.StatutLibelle);
             var hist = await depot.HistoriqueStatutsAsync(d.Id);
-            Assert.Equal(["À FACTURER", "LIVRÉ", "À CHARGER", "OTCLIENT"], hist.Select(h => h.Statut));
+            Assert.Equal(["LIVRÉ", "À CHARGER", "OTCLIENT"], hist.Select(h => h.Statut));
             Assert.NotNull((await depot.LireAsync(d.Id))!.LivreLe);
 
             // « À FACTURER » ne se pose pas à la main

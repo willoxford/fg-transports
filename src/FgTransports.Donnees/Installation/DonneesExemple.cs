@@ -131,7 +131,7 @@ public static class DonneesExemple
         string[] donneurs = ["ATLAN33MER", "GIROF33BRU", "NORDE59LES", "FLAND59ROU", "AQUIT47AGE", "LANDE40MON", "PICAR80AMI"];
         string[] sud = ["CDISC33CES", "VINSB33PAU", "BEADE47COL", "GIROF33BRU", "AQUIT47AGE"];
         string[] nord = ["PLATE59SEC", "NORDE59LES", "FLAND59ROU", "PICAR80AMI"];
-        string[] statuts = ["OTCLIENT", "OTCLIENT", "A_CHARGER", "A_FACTURER", ""];
+        string[] statuts = ["OTCLIENT", "OTCLIENT", "A_CHARGER", "LIVRE", ""];
         string[] instructions = ["HAYON", "PRENDRE RDV 24H AVANT", "7H30-12H - 06 19 94 02 65", "", "", "TRANSPALETTE"];
         for (var i = 0; i < 22; i++)
         {
@@ -144,7 +144,7 @@ public static class DonneesExemple
             var palettes = r.Next(1, 9);
             var prix = Math.Round(80m + palettes * 45m + r.Next(0, 60), 0);
             var statut = statuts[r.Next(statuts.Length)];
-            if (jour > DateTime.Today && statut == "A_FACTURER") statut = "OTCLIENT";
+            if (jour > DateTime.Today && statut == "LIVRE") statut = "OTCLIENT";
             var id = await cnx.ExecuteScalarAsync<long>("""
                 insert into fg.dossiers (numero, agence_id, sens_id, service_id, facturable, donneur_ordre_id, expediteur_id, destinataire_id,
                     quantite, poids_kg, ml, poids_taxable_kg, date_enlevement, date_livraison, ref_enlevement, commentaires, statut_id, livre_le,
@@ -154,7 +154,7 @@ public static class DonneesExemple
                     (select id from fg.services where code = @service), true,
                     (select id from fg.tiers where code = @do), (select id from fg.tiers where code = @exp), (select id from fg.tiers where code = @des),
                     @palettes, @poids, @ml, greatest(@poids, @ml * 1000), @jour, @livraison, @ref, @instr,
-                    (select id from fg.statuts where code = @statut), case when @statut = 'A_FACTURER' then now() end,
+                    (select id from fg.statuts where code = @statut), case when @statut = 'LIVRE' then now() end,
                     @km, (select id from fg.profils_co2 where par_defaut), @europe, case when @europe then @palettes end, @hayon)
                 returning id
                 """, new

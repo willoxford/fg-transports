@@ -55,6 +55,32 @@ public partial class SelecteurTiers : UserControl
         TiersChange?.Invoke();
     }
 
+    /// <summary>Double-clic sur le code ou le nom : ouvre la fiche du tiers choisi (pour la consulter ou la modifier).</summary>
+    private void Zone_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 2 || Contexte is null || TiersChoisi is null || e.OriginalSource is DependencyObject o && EstDans(o, BoutonPlus)) return;
+        e.Handled = true;
+        var ctx = Contexte;
+        var id = TiersChoisi.Id;
+        FenetreTiers.Ouvrir(ctx, id, Window.GetWindow(this), async _ =>
+        {
+            // Fiche enregistrée : le nom et la ville affichés suivent, sans rien changer d'autre au dossier.
+            if (TiersChoisi?.Id == id && await ctx.Tiers.LireLigneAsync(id) is { } t)
+            {
+                TiersChoisi = t;
+                Libelle.Text = $"{t.RaisonSociale} — {t.CodePostal} {t.Ville}";
+                Libelle.ToolTip = t.InfoInfobulle ?? Libelle.Text;
+            }
+        });
+    }
+
+    private static bool EstDans(DependencyObject o, DependencyObject parent)
+    {
+        for (var x = o; x is not null; x = x is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x))
+            if (x == parent) return true;
+        return false;
+    }
+
     public void ChoisirAdresse(AdressePonctuelle a)
     {
         TiersChoisi = null;

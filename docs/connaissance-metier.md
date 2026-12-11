@@ -231,6 +231,7 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 ## 14. Facturation client
 
 - ✅ Les commandes « À FACTURER » (CMR insérée) arrivent dans un onglet de la compta.
+- ✅ (Ludovic, 11/12/2026) Un dossier livré **reste au statut « LIVRÉ »** dans Dossiers ; il apparaît dans l'écran « À facturer » parce qu'il est livré (pas de changement automatique vers un statut « À FACTURER »).
 - ✅ Facturation **à la quinzaine**, **générée automatiquement** par la compta.
 - ✅ **Une seule société** facture (Transports Mazzariol).
 - ✅ **Une fois facturé, le dossier est bloqué** ; seuls Compta/Secrétariat peuvent y toucher.
