@@ -513,6 +513,14 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.19.0 (doublons de tiers classés)
+- `ClassementDoublons` (domaine, testé) : note de 0 à 100 par lien avec la fiche gardée (SIREN/TVA 100 ; nom proche et
+  même adresse 95 ; nom proche dans la même ville 60 à 90 selon la ressemblance ; même adresse seule 50 ; lien indirect 30).
+  Le groupe prend la note de son lien le plus faible : ≥ 90 très probable, ≥ 70 probable, sinon à vérifier.
+  Fiche gardée : SIREN/TVA puis adresse, puis nombre de dossiers, puis dernier dossier, puis code le plus court.
+- `DepotReprise.GroupesDoublonsClassesAsync` ajoute l'activité (dossiers comme donneur d'ordre, expéditeur ou
+  destinataire). Écran : groupes probables cochés d'office, fusion des groupes cochés en une fois.
+
 ### Version 1.18.0 (plannings déplaçables)
 - Écran Plannings : glisser-déposer d'un panneau par son titre ; l'ordre est mémorisé par utilisateur dans la préférence
   `plannings.ordre` (codes des types de planning). `OrdreAffichage.Trier` (domaine, testé) remet les plannings dans cet

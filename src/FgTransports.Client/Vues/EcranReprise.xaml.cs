@@ -13,22 +13,33 @@ namespace FgTransports.Client.Vues;
 /// <summary>Reprise des données Winfret : connexion en lecture seule, analyse, reprise rejouable, contrôle, doublons.</summary>
 public partial class EcranReprise : UserControl
 {
-    public sealed class TiersChoix(EmpreinteTiers t, string groupe, bool garder) : INotifyPropertyChanged
+    public sealed class TiersChoix(EmpreinteTiers t, string groupe, bool garder, ActiviteTiers activite) : INotifyPropertyChanged
     {
         public long Id => t.Id;
         public string Code => t.Code;
         public string Groupe => groupe;
         public string Description => string.Join(" — ", new[] { t.RaisonSociale, t.Adresse1, $"{t.CodePostal} {t.Ville}".Trim(),
             string.IsNullOrWhiteSpace(t.Siren) ? null : "SIREN " + t.Siren }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        public string Activite => activite.Dossiers == 0 ? "aucun dossier"
+            : $"{activite.Dossiers:N0} dossier(s), dernier le {activite.DernierDossier:dd/MM/yyyy}";
         private bool _garder = garder;
         public bool Garder { get => _garder; set { _garder = value; PropertyChanged?.Invoke(this, new(nameof(Garder))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
     }
 
-    public sealed class GroupeDoublons(IReadOnlyList<TiersChoix> tiers, string explication)
+    public sealed class GroupeDoublons(IReadOnlyList<TiersChoix> tiers, string explication, CertitudeDoublon certitude, string libelleCertitude)
+        : INotifyPropertyChanged
     {
         public IReadOnlyList<TiersChoix> Tiers => tiers;
         public string Explication => explication;
+        public CertitudeDoublon Certitude => certitude;
+        public string LibelleCertitude => libelleCertitude;
+        public bool TresProbable => certitude == CertitudeDoublon.TresProbable;
+        public bool AVerifier => certitude == CertitudeDoublon.AVerifier;
+        private bool _aFusionner = certitude != CertitudeDoublon.AVerifier;
+        /// <summary>Coché d'office pour les groupes sûrs : « Fusionner les groupes cochés » les traite d'un coup.</summary>
+        public bool AFusionner { get => _aFusionner; set { _aFusionner = value; PropertyChanged?.Invoke(this, new(nameof(AFusionner))); } }
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 
     private sealed record ChoixExecution(ExecutionReprise E)
@@ -280,27 +291,44 @@ public partial class EcranReprise : UserControl
 
     private async void Doublons_Click(object sender, RoutedEventArgs e) => await ChercherDoublonsAsync();
 
+    private List<GroupeDoublons> _groupes = [];
+
     public async Task ChercherDoublonsAsync()
     {
         if (_depot is null) return;
         await Dialogues.EssayerAsync(async () =>
         {
             TexteDoublons.Text = "Recherche…";
-            var groupes = await _depot.GroupesDoublonsAsync();
+            var groupes = await _depot.GroupesDoublonsClassesAsync();
             var n = 0;
-            ListeGroupes.ItemsSource = groupes.Select(g =>
+            _groupes = groupes.Select(g =>
             {
                 var nom = "g" + n++;
-                // Proposé : le plus complet (SIREN renseigné, adresse), sinon le premier.
-                var garde = g.OrderByDescending(t => (string.IsNullOrWhiteSpace(t.Siren) ? 0 : 2) + (string.IsNullOrWhiteSpace(t.Adresse1) ? 0 : 1))
-                             .ThenBy(t => t.Code.Length).First();
-                var raisons = g.Skip(1).Select(t => DetectionDoublons.Comparer(g[0], t)).Where(d => d is not null)
-                               .SelectMany(d => d!.Raisons).Distinct().Select(DetectionDoublons.Libelle);
-                return new GroupeDoublons(g.Select(t => new TiersChoix(t, nom, t.Id == garde.Id)).ToList(),
-                                          $"{g.Count} tiers : {string.Join(", ", raisons)}");
+                return new GroupeDoublons(
+                    g.Tiers.Select(t => new TiersChoix(t, nom, t.Id == g.Garde.Id, g.Activites[t.Id])).ToList(),
+                    $"{g.Tiers.Count} tiers : {string.Join(", ", g.Raisons.Select(DetectionDoublons.Libelle))}",
+                    g.Certitude, g.LibelleCertitude);
             }).ToList();
-            TexteDoublons.Text = groupes.Count == 0 ? "Aucun doublon probable." : $"{groupes.Count} groupe(s) à examiner.";
+            foreach (var g in _groupes) g.PropertyChanged += (_, _) => CompterCoches();
+            ListeGroupes.ItemsSource = _groupes;
+            CompterCoches();
         });
+    }
+
+    private void CompterCoches()
+    {
+        var coches = _groupes.Count(g => g.AFusionner);
+        TexteDoublons.Text = _groupes.Count == 0 ? "Aucun doublon probable."
+            : $"{_groupes.Count} groupe(s), du plus sûr au moins sûr : {_groupes.Count(g => g.TresProbable)} très probable(s), " +
+              $"{_groupes.Count(g => g.AVerifier)} à vérifier. {coches} coché(s) pour la fusion.";
+        BoutonFusionCoches.IsEnabled = coches > 0;
+        BoutonFusionCoches.Content = $"Fusionner les groupes cochés ({coches})";
+    }
+
+    private static async Task FusionnerGroupeAsync(DepotTiers d, GroupeDoublons g)
+    {
+        var garde = g.Tiers.First(t => t.Garder);
+        foreach (var a in g.Tiers.Where(t => t != garde)) await d.FusionnerAsync(garde.Id, a.Id);
     }
 
     private async void Fusionner_Click(object sender, RoutedEventArgs e)
@@ -312,13 +340,38 @@ public partial class EcranReprise : UserControl
         if (!Dialogues.Confirmer($"Garder {garde.Code} et y rattacher {string.Join(", ", autres.Select(t => t.Code))} ?\n\n" +
                                  "Tous leurs dossiers, factures, règlements et palettes iront sur " + garde.Code + ". " +
                                  "Les autres fiches restent visibles comme « fusionnées »." )) return;
-        var ok = await Dialogues.EssayerAsync(async () =>
-        {
-            var d = new DepotTiers(_ctx.Base);
-            foreach (var a in autres) await d.FusionnerAsync(garde.Id, a.Id);
-        });
+        var ok = await Dialogues.EssayerAsync(() => FusionnerGroupeAsync(new DepotTiers(_ctx.Base), g));
         if (ok) { Notifications.Afficher($"Tiers fusionnés dans {garde.Code}."); await ChercherDoublonsAsync(); }
     }
+
+    private async void FusionnerCoches_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var coches = _groupes.Where(g => g.AFusionner).ToList();
+        if (coches.Count == 0) return;
+        if (!Dialogues.Confirmer($"Fusionner les {coches.Count} groupe(s) cochés ?\n\n" +
+                                 "Dans chaque groupe, la fiche cochée (en premier) est gardée : les dossiers, factures, règlements et palettes " +
+                                 "des autres lui sont rattachés. Les autres fiches restent visibles comme « fusionnées ».\n\n" +
+                                 "Vérifiez d'abord les groupes « à vérifier » : ils ne sont pas cochés d'office.")) return;
+        var faits = 0;
+        var d = new DepotTiers(_ctx.Base);
+        BoutonFusionCoches.IsEnabled = false;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            foreach (var g in coches)
+            {
+                await FusionnerGroupeAsync(d, g);
+                faits++;
+                TexteDoublons.Text = $"Fusion en cours : {faits} / {coches.Count}…";
+            }
+        });
+        Notifications.Afficher($"{faits} groupe(s) de tiers fusionné(s).");
+        await ChercherDoublonsAsync();
+    }
+
+    private void ToutCocher_Click(object sender, RoutedEventArgs e) { foreach (var g in _groupes) g.AFusionner = true; }
+
+    private void ToutDecocher_Click(object sender, RoutedEventArgs e) { foreach (var g in _groupes) g.AFusionner = false; }
 
     private async void PasDoublons_Click(object sender, RoutedEventArgs e)
     {

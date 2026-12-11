@@ -120,6 +120,12 @@ public class RepriseTests(BaseDeTest bdd)
         // Doublons : les deux fiches Castel sont proposées ensemble.
         var groupes = await depot.GroupesDoublonsAsync();
         Assert.Contains(groupes, g => g.Any(t => t.Code == "WCASTEL33") && g.Any(t => t.Code == "WCASTEL_33"));
+        // Classés du plus sûr au moins sûr, la fiche proposée en premier, avec l'activité de chaque fiche.
+        var classes = await depot.GroupesDoublonsClassesAsync();
+        Assert.Equal(classes.OrderByDescending(g => g.Score).Select(g => g.Score), classes.Select(g => g.Score));
+        var castel = classes.Single(g => g.Tiers.Any(t => t.Code == "WCASTEL33") && g.Tiers.Any(t => t.Code == "WCASTEL_33"));
+        Assert.Equal(castel.Garde, castel.Tiers[0]);
+        Assert.True(castel.Tiers.Sum(t => castel.Activites[t.Id].Dossiers) > 0);
 
         // Rejouable : une deuxième reprise ne double rien et ne touche pas aux factures.
         var avant = Valeur<int>("select count(*) from fg.dossiers");

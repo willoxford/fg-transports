@@ -143,6 +143,23 @@ public sealed class DepotReprise(Base b)
             .ToList();
     }
 
+    /// <summary>Les groupes de doublons du plus sûr au moins sûr, la fiche proposée à garder en premier.</summary>
+    public async Task<IReadOnlyList<GroupeDoublonsEvalue>> GroupesDoublonsClassesAsync()
+    {
+        var groupes = await GroupesDoublonsAsync();
+        if (groupes.Count == 0) return [];
+        var ids = groupes.SelectMany(g => g.Select(t => t.Id)).Distinct().ToArray();
+        var activite = (await b.AvecConnexionAsync(c => c.QueryAsync<(long Id, int Dossiers, DateTime? Dernier)>(
+            """
+            select id, count(*)::int, max(dt)::timestamp
+              from (select donneur_ordre_id as id, date_enlevement as dt from fg.dossiers where donneur_ordre_id = any(@ids)
+                    union all select expediteur_id, date_enlevement from fg.dossiers where expediteur_id = any(@ids)
+                    union all select destinataire_id, date_enlevement from fg.dossiers where destinataire_id = any(@ids)) x
+             group by id
+            """, new { ids }))).ToDictionary(x => x.Id, x => new ActiviteTiers(x.Dossiers, x.Dernier));
+        return ClassementDoublons.Classer(groupes, id => activite.GetValueOrDefault(id) ?? ActiviteTiers.Aucune);
+    }
+
     public Task IgnorerGroupeAsync(IEnumerable<long> ids)
         => b.AvecConnexionAsync(c => c.ExecuteAsync(
             "insert into fg.reprise_doublons_ignores (tiers_ids) values (@ids) on conflict (tiers_ids) do nothing",

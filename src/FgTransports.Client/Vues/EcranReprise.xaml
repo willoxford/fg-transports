@@ -120,14 +120,23 @@
                 <DockPanel Margin="6">
                     <StackPanel DockPanel.Dock="Top">
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
-                                   Text="Tiers qui se ressemblent : même SIREN ou n° de TVA, nom proche dans la même ville, ou même adresse. Pour chaque groupe, cochez le tiers à garder puis « Fusionner » : tous les dossiers, factures, règlements et palettes des autres lui sont rattachés. Sinon, « Pas des doublons » : le groupe ne sera plus proposé." />
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <Button Content="Rechercher les doublons" Tag="&#xE721;" Style="{StaticResource BoutonPrincipal}" Click="Doublons_Click" />
-                            <TextBlock x:Name="TexteDoublons" VerticalAlignment="Center" Margin="10,0,0,0" />
-                        </StackPanel>
+                                   Text="Tiers qui se ressemblent, du plus sûr au moins sûr. Dans chaque groupe, la fiche proposée à garder est en premier (la plus complète, puis la plus utilisée). Les groupes sûrs sont cochés d'office : vérifiez, décochez ou changez ce qui ne va pas, puis « Fusionner les groupes cochés ». « Pas des doublons » : le groupe ne sera plus proposé." />
+                        <WrapPanel Margin="0,0,0,6">
+                            <Button Content="Rechercher les doublons" Tag="&#xE721;" Click="Doublons_Click" />
+                            <Button x:Name="BoutonFusionCoches" Content="Fusionner les groupes cochés" Tag="&#xE8EC;" Style="{StaticResource BoutonPrincipal}"
+                                    Margin="6,0,0,0" IsEnabled="False" Click="FusionnerCoches_Click" />
+                            <Button Content="Tout cocher" Margin="6,0,0,0" Click="ToutCocher_Click" />
+                            <Button Content="Tout décocher" Margin="6,0,0,0" Click="ToutDecocher_Click" />
+                            <TextBlock x:Name="TexteDoublons" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
+                        </WrapPanel>
                     </StackPanel>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <ItemsControl x:Name="ListeGroupes">
+                        <ItemsControl x:Name="ListeGroupes" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto"><ItemsPresenter /></ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Carte}" Padding="10,6" Margin="0,0,0,8">
@@ -137,12 +146,18 @@
                                                 <Button Content="Pas des doublons" Tag="&#xE711;" Click="PasDoublons_Click" />
                                             </StackPanel>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Explication}" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,4" />
+                                                <DockPanel Margin="0,0,0,4">
+                                                    <CheckBox IsChecked="{Binding AFusionner}" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Coché : fusionné avec « Fusionner les groupes cochés »" />
+                                                    <Border x:Name="pastille" CornerRadius="9" Padding="8,1" Margin="0,0,8,0" Background="{StaticResource FondAlerte}" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="texteCertitude" Text="{Binding LibelleCertitude}" FontWeight="SemiBold" FontSize="11.5" Foreground="{StaticResource Alerte}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Explication}" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" />
+                                                </DockPanel>
                                                 <ItemsControl ItemsSource="{Binding Tiers}">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <RadioButton GroupName="{Binding Groupe}" IsChecked="{Binding Garder}" Margin="0,2">
-                                                                <TextBlock><Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Description, Mode=OneWay}" /></TextBlock>
+                                                                <TextBlock><Run Text="{Binding Code, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Description, Mode=OneWay}" /><Run Text="  ·  " Foreground="{StaticResource TexteDiscret}" /><Run Text="{Binding Activite, Mode=OneWay}" Foreground="{StaticResource TexteDiscret}" /></TextBlock>
                                                             </RadioButton>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
@@ -150,10 +165,19 @@
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding TresProbable}" Value="True">
+                                            <Setter TargetName="pastille" Property="Background" Value="{StaticResource FondSucces}" />
+                                            <Setter TargetName="texteCertitude" Property="Foreground" Value="{StaticResource Succes}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding AVerifier}" Value="True">
+                                            <Setter TargetName="pastille" Property="Background" Value="{StaticResource FondDanger}" />
+                                            <Setter TargetName="texteCertitude" Property="Foreground" Value="{StaticResource Danger}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </ScrollViewer>
                 </DockPanel>
             </TabItem>
 

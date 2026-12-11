@@ -162,3 +162,81 @@ public static class DetectionDoublons
             .ToList();
     }
 }
+
+/// <summary>Activité d'un tiers (dossiers où il apparaît), pour choisir la fiche à garder.</summary>
+public sealed record ActiviteTiers(int Dossiers, DateTime? DernierDossier)
+{
+    public static readonly ActiviteTiers Aucune = new(0, null);
+}
+
+/// <summary>Degré de certitude d'un groupe de doublons.</summary>
+public enum CertitudeDoublon { AVerifier, Probable, TresProbable }
+
+/// <summary>Groupe de doublons évalué : la fiche à garder en premier, puis les autres.</summary>
+public sealed record GroupeDoublonsEvalue(
+    IReadOnlyList<EmpreinteTiers> Tiers,
+    EmpreinteTiers Garde,
+    int Score,
+    CertitudeDoublon Certitude,
+    IReadOnlyList<RaisonDoublon> Raisons,
+    IReadOnlyDictionary<long, ActiviteTiers> Activites)
+{
+    public string LibelleCertitude => Certitude switch
+    {
+        CertitudeDoublon.TresProbable => "Très probable",
+        CertitudeDoublon.Probable => "Probable",
+        _ => "À vérifier",
+    };
+}
+
+/// <summary>Classe les groupes de doublons du plus sûr au moins sûr et propose la fiche à garder.</summary>
+public static class ClassementDoublons
+{
+    /// <summary>Note de 0 à 100 : à quel point deux tiers sont sûrement la même entreprise.</summary>
+    public static int Note(DoublonProbable? d)
+    {
+        if (d is null) return 30; // reliés seulement par un intermédiaire
+        if (d.Raisons.Contains(RaisonDoublon.MemeSiren) || d.Raisons.Contains(RaisonDoublon.MemeTva)) return 100;
+        var nomProche = d.Raisons.Contains(RaisonDoublon.NomProcheMemeVille);
+        if (nomProche && d.Raisons.Contains(RaisonDoublon.MemeAdresse)) return 95;
+        if (nomProche) return 60 + (int)Math.Round(30 * Math.Clamp((d.Ressemblance - DetectionDoublons.SeuilNomProche) / (1 - DetectionDoublons.SeuilNomProche), 0, 1));
+        return 50; // même adresse seulement : plusieurs entreprises peuvent partager une adresse
+    }
+
+    public static CertitudeDoublon Certitude(int note) => note >= 90 ? CertitudeDoublon.TresProbable
+        : note >= 70 ? CertitudeDoublon.Probable : CertitudeDoublon.AVerifier;
+
+    /// <summary>
+    /// Fiche à garder : la plus complète (SIREN ou TVA, adresse), puis la plus utilisée, puis la plus récemment utilisée,
+    /// puis le code le plus court.
+    /// </summary>
+    public static EmpreinteTiers ChoisirGarde(IReadOnlyList<EmpreinteTiers> groupe, Func<long, ActiviteTiers> activite)
+        => groupe.OrderByDescending(t => (string.IsNullOrWhiteSpace(t.Siren) && string.IsNullOrWhiteSpace(t.Tva) ? 0 : 2)
+                                         + (string.IsNullOrWhiteSpace(t.Adresse1) ? 0 : 1))
+            .ThenByDescending(t => activite(t.Id).Dossiers)
+            .ThenByDescending(t => activite(t.Id).DernierDossier ?? DateTime.MinValue)
+            .ThenBy(t => t.Code.Length)
+            .ThenBy(t => t.Code, StringComparer.Ordinal)
+            .First();
+
+    public static GroupeDoublonsEvalue Evaluer(IReadOnlyList<EmpreinteTiers> groupe, Func<long, ActiviteTiers> activite)
+    {
+        var garde = ChoisirGarde(groupe, activite);
+        var autres = groupe.Where(t => t.Id != garde.Id)
+            .OrderByDescending(t => activite(t.Id).Dossiers).ThenBy(t => t.Code, StringComparer.Ordinal).ToList();
+        var comparaisons = autres.Select(t => DetectionDoublons.Comparer(garde, t)).ToList();
+        // Le groupe est aussi sûr que son lien le plus faible avec la fiche gardée.
+        var note = comparaisons.Count == 0 ? 0 : comparaisons.Min(Note);
+        var raisons = comparaisons.Where(c => c is not null).SelectMany(c => c!.Raisons).Distinct().ToList();
+        return new GroupeDoublonsEvalue([garde, .. autres], garde, note, Certitude(note), raisons,
+            groupe.ToDictionary(t => t.Id, t => activite(t.Id)));
+    }
+
+    /// <summary>Les groupes du plus sûr au moins sûr (à note égale : les plus utilisés d'abord).</summary>
+    public static IReadOnlyList<GroupeDoublonsEvalue> Classer(IEnumerable<IReadOnlyList<EmpreinteTiers>> groupes, Func<long, ActiviteTiers> activite)
+        => groupes.Select(g => Evaluer(g, activite))
+            .OrderByDescending(g => g.Score)
+            .ThenByDescending(g => g.Tiers.Sum(t => activite(t.Id).Dossiers))
+            .ThenBy(g => g.Garde.RaisonSociale, StringComparer.Ordinal)
+            .ToList();
+}

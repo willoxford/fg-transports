@@ -463,3 +463,9 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    il passe en premier. Lâché sur la moitié droite d'un planning, il se met juste après lui.
 3. Fermez puis rouvrez le logiciel : les plannings sont restés dans votre ordre (les cases en haut aussi).
 
+19. DOUBLONS DE TIERS TRIÉS (version 1.19.0)
+1. Paramètres > Reprise Winfret > 3. Doublons de tiers > « Rechercher les doublons ».
+2. Les premiers groupes (pastille verte) doivent être des doublons évidents ; les derniers (pastille rouge) les plus douteux.
+3. Dans chaque groupe, la fiche du haut est celle proposée à garder ; changez-la si besoin (bouton rond).
+4. Décochez les groupes qui ne sont pas des doublons (ou « Pas des doublons »), puis « Fusionner les groupes cochés ».
+
