@@ -31,6 +31,19 @@ public static class RegleFacturation
     }
 
     /// <summary>TVA d'une facture : arrondie au centime par taux, sur la somme des bases.</summary>
+    /// <summary>
+    /// Texte des conditions de paiement d'une facture : « {echeance} » devient « à réception de facture » ou
+    /// « au plus tard le JJ/MM/AAAA », selon l'échéance de la facture. Sans échéance (lettre de relance) : « à l'échéance indiquée ».
+    /// </summary>
+    public static string? Conditions(string? texte, DateTime? dateFacture, DateTime? echeance)
+    {
+        if (string.IsNullOrWhiteSpace(texte) || !texte.Contains("{echeance}")) return texte;
+        var quand = dateFacture is null || echeance is null ? "à l'échéance indiquée"
+            : echeance.Value.Date <= dateFacture.Value.Date ? "à réception de facture"
+            : "au plus tard le " + echeance.Value.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+        return texte.Replace("{echeance}", quand);
+    }
+
     public static IReadOnlyList<(decimal Taux, decimal Base, decimal Montant)> Tva(IEnumerable<(decimal MontantHt, decimal Taux)> lignes)
         => lignes.GroupBy(l => l.Taux).OrderByDescending(g => g.Key)
             .Select(g => (g.Key, g.Sum(x => x.MontantHt), Math.Round(g.Sum(x => x.MontantHt) * g.Key / 100m, 2, MidpointRounding.AwayFromZero)))

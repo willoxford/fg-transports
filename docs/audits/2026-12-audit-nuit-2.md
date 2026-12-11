@@ -35,7 +35,7 @@ Légende : ✅ corrigé · ⏸ non corrigé (raison donnée) · ❓ question mé
 | R10 | Restaurer ou réinitialiser arrêtait toutes les autres fenêtres FG Transports et ne relançait pas les sauvegardes programmées | sauvegardes programmées arrêtées jusqu'au lancement suivant | ✅ seul le planificateur est arrêté, puis relancé à la fin |
 | R11 | Un règlement pointé autrefois en partie sur un avoir (compensation) était compté deux fois depuis la 1.12.0 | facture affichée « avoir à rembourser » et avoir affiché « dû », alors que tout est soldé | ✅ un avoir et ses pointages sont imputés sur sa facture d'origine |
 | R12 | Le zéro ajouté devant un code postal à 4 chiffres (1.12.1) arrivait après le calcul de l'adresse normalisée | doublons d'adresse non détectés | ✅ ordre corrigé, adresses existantes recalculées |
-| R13 | Une facture « avoir à rembourser » : un remboursement au client ne peut pas être enregistré comme un règlement négatif | le remboursement se note à la main | ❓ question 1 |
+| R13 | Une facture « avoir à rembourser » : un remboursement au client ne peut pas être enregistré comme un règlement négatif | le remboursement se note à la main | ✅ 1.16.0 : bouton « Rembourser un avoir… » dans Règlements clients, ligne « Remboursement » et historique (réponse de Ludovic) |
 
 ## 2. Sécurité, paramétrage, temps réel
 
@@ -71,8 +71,8 @@ pour quelqu'un qui contournerait le logiciel et interrogerait directement la bas
 | P8 | CMR : textes anglais des cases 3 et 4 inversés ; numéros de case 12 et 13 en double | CMR non conforme | ✅ textes remis à leur place. Réserves en case 18 (comme la CMR officielle) ; les mètres linéaires n'ont pas de numéro |
 | P9 | Deux grilles tarifaires actives créées en même temps pour la même période | prix proposé au hasard entre les deux | ✅ une seule création à la fois |
 | P10 | Assistant gasoil : l'aperçu calculait avec le pourcentage tapé (4,12345 %), la base avec 3 décimales | aperçu et montants appliqués différents | ✅ arrondi à 3 décimales dès l'aperçu |
-| P11 | Appliquer une hausse à un seul client met à jour la liste mémorisée des clients soumis | la liste habituelle est remplacée par la dernière sélection | ❓ question 2 |
-| P12 | Le texte par défaut des conditions de paiement (« Paiement à réception de facture… ») contredit l'échéance imprimée (jusqu'à 30 jours) | deux délais différents sur la même facture | ❓ question 3 (texte réglable dans Paramètres) |
+| P11 | Appliquer une hausse à un seul client met à jour la liste mémorisée des clients soumis | la liste habituelle est remplacée par la dernière sélection | ✅ 1.16.0 : on ajoute / retire des clients à la hausse du mois ; appliquer une hausse ne décoche plus les autres clients |
+| P12 | Le texte par défaut des conditions de paiement (« Paiement à réception de facture… ») contredit l'échéance imprimée (jusqu'à 30 jours) | deux délais différents sur la même facture | ✅ 1.16.0 : le texte suit l'échéance de la facture (« {echeance} ») |
 
 ## 4. Reprise Winfret
 

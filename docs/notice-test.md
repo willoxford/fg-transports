@@ -413,6 +413,29 @@ Débrancher
 - Menu Fichier → « Débrancher Claude de mon compte… ». Tout de suite, Claude ne peut plus rien lire ni modifier
   (il répond « Rebranchez Claude depuis FG Transports »).
 
+17 septies. AVOIRS REMBOURSÉS, HAUSSE GASOIL, CONDITIONS DE PAIEMENT (version 1.16.0)
+-------------------------------------------------------------------------------------
+Rembourser un avoir (avec COLINE, la compta)
+- Facturez un dossier, saisissez son règlement (Règlements clients → « Saisir un règlement… »), puis faites un avoir
+  total sur cette facture. Dans le suivi des factures, elle apparaît « avoir à rembourser ».
+- Règlements clients → « Rembourser un avoir… » : choisissez le client, le montant remboursé, le mode (virement…).
+  La facture est proposée automatiquement. Enregistrez.
+- Dans la liste des règlements, une ligne « Remboursement » apparaît en négatif à côté de l'encaissement.
+  La facture est soldée, et son historique dit « Remboursement au client de … € ».
+
+Hausse gasoil (avec ADMIN ou le chef d'exploitation)
+- Appliquez une hausse de 10 % sur le mois à quelques clients.
+- Sélectionnez cette hausse dans « Hausses appliquées » → « Ajouter / retirer des clients… ». Cochez un client
+  oublié → « Enregistrer les clients ». Ses dossiers non facturés du mois reçoivent la ligne 999.
+- « Modifier le %… » → 15 : toutes les lignes 999 des dossiers non facturés passent à 15 %, et le prix suit.
+- Décochez un client de la hausse : ses dossiers non facturés perdent la ligne. Les dossiers facturés ne bougent jamais.
+- Appliquer une hausse ne décoche plus les autres clients de la liste habituelle.
+
+Conditions de paiement
+- Aperçu d'une facture d'un client payé à 30 jours : le bas de la facture dit « Paiement au plus tard le … »,
+  la même date que l'échéance. Pour un client payé à réception : « Paiement à réception de facture ».
+- Le texte se règle dans Paramètres → Paramètres divers → « facture.conditions » ; {echeance} y est remplacé tout seul.
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

@@ -20,7 +20,7 @@ public partial class EcranReglements : UserControl
         _ctx = ctx;
         Grille.Contexte = ctx;
         Du.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-3);
-        BoutonNouveau.IsEnabled = ctx.Droits.A(Droits.ReglementsSaisir);
+        BoutonNouveau.IsEnabled = BoutonRembourser.IsEnabled = ctx.Droits.A(Droits.ReglementsSaisir);
         ctx.AbonnerTable("reglements", ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
         IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
         Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
@@ -38,11 +38,22 @@ public partial class EcranReglements : UserControl
         var f = Filtre.Text.Trim();
         var liste = f == "" ? _reglements : _reglements.Where(r => $"{r.TiersCode} {r.TiersNom} {r.Reference} {r.Factures}".Contains(f, StringComparison.OrdinalIgnoreCase)).ToList();
         Grille.ItemsSource = liste;
-        Resume.Text = $"{liste.Count} règlement(s), {liste.Sum(r => r.Montant):N2} €" + (liste.Any(r => r.NonAffecte != 0) ? $"   ·   Non affecté : {liste.Sum(r => r.NonAffecte):N2} €" : "");
+        Resume.Text = $"{liste.Count} règlement(s), {liste.Sum(r => r.Montant):N2} €"
+            + (liste.Any(r => r.Montant < 0) ? $" (dont remboursements : {liste.Where(r => r.Montant < 0).Sum(r => r.Montant):N2} €)" : "") + (liste.Any(r => r.NonAffecte != 0) ? $"   ·   Non affecté : {liste.Sum(r => r.NonAffecte):N2} €" : "");
     }
 
     private void Du_Changed(object sender, SelectionChangedEventArgs e) { if (_pret) _ = ActualiserAsync(); }
     private void Filtre_Changed(object sender, TextChangedEventArgs e) { if (_pret) Filtrer(); }
+
+    private async void Rembourser_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        if (new FenetreReglement(_ctx, remboursement: true) { Owner = Window.GetWindow(this) }.ShowDialog() == true)
+        {
+            await ActualiserAsync();
+            Notifications.Afficher("Remboursement enregistré.");
+        }
+    }
 
     private async void Nouveau_Click(object sender, RoutedEventArgs e)
     {

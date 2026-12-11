@@ -500,3 +500,16 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   À chaque démarrage du logiciel, le chemin de `FgClaude.exe` est remis à jour (il change de dossier à chaque mise à
   jour). `FgClaude.exe` est publié en un seul fichier à côté du logiciel (kit de test et kit serveur).
 
+### Version 1.16.0 (migration 0024 — réponses de Ludovic aux questions de l'audit n°2)
+- **Remboursement d'un avoir (R13).** `fg.reglements.sens` = `ENCAISSEMENT` (montant > 0) ou `REMBOURSEMENT`
+  (montant < 0). `fg.enregistrer_remboursement` : montants saisis en positif, pointés en négatif sur les factures
+  dont le reste est négatif (« avoir à rembourser »), total entièrement pointé, entrée `REMBOURSEMENT` au journal de
+  chaque facture. `v_reglements` expose `sens` ; « non affecté » reste à 0.
+- **Clients d'une hausse gasoil (P11).** `fg.modifier_clients_hausse_gasoil(hausse, tiers[])` : clients ajoutés et
+  retirés, contrôle de chevauchement avec les autres hausses, recalcul des dossiers non facturés de la période pour ces
+  clients, journal. `fg.appliquer_hausse_gasoil` ne fait plus que cocher ses clients dans la liste habituelle
+  (`soumis_hausse_gasoil`) ; un client retiré d'une hausse y est décoché.
+- **Conditions de paiement (P12).** `RegleFacturation.Conditions` remplace `{echeance}` dans `facture.conditions` par
+  « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
+  par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
+

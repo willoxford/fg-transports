@@ -84,7 +84,9 @@ public sealed class LigneReglement
     public string? Commentaire { get; set; }
     public decimal Affecte { get; set; }
     public string? Factures { get; set; }
+    public string Sens { get; set; } = "ENCAISSEMENT";
     public decimal NonAffecte => Montant - Affecte;
+    public string Type => Sens == "REMBOURSEMENT" ? "Remboursement" : "Encaissement";
 }
 
 /// <summary>Relance proposée : un client, un niveau (1 à 4), ses factures concernées.</summary>
@@ -165,9 +167,11 @@ public sealed class DepotFacturation(Base b)
         var tvaTotal = tva.Sum(x => x.Montant);
         var (soc, iban, bic) = await SocieteAsync();
         var mention = await MentionAsync(regime, t.TvaIntra);
-        return new FactureDoc("(aperçu)", false, date, RegleFacturation.Echeance(date, t.DelaiPaiementJours, t.FinDeMois),
+        var echeance = RegleFacturation.Echeance(date, t.DelaiPaiementJours, t.FinDeMois);
+        return new FactureDoc("(aperçu)", false, date, echeance,
             new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, t.RefFactureLibelle),
-            docLignes, tva, ht, tvaTotal, ht + tvaTotal, regime, mention, await new DepotImpressions(b).ParametreAsync("facture.conditions"),
+            docLignes, tva, ht, tvaTotal, ht + tvaTotal, regime, mention,
+            RegleFacturation.Conditions(await new DepotImpressions(b).ParametreAsync("facture.conditions"), date, echeance),
             null, null, null, soc, iban, bic, Apercu: true);
     }
 
@@ -242,7 +246,7 @@ public sealed class DepotFacturation(Base b)
         var conditions = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'facture.conditions'", transaction: tx);
         return new FactureDoc(e.Numero, e.Nature == "AVOIR", e.DateFacture, e.DateEcheance,
             new ClientFactureDoc(S("code") ?? "", adresse, S("siren"), S("tva"), S("reference_libelle")),
-            lignes, tva, e.TotalHt, e.TotalTva, e.TotalTtc, e.RegimeTva, e.MentionTva, conditions, e.Origine, e.DateOrigine, e.Motif,
+            lignes, tva, e.TotalHt, e.TotalTva, e.TotalTtc, e.RegimeTva, e.MentionTva, RegleFacturation.Conditions(conditions, e.DateFacture, e.DateEcheance), e.Origine, e.DateOrigine, e.Motif,
             soc.Doc(), soc.Iban, soc.Bic);
     }
 
@@ -330,7 +334,7 @@ public sealed class DepotFacturation(Base b)
         return new RelanceDoc(r.Niveau, new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, null), date,
             await imp.ParametreAsync($"relance.texte{r.Niveau}"),
             r.Factures.Select(f => new LigneRelanceDoc(f.Numero, f.DateFacture, f.DateEcheance, f.TotalTtc, f.Reste)).ToList(),
-            await imp.ParametreAsync("facture.conditions"), soc, iban, bic);
+            RegleFacturation.Conditions(await imp.ParametreAsync("facture.conditions"), null, null), soc, iban, bic);
     }
 
     // ------------------------------------------------------------------ règlements
@@ -343,6 +347,14 @@ public sealed class DepotFacturation(Base b)
                                                IReadOnlyCollection<(long FactureId, decimal Montant)> affectations)
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>(
             "select fg.enregistrer_reglement(@tiersId, @date::date, @modeId, @montant, @reference, @commentaire, @aff::jsonb)",
+            new { tiersId, date, modeId, montant, reference, commentaire,
+                  aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant })) }));
+
+    /// <summary>Remboursement au client du trop-payé laissé par un avoir (montants en positif).</summary>
+    public Task<long> EnregistrerRemboursementAsync(long tiersId, DateTime date, long? modeId, decimal montant, string? reference, string? commentaire,
+                                                   IReadOnlyCollection<(long FactureId, decimal Montant)> affectations)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>(
+            "select fg.enregistrer_remboursement(@tiersId, @date::date, @modeId, @montant, @reference, @commentaire, @aff::jsonb)",
             new { tiersId, date, modeId, montant, reference, commentaire,
                   aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant })) }));
 

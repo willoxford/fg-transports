@@ -169,4 +169,15 @@ public class FacturationTests
             Assert.True(PdfTraceur.Produire(new GabaritRelance(r)).Length > 1000);
         }
     }
+
+    [Fact]
+    public void Conditions_de_paiement_suivent_l_echeance()
+    {
+        var texte = "Paiement {echeance}. Pas d'escompte.";
+        Assert.Equal("Paiement à réception de facture. Pas d'escompte.", RegleFacturation.Conditions(texte, new DateTime(2026, 12, 11), new DateTime(2026, 12, 11)));
+        Assert.Equal("Paiement au plus tard le 31/01/2027. Pas d'escompte.", RegleFacturation.Conditions(texte, new DateTime(2026, 12, 11), new DateTime(2027, 1, 31)));
+        Assert.Equal("Paiement à l'échéance indiquée. Pas d'escompte.", RegleFacturation.Conditions(texte, null, null));
+        Assert.Equal("Texte libre", RegleFacturation.Conditions("Texte libre", new DateTime(2026, 12, 11), new DateTime(2027, 1, 31)));
+        Assert.Null(RegleFacturation.Conditions(null, null, null));
+    }
 }

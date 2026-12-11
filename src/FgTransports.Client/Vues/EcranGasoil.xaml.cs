@@ -41,7 +41,7 @@ public partial class EcranGasoil : UserControl
         GrilleApercu.Contexte = GrilleHausses.Contexte = ctx;
         var peut = ctx.Droits.A(Droits.GasoilAppliquer);
         Assistant.IsEnabled = peut;
-        BoutonModifier.IsEnabled = BoutonAnnuler.IsEnabled = peut;
+        BoutonModifier.IsEnabled = BoutonAnnuler.IsEnabled = BoutonClients.IsEnabled = peut;
         if (!peut) Assistant.ToolTip = "Réservé au chef d'exploitation (droit « Appliquer une hausse gasoil »).";
         var (du, au) = HausseGasoil.PeriodeParDefaut(DateTime.Today);
         Du.SelectedDate = du; Au.SelectedDate = au;
@@ -85,6 +85,7 @@ public partial class EcranGasoil : UserControl
 
     private void Saisie_Changed(object sender, EventArgs e)
     {
+        if (_hausseEnCours is not null) return; // modification des clients d'une hausse : rien à prévisualiser
         _apercuAJour = false;
         if (BoutonValider is not null) BoutonValider.IsEnabled = false;
     }
@@ -130,6 +131,7 @@ public partial class EcranGasoil : UserControl
 
     private async void Valider_Click(object sender, RoutedEventArgs e)
     {
+        if (_hausseEnCours is not null) { await EnregistrerClientsAsync(); return; }
         if (_ctx is null || !_apercuAJour || !Controler()) return;
         var pct = LirePourcentage()!.Value;
         if (!Dialogues.Confirmer($"Appliquer une hausse gasoil de {pct:0.###} % du {Du.SelectedDate:dd/MM/yyyy} au {Au.SelectedDate:dd/MM/yyyy} à {ClientsCoches.Count} client(s) ?\n\n"
@@ -161,6 +163,69 @@ public partial class EcranGasoil : UserControl
         { Dialogues.Info("Le pourcentage doit être compris entre 0 et 100."); return; }
         if (await Dialogues.EssayerAsync(async () => { await _ctx.Gasoil.ModifierPourcentageAsync(h.Id, pct); await ChargerHaussesAsync(); }))
             Notifications.Afficher($"Hausse recalculée à {pct:0.###} %.");
+    }
+
+    // ------------------------------------------------------------------ clients d'une hausse déjà appliquée
+
+    private OperationGasoil? _hausseEnCours;
+    private List<long> _clientsHorsListe = [];
+
+    private async void Clients_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        if (Hausse is not { Annulee: false } h) { Dialogues.Info("Choisissez une hausse active dans la liste."); return; }
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var ids = (await _ctx.Gasoil.ClientsAsync(h.Id)).ToHashSet();
+            foreach (var c in _clients) c.Coche = ids.Contains(c.Id);
+            _clientsHorsListe = ids.Where(id => _clients.All(c => c.Id != id)).ToList(); // clients devenus inactifs : on les garde
+            _hausseEnCours = h;
+            TitreAssistant.Text = $"Clients de la hausse {h.Periode} ({h.Pourcentage:0.###} %)";
+            ZoneReglages.IsEnabled = false;
+            BoutonApercu.Visibility = Visibility.Collapsed;
+            BoutonRetour.Visibility = Visibility.Visible;
+            BoutonValider.Content = "Enregistrer les clients";
+            BoutonValider.IsEnabled = true;
+            Filtre.Text = "";
+        });
+    }
+
+    private async Task EnregistrerClientsAsync()
+    {
+        if (_ctx is null || _hausseEnCours is not { } h) return;
+        var ids = ClientsCoches.Concat(_clientsHorsListe).Distinct().ToList();
+        if (ids.Count == 0) { Dialogues.Info("Gardez au moins un client, ou annulez la hausse."); return; }
+        if (!Dialogues.Confirmer($"Enregistrer {ids.Count} client(s) pour la hausse {h.Periode} ({h.Pourcentage:0.###} %) ?\n\n"
+                                 + "Les clients ajoutés reçoivent la ligne de hausse sur leurs dossiers non facturés de la période ; "
+                                 + "les clients retirés la perdent. Les dossiers déjà facturés ne changent pas.")) return;
+        if (await Dialogues.EssayerAsync(async () => { await _ctx.Gasoil.ModifierClientsAsync(h.Id, ids); await ChargerHaussesAsync(); }))
+        {
+            var op = (GrilleHausses.ItemsSource as IEnumerable<OperationGasoil>)?.FirstOrDefault(o => o.Id == h.Id);
+            Notifications.Afficher(op is null ? "Clients de la hausse enregistrés." : $"Clients enregistrés : la hausse porte sur {op.NbDossiers} dossier(s), {op.MontantTotal:N2} €.");
+            await QuitterModeClientsAsync();
+        }
+    }
+
+    private async void Retour_Click(object sender, RoutedEventArgs e) => await QuitterModeClientsAsync();
+
+    private async Task QuitterModeClientsAsync()
+    {
+        _hausseEnCours = null;
+        _clientsHorsListe = [];
+        TitreAssistant.Text = "Nouvelle hausse gasoil";
+        ZoneReglages.IsEnabled = true;
+        BoutonApercu.Visibility = Visibility.Visible;
+        BoutonRetour.Visibility = Visibility.Collapsed;
+        BoutonValider.Content = "5. Valider et appliquer";
+        BoutonValider.IsEnabled = false;
+        _apercuAJour = false;
+        if (_ctx is not null)
+            await Dialogues.EssayerAsync(async () =>
+            {
+                _clients = (await _ctx.Gasoil.DonneursOrdreAsync()).Select(t => new ClientCoche(t)).ToList();
+                ListeClients.ItemsSource = _clients;
+                Filtre.Text = "";
+            });
     }
 
     private async void Annuler_Click(object sender, RoutedEventArgs e)

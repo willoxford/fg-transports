@@ -69,6 +69,14 @@ public sealed class DepotGasoil(Base b)
     public Task ModifierPourcentageAsync(long hausseId, decimal pourcentage)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.modifier_hausse_gasoil(@hausseId, @pourcentage)", new { hausseId, pourcentage }));
 
+    /// <summary>Clients d'une hausse déjà appliquée.</summary>
+    public async Task<IReadOnlyList<long>> ClientsAsync(long hausseId)
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<long>("select tiers_id from fg.hausses_gasoil_tiers where hausse_id = @hausseId", new { hausseId }))).AsList();
+
+    /// <summary>Nouvelle liste de clients pour une hausse : ajoutés et retirés sont recalculés, jamais les dossiers facturés.</summary>
+    public Task ModifierClientsAsync(long hausseId, IReadOnlyCollection<long> tiers)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.modifier_clients_hausse_gasoil(@hausseId, @tiers)", new { hausseId, tiers = tiers.ToArray() }));
+
     public Task<int> AnnulerAsync(long hausseId)
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.annuler_hausse_gasoil(@hausseId)", new { hausseId }));
 

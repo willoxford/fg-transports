@@ -20,7 +20,7 @@
             <DatePicker x:Name="DateReglement" Grid.Row="1" Grid.Column="1" Width="130" HorizontalAlignment="Left" Margin="0,3" />
             <TextBlock Grid.Row="1" Grid.Column="2" Text="Mode" VerticalAlignment="Center" Margin="10,0,0,0" />
             <ComboBox x:Name="Mode" Grid.Row="1" Grid.Column="3" Margin="0,3" />
-            <TextBlock Grid.Row="2" Text="Montant reçu" VerticalAlignment="Center" />
+            <TextBlock x:Name="LibelleMontant" Grid.Row="2" Text="Montant reçu" VerticalAlignment="Center" />
             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,3">
                 <TextBox x:Name="Montant" Width="110" TextChanged="Montant_Changed" />
                 <TextBlock Text=" €" VerticalAlignment="Center" />
@@ -31,8 +31,8 @@
             <TextBox x:Name="Commentaire" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,3" />
         </Grid>
         <DockPanel DockPanel.Dock="Top" Margin="0,12,0,4">
-            <Button DockPanel.Dock="Right" Content="Répartir sur les plus anciennes" Tag="&#xE8CB;" Click="Repartir_Click" />
-            <TextBlock Text="Factures réglées (colonne « Affecté » modifiable)" Style="{StaticResource TitreSection}" VerticalAlignment="Center" />
+            <Button x:Name="BoutonRepartir" DockPanel.Dock="Right" Content="Répartir sur les plus anciennes" Tag="&#xE8CB;" Click="Repartir_Click" />
+            <TextBlock x:Name="TitrePointage" Text="Factures réglées (colonne « Affecté » modifiable)" Style="{StaticResource TitreSection}" VerticalAlignment="Center" />
         </DockPanel>
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock x:Name="Ecart" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" />
@@ -48,7 +48,7 @@
                 <DataGridTextColumn Header="Date" Binding="{Binding DateFacture, StringFormat=dd/MM/yyyy}" IsReadOnly="True" Width="85" />
                 <DataGridTextColumn Header="Échéance" Binding="{Binding Echeance}" IsReadOnly="True" Width="85" />
                 <DataGridTextColumn Header="TTC" Binding="{Binding Ttc, StringFormat=N2}" IsReadOnly="True" Width="90" />
-                <DataGridTextColumn Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" IsReadOnly="True" Width="90" />
+                <DataGridTextColumn x:Name="ColonneReste" Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" IsReadOnly="True" Width="90" />
                 <DataGridTextColumn Header="Affecté" Binding="{Binding Affecte, StringFormat=N2, UpdateSourceTrigger=LostFocus}" Width="*" FontWeight="Bold" />
             </DataGrid.Columns>
         </DataGrid>

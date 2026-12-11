@@ -12,14 +12,15 @@
         <!-- ======================= Assistant ======================= -->
         <Border x:Name="Assistant" Style="{StaticResource Carte}" Padding="14,10">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Nouvelle hausse gasoil" Style="{StaticResource TitrePage}" Margin="0,0,0,8" />
+                <TextBlock x:Name="TitreAssistant" DockPanel.Dock="Top" Text="Nouvelle hausse gasoil" Style="{StaticResource TitrePage}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                    <Button x:Name="BoutonRetour" Content="Retour" Tag="&#xE72B;" Margin="0,0,6,0" Visibility="Collapsed" Click="Retour_Click" />
                     <Button x:Name="BoutonApercu" Content="4. Aperçu" Tag="&#xE890;" Click="Apercu_Click" />
                     <Button x:Name="BoutonValider" Content="5. Valider et appliquer" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="6,0,0,0" IsEnabled="False" Click="Valider_Click" />
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Top">
+                <StackPanel x:Name="ZoneReglages" DockPanel.Dock="Top">
                     <TextBlock Text="2. Période (sur la date d'enlèvement des dossiers)" Style="{StaticResource TitreSection}" Margin="0,4,0,4" />
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="du" VerticalAlignment="Center" Margin="0,0,6,0" />
@@ -79,6 +80,7 @@
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="Voir les dossiers" Tag="&#xE8A5;" Click="VoirDossiers_Click" />
+                        <Button x:Name="BoutonClients" Content="Ajouter / retirer des clients…" Tag="&#xE716;" Margin="6,0,0,0" Click="Clients_Click" />
                         <Button x:Name="BoutonModifier" Content="Modifier le %…" Tag="&#xE70F;" Margin="6,0" Click="Modifier_Click" />
                         <Button x:Name="BoutonAnnuler" Content="Annuler la hausse" Tag="&#xE7A7;" Style="{StaticResource BoutonDanger}" Click="Annuler_Click" />
                     </StackPanel>
