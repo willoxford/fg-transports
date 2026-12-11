@@ -225,6 +225,7 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 - **Vente uniquement**, pas d'achat.
 - **Jamais sur un dossier déjà facturé.**
 - Si on **modifie le % d'un mois**, on **relance le recalcul** de toute la période, toujours sans toucher au facturé.
+- ✅ (Ludovic, 11/12/2026) Un dossier **rouvert par un avoir** redevient « non facturé » et suit la hausse en vigueur : si la hausse a été **annulée** (ou le client retiré de la liste), la nouvelle facture se fait **sans la hausse**.
 - 💭 Propositions : aperçu avant validation (dossiers touchés, montant par client), pas de doublon si relancé, pas sur un dossier FOC, journal de chaque application, recalcul si le prix de la 301 change. Arrondi au centime.
 
 ## 14. Facturation client
