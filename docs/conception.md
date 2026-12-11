@@ -513,3 +513,18 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.17.0 (migration 0025 — failles S10 et S11 de l'audit n°2)
+- **Expiration des sessions.** `fg.session_valide` exige aussi : dernier signe de vie plus récent que
+  `securite.inactivite_minutes` (120), ouverture plus récente que `securite.duree_session_heures` (16), et pas de mot de
+  passe provisoire en cours. `fg.a_droit` exige une session valable. `fg.signal_presence` ne ranime plus une session
+  expirée. FgClaude se signale avant chaque outil et rouvre sa session avec le jeton si elle a expiré.
+- **Changement de mot de passe.** `fg.changer_mot_de_passe` (refusé à Claude, refuse l'ancien mot de passe) et
+  `fg.definir_mot_de_passe` appellent `fg.fermer_sessions` : autres sessions fermées, leurs fiches libérées (temps réel),
+  jetons Claude révoqués.
+- **Erreurs de connexion.** Table `fg.echecs_connexion (login saisi, machine)` : compteurs par PC et toutes machines
+  (`*`), remis à 1 après une heure sans erreur, blocage 5 minutes toutes les 5 erreurs. Même calcul et même réponse que
+  l'identifiant existe ou non (un hachage est calculé dans tous les cas). Un PC où la personne s'est connectée dans les
+  30 derniers jours n'est bloqué que par ses propres erreurs. Les colonnes `utilisateurs.echecs_connexion` et
+  `bloque_jusqu_a` ne servent plus.
+- SEC-008 et SEC-011 : risque accepté par Ludovic jusqu'au passage au serveur.
+

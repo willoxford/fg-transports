@@ -453,7 +453,7 @@
       "impact": "Toute personne qui utilise le PC peut lire ces fichiers et accéder directement à la base de test.",
       "fix": "Phase de test : acceptable (PC personnel, base locale). Au passage serveur : connexion.json en lecture pour les seuls utilisateurs du logiciel ; la sécurité repose sur les contrôles en base (déjà en place).",
       "compliance": [],
-      "status": "Accepted risk (pending approval)",
+      "status": "Accepted risk",
       "owner": null,
       "firstSeen": {
         "run": "R1",
@@ -480,7 +480,13 @@
         "date": null,
         "expires": null
       },
-      "ticket": null
+      "ticket": null,
+      "accepted_risk": {
+        "approver": "Ludovic Gagnerot (co-gérant)",
+        "date": "2026-12-11",
+        "expiry": "passage au serveur (au plus tard 2027-03-11)",
+        "reason": "Phase de test : base et poste sur le même PC. À corriger au passage au serveur."
+      }
     },
     {
       "id": "SEC-009",
@@ -624,7 +630,7 @@
       "impact": "Sur le réseau interne ou le VPN, quelqu'un placé entre le poste et le serveur pourrait lire le trafic. Sans effet en phase de test (tout est sur le même PC).",
       "fix": "Au passage sur le serveur : certificat sur PostgreSQL et Ssl = Require (ou VerifyFull) dans connexion.json.",
       "compliance": [],
-      "status": "Accepted risk (pending approval)",
+      "status": "Accepted risk",
       "owner": null,
       "firstSeen": {
         "run": "R1",
@@ -651,7 +657,13 @@
         "date": null,
         "expires": null
       },
-      "ticket": null
+      "ticket": null,
+      "accepted_risk": {
+        "approver": "Ludovic Gagnerot (co-gérant)",
+        "date": "2026-12-11",
+        "expiry": "passage au serveur (au plus tard 2027-03-11)",
+        "reason": "Phase de test : base et poste sur le même PC. À corriger au passage au serveur."
+      }
     },
     {
       "id": "SEC-012",

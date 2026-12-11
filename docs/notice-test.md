@@ -436,6 +436,17 @@ Conditions de paiement
   la même date que l'échéance. Pour un client payé à réception : « Paiement à réception de facture ».
 - Le texte se règle dans Paramètres → Paramètres divers → « facture.conditions » ; {echeance} y est remplacé tout seul.
 
+17 octies. SÉCURITÉ DES CONNEXIONS (version 1.17.0)
+---------------------------------------------------
+- Changer son mot de passe (Fichier → « Changer mon mot de passe… ») ferme ses autres connexions ouvertes ailleurs,
+  et débranche son Claude (à rebrancher). Essayez : ouvrez le logiciel deux fois avec JORDAN, changez le mot de passe
+  dans l'une : l'autre se ferme dans la minute.
+- Un PC resté plus de 2 heures en veille (ou éteint sans se déconnecter) doit se reconnecter. Et au bout de 16 heures,
+  il faut se reconnecter de toute façon. Les deux durées se règlent dans Paramètres → Paramètres divers
+  (« securite.inactivite_minutes », « securite.duree_session_heures »).
+- 5 erreurs de mot de passe bloquent l'identifiant 5 minutes, mais pas sur les PC où la personne se connecte
+  d'habitude : quelqu'un d'autre ne peut plus bloquer votre compte ADMIN depuis son poste.
+
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.

@@ -11,10 +11,10 @@ Généré depuis `findings.json`. Audit R1 du 2026-12-09 (commit bb05c59, versio
 | SEC-005 | Moyen | Corrigé (à revérifier) | Composant System.IO.Packaging 6.0.0 vulnérable (lecture de fichiers Excel) | `(dépendance)` |
 | SEC-006 | Faible | Corrigé (à revérifier) | Fonctions de lecture accessibles sans session ouverte | `src/FgTransports.Donnees/Migrations/0014_grilles_tarifaires.sql:157` |
 | SEC-007 | Faible | Corrigé (à revérifier) | Table des documents joints sans contrôle de droit en base | `src/FgTransports.Donnees/Migrations/0001_socle.sql:935` |
-| SEC-008 | Faible | Risque accepté (en attente d'accord) | Mots de passe techniques en clair dans les fichiers de configuration du poste | `src/FgTransports.Poste/InstallationLocale.cs` |
+| SEC-008 | Faible | Risque accepté par Ludovic le 11/12/2026, jusqu'au passage au serveur (au plus tard le 11/03/2027) | Mots de passe techniques en clair dans les fichiers de configuration du poste | `src/FgTransports.Poste/InstallationLocale.cs` |
 | SEC-009 | Faible | Corrigé (à revérifier) | Intégration continue : droit d'écriture donné à toutes les étapes, actions non figées | `.github/workflows/ci.yml` |
 | SEC-010 | Faible | Corrigé (à revérifier) | Dépendances vulnérables dans les projets de tests | `(dépendance)` |
-| SEC-011 | Faible | Risque accepté (en attente d'accord) | Liaisons réseau chiffrées sans vérification du certificat (PostgreSQL « Prefer », Winfret « faire confiance ») | `src/FgTransports.Donnees/ParametresConnexion.cs` |
+| SEC-011 | Faible | Risque accepté par Ludovic le 11/12/2026, jusqu'au passage au serveur (au plus tard le 11/03/2027) | Liaisons réseau chiffrées sans vérification du certificat (PostgreSQL « Prefer », Winfret « faire confiance ») | `src/FgTransports.Donnees/ParametresConnexion.cs` |
 | SEC-012 | Info | Ouvert | Comptes d'exemple avec un mot de passe connu (essa••••2026) | `src/FgTransports.Donnees/Installation/DonneesExemple.cs:12` |
 | SEC-013 | Info | Ouvert | Messages d'erreur détaillés et compte bloqué identifiable | `src/FgTransports.Donnees/ParametresConnexion.cs` |
 
@@ -92,7 +92,7 @@ Généré depuis `findings.json`. Audit R1 du 2026-12-09 (commit bb05c59, versio
 ## SEC-008 — Mots de passe techniques en clair dans les fichiers de configuration du poste
 
 - **Gravité :** Faible · **Confiance :** Confirmed · **OWASP :** A04:2025 · **CWE :** CWE-256
-- **Statut :** Risque accepté (en attente d'accord)
+- **Statut :** Risque accepté par Ludovic le 11/12/2026, jusqu'au passage au serveur (au plus tard le 11/03/2027)
 - **Emplacements :** `src/FgTransports.Poste/InstallationLocale.cs` (MotDePasseAdmin), `src/FgTransports.Donnees/ParametresConnexion.cs` (MotDePasse)
 - **Constat :** installation.json (mot de passe du super-administrateur de la base de test) et connexion.json (mot de passe technique fg_app) sont en clair.
 - **Conséquence :** Toute personne qui utilise le PC peut lire ces fichiers et accéder directement à la base de test.
@@ -122,7 +122,7 @@ Généré depuis `findings.json`. Audit R1 du 2026-12-09 (commit bb05c59, versio
 ## SEC-011 — Liaisons réseau chiffrées sans vérification du certificat (PostgreSQL « Prefer », Winfret « faire confiance »)
 
 - **Gravité :** Faible · **Confiance :** Needs check · **OWASP :** A04:2025 · **CWE :** CWE-295
-- **Statut :** Risque accepté (en attente d'accord)
+- **Statut :** Risque accepté par Ludovic le 11/12/2026, jusqu'au passage au serveur (au plus tard le 11/03/2027)
 - **Emplacements :** `src/FgTransports.Donnees/ParametresConnexion.cs` (Ssl), `src/FgTransports.Reprise/ConnexionWinfret.cs` (FaireConfianceAuCertificat)
 - **Constat :** Par défaut, la connexion à PostgreSQL accepte une liaison non chiffrée ; celle à Winfret accepte tout certificat.
 - **Conséquence :** Sur le réseau interne ou le VPN, quelqu'un placé entre le poste et le serveur pourrait lire le trafic. Sans effet en phase de test (tout est sur le même PC).

@@ -22,3 +22,5 @@
 {"date": "2026-12-09", "run": "R1", "id": "SEC-009", "event": "fixed", "by": "Claude Code", "note": "contents: read par défaut, contents: write seulement pour l'étape de publication."}
 {"date": "2026-12-09", "run": "R1", "id": "SEC-010", "event": "fixed", "by": "Claude Code", "note": "System.Net.Http 4.3.4 et System.Text.RegularExpressions 4.3.1 référencés dans les tests."}
 {"date": "2026-12-09", "run": "R1", "id": "SEC-011", "event": "accept-proposed", "by": "Claude Code", "note": "Phase de test : tout est sur le même PC, rien ne circule sur le réseau. À corriger au passage serveur (certificat PostgreSQL, Ssl = Require)."}
+{"date": "2026-12-11", "run": "R1", "id": "SEC-008", "event": "accepted", "by": "Ludovic Gagnerot", "note": "Accord de Ludovic : corrigé au passage au serveur (au plus tard le 11/03/2027, limite de 90 jours)."}
+{"date": "2026-12-11", "run": "R1", "id": "SEC-011", "event": "accepted", "by": "Ludovic Gagnerot", "note": "Accord de Ludovic : corrigé au passage au serveur (au plus tard le 11/03/2027, limite de 90 jours)."}

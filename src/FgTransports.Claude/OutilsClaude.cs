@@ -31,7 +31,15 @@ public static class Liaison
         await Verrou.WaitAsync();
         try
         {
-            try { return await action(new ServiceClaude(await BaseAsync(false))); }
+            // La session expire après une longue inactivité : on la rouvre avec le jeton, une fois.
+            var b = await BaseAsync(false);
+            if (!await b.SignalerPresenceAsync())
+            {
+                b = await BaseAsync(true);
+                if (!await b.SignalerPresenceAsync())
+                    return "ERREUR : FG Transports refuse la connexion de Claude (mot de passe provisoire à changer, ou compte désactivé).";
+            }
+            try { return await action(new ServiceClaude(b)); }
             catch (SessionExpireeException) { return await action(new ServiceClaude(await BaseAsync(true))); }
         }
         catch (ErreurMetier ex) { return "ERREUR : " + ex.Message; }

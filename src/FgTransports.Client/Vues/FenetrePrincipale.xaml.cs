@@ -173,7 +173,7 @@ public partial class FenetrePrincipale : Window
                 if (relance) MiseAJourPoste.Relancer();
                 return;
             }
-            Dialogues.Erreur("Votre session n'est plus valable (le logiciel a été mis à jour, ou votre compte a été modifié).\n\n" +
+            Dialogues.Erreur("Votre session n'est plus valable (PC resté en veille longtemps, fin de journée, mot de passe changé ailleurs, mise à jour du logiciel ou compte modifié).\n\n" +
                              "Le logiciel va se fermer : relancez-le pour vous reconnecter.");
             Close();
         };
