@@ -399,4 +399,15 @@ public class ScenariosUtilisateursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         Assert.Equal("LIVRAISON LE 15/12/2026",
             FgTransports.Domaine.Dossiers.InstructionsRapides.Ligne(cases[0], new DateTime(2026, 12, 15)));
     }
+
+    // ------------------------------------------------------------------ 12. sens DEPART de Winfret
+
+    [Theory]
+    [InlineData("59810", "FR", "LILLE_LIV")]
+    [InlineData("62100", null, "LILLE_LIV")]
+    [InlineData("1000", "BE", "LILLE_LIV")]
+    [InlineData("33000", "FR", "BORD_LIV")]
+    [InlineData("75001", "FR", "BORD_LIV")]
+    public void Sens_DEPART_range_selon_le_departement_de_livraison(string cp, string? pays, string attendu)
+        => Assert.Equal(attendu, Valeur<string>("select code from fg.sens where id = fg.sens_selon_livraison(@cp, @pays)", new { cp, pays }));
 }

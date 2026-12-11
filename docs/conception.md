@@ -513,6 +513,13 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.24.0 (migration 0030 — sens DEPART ; champs stables)
+- Paramètre `reprise.depart_lille` (02,59,60,62,80,BE). `fg.sens_selon_livraison(cp, pays)` ; déclencheur
+  `b_sens_depart` (avant insertion / mise à jour du sens ou du destinataire) : un dossier au sens DEPART prend LILLE_LIV ou
+  BORD_LIV selon le destinataire. Dossiers existants convertis, sens DEPART supprimé s'il ne sert plus.
+- Style TextBox : focus par un trait intérieur superposé (plus de changement d'épaisseur du cadre, donc plus de décalage) ;
+  champs multilignes plafonnés à 150 px avec défilement.
+
 ### Version 1.23.0 (migration 0029 — instructions rapides)
 - Table `fg.instructions_rapides (code, libelle, texte, coche_defaut, ordre, actif)`, paramétrable ; `{date_livraison}`
   remplacé par la date de livraison (jj/mm/aaaa). `InstructionsRapides` (domaine, testé) : lignes des cases cochées en tête,

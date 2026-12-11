@@ -299,3 +299,5 @@ Toutes les questions de fonctionnement ont reçu une réponse. Il reste des **é
 1. Ludovic répond aux questions ouvertes.
 2. Mise à jour de ce document jusqu'à ce qu'il ne reste plus de ❓.
 3. Rédaction du document de référence (cahier des charges) + prompt pour Claude Code.
+
+- ✅ (Ludovic, 11/12/2026) Reprise Winfret : le sens « DEPART » est rangé selon le département de livraison (Nord, Pas-de-Calais, Somme, Aisne, Oise, Belgique → Lille livraison ; le reste → Bordeaux livraison). Services : STANDARD, RÉGIONAL, STOCK IN, STOCK OUT, AFFRÈTEMENT, PRESTA ; sens : Lille livraison, Bordeaux livraison, rien d'autre.

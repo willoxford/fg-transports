@@ -245,23 +245,35 @@
 
     <!-- ============================== Champs ============================== -->
     <Style TargetType="TextBox">
+        <Style.Triggers>
+            <!-- Zone de texte sur plusieurs lignes : hauteur plafonnée, barre de défilement au-delà (l'écran ne bouge pas). -->
+            <Trigger Property="AcceptsReturn" Value="True">
+                <Setter Property="MaxHeight" Value="150" />
+                <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+            </Trigger>
+        </Style.Triggers>
         <Setter Property="Padding" Value="5,4" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1" CornerRadius="5">
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                    </Border>
+                    <!-- Le cadre garde la même épaisseur : au clic, un second trait intérieur s'allume (le champ ne bouge pas). -->
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="5">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <Border x:Name="anneau" BorderBrush="{StaticResource Primaire}" BorderThickness="1" CornerRadius="4" Margin="1"
+                                IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="#9FB4CF" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Primaire}" />
-                            <Setter TargetName="b" Property="BorderThickness" Value="2" />
+                            <Setter TargetName="anneau" Property="Visibility" Value="Visible" />
                             <Setter TargetName="b" Property="Background" Value="#FFFDF3" />
                         </Trigger>
                         <Trigger Property="IsReadOnly" Value="True">
