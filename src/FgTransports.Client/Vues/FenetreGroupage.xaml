@@ -113,10 +113,10 @@
                         <DataGridTextColumn Header="Exp. ville" Binding="{Binding ExpVille}" Width="110" />
                         <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" Width="150" />
                         <DataGridTextColumn Header="Dest. ville" Binding="{Binding DesVille}" Width="110" />
-                        <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" Width="45" />
-                        <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" />
-                        <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="55" />
-                        <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" Width="70" />
+                        <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" Width="45" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="55" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" Width="70" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn Header="Instructions" Binding="{Binding Commentaires}" Width="*" />
                     </c:GrilleTableur.Columns>
                 </c:GrilleTableur>

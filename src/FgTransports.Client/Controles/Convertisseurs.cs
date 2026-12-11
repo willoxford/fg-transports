@@ -31,11 +31,9 @@ public sealed class CouleurVersTexte : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is not string s || s.Length != 7 || s[0] != '#') return System.Windows.Media.Brushes.Black;
-        var r = System.Convert.ToInt32(s.Substring(1, 2), 16);
-        var g = System.Convert.ToInt32(s.Substring(3, 2), 16);
-        var b = System.Convert.ToInt32(s.Substring(5, 2), 16);
-        return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White;
+        // Noir ou blanc : celui qui contraste le plus avec la couleur choisie (règle WCAG).
+        return FgTransports.Domaine.Systeme.Contraste.TexteNoir(value as string)
+            ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;

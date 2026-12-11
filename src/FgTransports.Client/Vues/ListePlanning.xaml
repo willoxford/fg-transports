@@ -48,10 +48,10 @@
                     <DataGridTextColumn Header="Livraison" Binding="{Binding DateLivraison, StringFormat=dd/MM}" SortMemberPath="DateLivraison" Width="68" />
                     <DataGridTextColumn Header="Chauffeur" Binding="{Binding Chauffeur}" SortMemberPath="Chauffeur" Width="100" />
                     <DataGridTextColumn Header="Groupage" Binding="{Binding Groupage}" SortMemberPath="Groupage" Width="80" />
-                    <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="42" />
-                    <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="60" />
-                    <DataGridTextColumn Header="MetreL" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" />
-                    <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="70" />
+                    <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="42" ElementStyle="{StaticResource CelluleNombre}" />
+                    <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="60" ElementStyle="{StaticResource CelluleNombre}" />
+                    <DataGridTextColumn Header="MetreL" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" ElementStyle="{StaticResource CelluleNombre}" />
+                    <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="70" ElementStyle="{StaticResource CelluleNombre}" />
                     <DataGridTextColumn Header="Date_C" Binding="{Binding CreeLeLocal, StringFormat=dd/MM HH:mm}" SortMemberPath="CreeLe" Width="85" />
                     <DataGridTextColumn Header="Exp_Code" Binding="{Binding ExpCode}" SortMemberPath="ExpCode" Width="100" />
                     <DataGridTextColumn Header="Exp_Pays" Binding="{Binding ExpPays}" SortMemberPath="ExpPays" Width="50" />

@@ -46,13 +46,13 @@
                                 <DataGridTextColumn Header="Donneur d'ordre" Binding="{Binding RaisonSociale}" SortMemberPath="RaisonSociale" Width="*" />
                                 <DataGridTextColumn Header="Dossiers" Binding="{Binding Dossiers}" SortMemberPath="Dossiers" Width="62" />
                                 <DataGridTextColumn Header="dont FOC" Binding="{Binding DossiersFoc}" SortMemberPath="DossiersFoc" Width="60" />
-                                <DataGridTextColumn Header="Colis" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="55" />
-                                <DataGridTextColumn Header="Poids (kg)" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="75" />
-                                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" />
-                                <DataGridTextColumn Header="CA (€ HT)" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="95" FontWeight="Bold" />
+                                <DataGridTextColumn Header="Colis" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="55" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="Poids (kg)" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="75" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="CA (€ HT)" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="95" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
                                 <DataGridTextColumn Header="Part du CA" Binding="{Binding PartCa, StringFormat={}{0:0.0} %}" SortMemberPath="PartCa" Width="70" />
-                                <DataGridTextColumn x:Name="ColAchatsClient" Header="Achats" Binding="{Binding Achats, StringFormat=N2}" SortMemberPath="Achats" Width="90" />
-                                <DataGridTextColumn x:Name="ColMargeClient" Header="Marge (€)" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="90" FontWeight="SemiBold" />
+                                <DataGridTextColumn x:Name="ColAchatsClient" Header="Achats" Binding="{Binding Achats, StringFormat=N2}" SortMemberPath="Achats" Width="90" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn x:Name="ColMargeClient" Header="Marge (€)" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="90" FontWeight="SemiBold" ElementStyle="{StaticResource CelluleNombre}" />
                                 <DataGridTextColumn x:Name="ColTauxClient" Header="Marge %" Binding="{Binding TauxMarge, StringFormat={}{0:0.0} %}" SortMemberPath="TauxMarge" Width="65" />
                             </c:GrilleTableur.Columns>
                         </c:GrilleTableur>
@@ -64,12 +64,12 @@
                             <c:GrilleTableur.Columns>
                                 <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
                                 <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateEnlevement" Width="85" />
-                                <DataGridTextColumn Header="Colis" Binding="{Binding Quantite, StringFormat=0.##}" Width="50" />
-                                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" />
-                                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="50" />
-                                <DataGridTextColumn Header="CA" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="80" FontWeight="Bold" />
-                                <DataGridTextColumn x:Name="ColAchatsDetail" Header="Achats" Binding="{Binding Achats, StringFormat=N2}" Width="80" />
-                                <DataGridTextColumn x:Name="ColMargeDetail" Header="Marge" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="80" />
+                                <DataGridTextColumn Header="Colis" Binding="{Binding Quantite, StringFormat=0.##}" Width="50" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="50" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="CA" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="80" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn x:Name="ColAchatsDetail" Header="Achats" Binding="{Binding Achats, StringFormat=N2}" Width="80" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn x:Name="ColMargeDetail" Header="Marge" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="80" ElementStyle="{StaticResource CelluleNombre}" />
                                 <DataGridTextColumn x:Name="ColTauxDetail" Header="Marge %" Binding="{Binding TauxMarge, StringFormat={}{0:0.0} %}" SortMemberPath="TauxMarge" Width="62" />
                                 <DataGridTextColumn Header="Situation" Binding="{Binding Situation}" SortMemberPath="Situation" Width="*" />
                             </c:GrilleTableur.Columns>
@@ -84,12 +84,12 @@
                         <DataGridTextColumn Header="" Binding="{Binding JourSemaine}" Width="45" />
                         <DataGridTextColumn Header="Lots (dossiers)" Binding="{Binding Dossiers}" SortMemberPath="Dossiers" Width="95" />
                         <DataGridTextColumn Header="dont FOC" Binding="{Binding DossiersFoc}" SortMemberPath="DossiersFoc" Width="65" />
-                        <DataGridTextColumn Header="Colis" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="65" />
-                        <DataGridTextColumn Header="Poids (kg)" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="85" />
-                        <DataGridTextColumn Header="Mètres linéaires" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="105" />
-                        <DataGridTextColumn Header="CA (€ HT)" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="100" FontWeight="Bold" />
-                        <DataGridTextColumn x:Name="ColAchatsJour" Header="Achats" Binding="{Binding Achats, StringFormat=N2}" SortMemberPath="Achats" Width="95" />
-                        <DataGridTextColumn x:Name="ColMargeJour" Header="Marge (€)" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="95" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="Colis" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="65" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="Poids (kg)" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="85" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="Mètres linéaires" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="105" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="CA (€ HT)" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="100" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn x:Name="ColAchatsJour" Header="Achats" Binding="{Binding Achats, StringFormat=N2}" SortMemberPath="Achats" Width="95" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn x:Name="ColMargeJour" Header="Marge (€)" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="95" FontWeight="SemiBold" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn x:Name="ColTauxJour" Header="Marge %" Binding="{Binding TauxMarge, StringFormat={}{0:0.0} %}" SortMemberPath="TauxMarge" Width="70" />
                     </c:GrilleTableur.Columns>
                 </c:GrilleTableur>
@@ -101,15 +101,15 @@
                         <DataGridTextColumn x:Name="ColDossiersN" Header="Dossiers N" Binding="{Binding DossiersN}" Width="75" />
                         <DataGridTextColumn x:Name="ColDossiersN1" Header="Dossiers N-1" Binding="{Binding DossiersN1}" Width="80" />
                         <DataGridTextColumn Header="Évol. dossiers" Binding="{Binding EvolutionDossiers, StringFormat={}{0:+0.0;-0.0;0.0} %}" Width="85" />
-                        <DataGridTextColumn x:Name="ColCaN" Header="CA N" Binding="{Binding CaN, StringFormat=N2}" Width="100" FontWeight="Bold" />
-                        <DataGridTextColumn x:Name="ColCaN1" Header="CA N-1" Binding="{Binding CaN1, StringFormat=N2}" Width="100" />
+                        <DataGridTextColumn x:Name="ColCaN" Header="CA N" Binding="{Binding CaN, StringFormat=N2}" Width="100" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn x:Name="ColCaN1" Header="CA N-1" Binding="{Binding CaN1, StringFormat=N2}" Width="100" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn Header="Évol. CA" Binding="{Binding EvolutionCa, StringFormat={}{0:+0.0;-0.0;0.0} %}" Width="75" FontWeight="SemiBold" />
-                        <DataGridTextColumn x:Name="ColCumulN" Header="Cumul CA N" Binding="{Binding CumulCaN, StringFormat=N2}" Width="105" />
-                        <DataGridTextColumn x:Name="ColCumulN1" Header="Cumul CA N-1" Binding="{Binding CumulCaN1, StringFormat=N2}" Width="105" />
+                        <DataGridTextColumn x:Name="ColCumulN" Header="Cumul CA N" Binding="{Binding CumulCaN, StringFormat=N2}" Width="105" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn x:Name="ColCumulN1" Header="Cumul CA N-1" Binding="{Binding CumulCaN1, StringFormat=N2}" Width="105" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn Header="Évol. cumul" Binding="{Binding EvolutionCumul, StringFormat={}{0:+0.0;-0.0;0.0} %}" Width="80" />
-                        <DataGridTextColumn x:Name="ColMargeN" Header="Marge N" Binding="{Binding MargeN, StringFormat=N2}" Width="95" />
+                        <DataGridTextColumn x:Name="ColMargeN" Header="Marge N" Binding="{Binding MargeN, StringFormat=N2}" Width="95" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn x:Name="ColTauxN" Header="Marge % N" Binding="{Binding TauxMargeN, StringFormat={}{0:0.0} %}" Width="75" />
-                        <DataGridTextColumn x:Name="ColMargeN1" Header="Marge N-1" Binding="{Binding MargeN1, StringFormat=N2}" Width="95" />
+                        <DataGridTextColumn x:Name="ColMargeN1" Header="Marge N-1" Binding="{Binding MargeN1, StringFormat=N2}" Width="95" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn x:Name="ColTauxN1" Header="Marge % N-1" Binding="{Binding TauxMargeN1, StringFormat={}{0:0.0} %}" Width="85" />
                     </c:GrilleTableur.Columns>
                 </c:GrilleTableur>

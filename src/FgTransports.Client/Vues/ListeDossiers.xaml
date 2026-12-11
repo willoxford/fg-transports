@@ -83,13 +83,13 @@
                 <DataGridTextColumn Header="Des_CP" Binding="{Binding DesCp}" SortMemberPath="DesCp" Width="60" />
                 <DataGridTextColumn Header="Des_Ville" Binding="{Binding DesVille}" SortMemberPath="DesVille" Width="120" />
                 <DataGridTextColumn Header="Livraison" Binding="{Binding DateLivraison, StringFormat=dd/MM/yyyy}" SortMemberPath="DateLivraison" Width="85" />
-                <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="45" />
-                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" />
-                <DataGridTextColumn Header="MetreL" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="60" />
+                <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" SortMemberPath="Quantite" Width="45" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="MetreL" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="60" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Transporteur" Binding="{Binding Transporteur}" SortMemberPath="Transporteur" Width="130" />
-                <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="75" />
-                <DataGridTextColumn Header="Coût" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="75" />
-                <DataGridTextColumn Header="Marge" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="75" />
+                <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="75" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Coût" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="75" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Marge" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="75" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Poste" Binding="{Binding Poste}" SortMemberPath="Poste" Width="80" />
                 <DataGridTextColumn Header="Date_C" Binding="{Binding CreeLeLocal, StringFormat=dd/MM/yyyy HH:mm}" SortMemberPath="CreeLe" Width="110" />
                 <DataGridTextColumn Header="Service" Binding="{Binding Service}" SortMemberPath="Service" Width="90" />

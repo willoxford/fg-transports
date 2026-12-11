@@ -35,6 +35,8 @@
     <SolidColorBrush x:Key="Fond" Color="#F3F5F9" />
     <SolidColorBrush x:Key="FondCarte" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Bordure" Color="#D9DFE8" />
+    <!-- Contour des champs de saisie : assez foncé pour qu'on voie où taper (contraste 3:1 sur blanc). -->
+    <SolidColorBrush x:Key="BordureChamp" Color="#8A96A8" />
     <SolidColorBrush x:Key="Texte" Color="#1C2430" />
     <SolidColorBrush x:Key="TexteDiscret" Color="#5C6878" />
     <SolidColorBrush x:Key="Danger" Color="#B42318" />
@@ -78,12 +80,18 @@
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
         <Setter Property="Cursor" Value="Hand" />
+        <!-- Un bouton grisé (droits) garde son infobulle : on sait pourquoi il est grisé. -->
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1" CornerRadius="6" />
+                        <!-- Anneau du clavier, à l'extérieur du bouton : il ne décale rien. -->
+                        <Border x:Name="focus" Margin="-3" BorderBrush="{StaticResource PrimaireFonce}" BorderThickness="2" CornerRadius="8"
+                                IsHitTestVisible="False" Visibility="Collapsed" />
                         <Border x:Name="survol" Background="{StaticResource Primaire}" CornerRadius="6" Opacity="0" IsHitTestVisible="False" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
                             <TextBlock x:Name="icone" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
@@ -116,8 +124,7 @@
                             <Setter TargetName="survol" Property="Opacity" Value="0.22" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}" />
-                            <Setter TargetName="b" Property="BorderThickness" Value="2" />
+                            <Setter TargetName="focus" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
@@ -253,7 +260,7 @@
             </Trigger>
         </Style.Triggers>
         <Setter Property="Padding" Value="5,4" />
-        <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Template">
             <Setter.Value>
@@ -276,8 +283,12 @@
                             <Setter TargetName="anneau" Property="Visibility" Value="Visible" />
                             <Setter TargetName="b" Property="Background" Value="#FFFDF3" />
                         </Trigger>
+                        <!-- Champ non modifiable (calculé, dossier facturé) : bloc gris plat, sans contour ni anneau, pour ne pas inviter à taper. -->
                         <Trigger Property="IsReadOnly" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#EEF1F5" />
+                            <Setter TargetName="b" Property="Background" Value="#E6EAF0" />
+                            <Setter TargetName="b" Property="BorderBrush" Value="Transparent" />
+                            <Setter TargetName="anneau" Property="Visibility" Value="Collapsed" />
+                            <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.6" />
@@ -289,12 +300,23 @@
     </Style>
     <Style TargetType="PasswordBox">
         <Setter Property="Padding" Value="5,4" />
-        <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
     </Style>
     <Style TargetType="ComboBox">
         <Setter Property="Padding" Value="5,4" />
     </Style>
+    <!-- Repère du clavier pour les cases à cocher et boutons radio : trait bleu net au lieu du pointillé de Windows. -->
+    <Style x:Key="FocusClavier">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-2" Stroke="{StaticResource Primaire}" StrokeThickness="2" RadiusX="3" RadiusY="3" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style TargetType="CheckBox">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusClavier}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,3,14,3" />
         <Setter Property="Cursor" Value="Hand" />
@@ -330,7 +352,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="14" />
-        <Setter Property="Effect" Value="{StaticResource Ombre}" />
+        <!-- Pas d'ombre (Effect) : elle rendrait flou le texte des champs et grilles contenus et ralentirait le défilement. -->
     </Style>
     <Style x:Key="BandeauAlerte" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource FondAlerte}" />
@@ -364,6 +386,7 @@
     <!-- Onglets de la fenêtre principale : la rangée d'onglets prolonge la barre d'outils, sur toute la largeur. -->
     <!-- Onglet de la rangée principale : texte clair sur fond bleu ; l'onglet ouvert est blanc, comme une page posée dessus. -->
     <Style x:Key="OngletPrincipal" TargetType="TabItem">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Foreground" Value="#E3ECF8" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -371,7 +394,9 @@
                 <ControlTemplate TargetType="TabItem">
                     <Grid Margin="0,4,2,0">
                         <Border x:Name="fond" Background="Transparent" CornerRadius="6,6,0,0" />
-                        <ContentPresenter ContentSource="Header" Margin="14,7,14,8" HorizontalAlignment="Center" />
+                        <Border x:Name="cadre" BorderBrush="{StaticResource Accent}" BorderThickness="2" CornerRadius="6,6,0,0"
+                                IsHitTestVisible="False" Visibility="Collapsed" />
+                        <ContentPresenter ContentSource="Header" Margin="11,6,11,7" HorizontalAlignment="Center" />
                         <Border x:Name="trait" Height="3" VerticalAlignment="Bottom" Background="{StaticResource Accent}" CornerRadius="2"
                                 Margin="8,0" Visibility="Collapsed" />
                     </Grid>
@@ -385,6 +410,10 @@
                             <Setter TargetName="trait" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{StaticResource PrimaireFonce}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <!-- Au clavier (Ctrl+Tab, flèches) : l'onglet visé s'entoure d'un trait jaune bien visible sur le bleu. -->
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="cadre" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
@@ -401,7 +430,8 @@
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Background="{StaticResource Primaire}" Padding="12,2,12,0">
-                            <TabPanel IsItemsHost="True" />
+                            <!-- WrapPanel et non TabPanel : sur un petit écran, les onglets passent à la ligne sans échanger leurs rangées au clic. -->
+                            <WrapPanel IsItemsHost="True" />
                         </Border>
                         <ContentPresenter ContentSource="SelectedContent" Margin="12,8,12,10" />
                     </DockPanel>
@@ -468,7 +498,8 @@
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="Background" Value="White" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
-        <Setter Property="RowHeight" Value="26" />
+        <Setter Property="RowHeight" Value="NaN" />
+        <Setter Property="MinRowHeight" Value="26" />
         <Setter Property="AlternatingRowBackground" Value="#FAFBFD" />
         <Setter Property="EnableRowVirtualization" Value="True" />
         <Setter Property="EnableColumnVirtualization" Value="True" />
@@ -493,7 +524,10 @@
     </Style>
     <Style TargetType="DataGridCell">
         <Setter Property="Padding" Value="4,0" />
-        <Setter Property="BorderThickness" Value="0" />
+        <!-- 1 px toujours réservé (transparent) : la cellule où l'on tape s'encadre sans rien décaler. -->
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <!-- Aucun texte tronqué sans infobulle : l'infobulle montre toujours le contenu complet -->
         <Setter Property="ToolTipService.ShowDuration" Value="20000" />
         <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Content.Text, Converter={StaticResource TexteVersInfobulle}}" />
@@ -502,7 +536,15 @@
                 <Setter Property="Background" Value="#CFE0F5" />
                 <Setter Property="Foreground" Value="{StaticResource Texte}" />
             </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Primaire}" />
+            </Trigger>
         </Style.Triggers>
+    </Style>
+    <!-- Colonnes de nombres et de montants : alignées à droite pour comparer d'un coup d'œil. -->
+    <Style x:Key="CelluleNombre" TargetType="TextBlock">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Margin" Value="0,0,4,0" />
     </Style>
 
     <Style TargetType="ToolTip">
@@ -552,7 +594,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="prim:DatePickerTextBox">
                     <Grid>
-                        <TextBlock x:Name="indication" Text="jj/mm/aaaa" Foreground="#A0AAB8" VerticalAlignment="Center" Margin="2,0,0,0"
+                        <TextBlock x:Name="indication" Text="jj/mm/aaaa" Foreground="#6B7686" VerticalAlignment="Center" Margin="2,0,0,0"
                                    IsHitTestVisible="False" Visibility="Collapsed" />
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="0,4" />
                     </Grid>
@@ -766,7 +808,7 @@
     <Style TargetType="DatePicker">
         <Setter Property="Foreground" Value="{StaticResource Texte}" />
         <Setter Property="Background" Value="White" />
-        <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BordureChamp}" />
         <Setter Property="MinWidth" Value="150" />
         <Setter Property="IsTodayHighlighted" Value="True" />
         <Setter Property="SelectedDateFormat" Value="Short" />

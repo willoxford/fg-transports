@@ -47,9 +47,9 @@
                 <DataGridTextColumn Header="Facture" Binding="{Binding Numero}" IsReadOnly="True" Width="90" FontWeight="SemiBold" />
                 <DataGridTextColumn Header="Date" Binding="{Binding DateFacture, StringFormat=dd/MM/yyyy}" IsReadOnly="True" Width="85" />
                 <DataGridTextColumn Header="Échéance" Binding="{Binding Echeance}" IsReadOnly="True" Width="85" />
-                <DataGridTextColumn Header="TTC" Binding="{Binding Ttc, StringFormat=N2}" IsReadOnly="True" Width="90" />
-                <DataGridTextColumn x:Name="ColonneReste" Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" IsReadOnly="True" Width="90" />
-                <DataGridTextColumn Header="Affecté" Binding="{Binding Affecte, StringFormat=N2, UpdateSourceTrigger=LostFocus}" Width="*" FontWeight="Bold" />
+                <DataGridTextColumn Header="TTC" Binding="{Binding Ttc, StringFormat=N2}" IsReadOnly="True" Width="90" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn x:Name="ColonneReste" Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" IsReadOnly="True" Width="90" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Affecté" Binding="{Binding Affecte, StringFormat=N2, UpdateSourceTrigger=LostFocus}" Width="*" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

@@ -55,10 +55,10 @@
                 <DataGridTextColumn Header="Trajet" Binding="{Binding Trajet}" Width="190" />
                 <DataGridTextColumn Header="Client" Binding="{Binding DonneurCode}" SortMemberPath="DonneurCode" Width="100" />
                 <DataGridTextColumn Header="Sous-traitant" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
-                <DataGridTextColumn Header="Attendu HT" Binding="{Binding MontantAttendu, StringFormat=N2}" SortMemberPath="MontantAttendu" Width="90" FontWeight="Bold" />
+                <DataGridTextColumn Header="Attendu HT" Binding="{Binding MontantAttendu, StringFormat=N2}" SortMemberPath="MontantAttendu" Width="90" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Facture" Binding="{Binding FactureNumero}" SortMemberPath="FactureNumero" Width="100" />
                 <DataGridTextColumn Header="Du" Binding="{Binding DateFacture, StringFormat=dd/MM/yyyy}" SortMemberPath="DateFacture" Width="80" />
-                <DataGridTextColumn Header="Facture HT" Binding="{Binding FactureHt, StringFormat=N2}" SortMemberPath="FactureHt" Width="90" />
+                <DataGridTextColumn Header="Facture HT" Binding="{Binding FactureHt, StringFormat=N2}" SortMemberPath="FactureHt" Width="90" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Écart" Binding="{Binding EcartTexte}" SortMemberPath="FactureEcart" Width="70" FontWeight="Bold" />
                 <DataGridTextColumn Header="Statut du dossier" Binding="{Binding StatutDossier}" Width="*" />
             </c:GrilleTableur.Columns>

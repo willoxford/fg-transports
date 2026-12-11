@@ -25,8 +25,8 @@
                 <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" FontWeight="SemiBold" />
                 <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="200" />
                 <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" SortMemberPath="Mode" Width="100" />
-                <DataGridTextColumn Header="Montant" Binding="{Binding Montant, StringFormat=N2}" SortMemberPath="Montant" Width="90" FontWeight="Bold" />
-                <DataGridTextColumn Header="Non affecté" Binding="{Binding NonAffecte, StringFormat=N2}" SortMemberPath="NonAffecte" Width="85" />
+                <DataGridTextColumn Header="Montant" Binding="{Binding Montant, StringFormat=N2}" SortMemberPath="Montant" Width="90" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Non affecté" Binding="{Binding NonAffecte, StringFormat=N2}" SortMemberPath="NonAffecte" Width="85" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Factures réglées" Binding="{Binding Factures}" Width="*" />
                 <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" Width="120" />
                 <DataGridTextColumn Header="Commentaire" Binding="{Binding Commentaire}" Width="160" />

@@ -45,10 +45,10 @@
                 <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
                 <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" MinWidth="150" />
                 <DataGridTextColumn Header="Dossiers" Binding="{Binding NbDossiers}" SortMemberPath="NbDossiers" Width="60" />
-                <DataGridTextColumn Header="HT" Binding="{Binding TotalHt, StringFormat=N2}" SortMemberPath="TotalHt" Width="85" />
-                <DataGridTextColumn Header="TTC" Binding="{Binding TotalTtc, StringFormat=N2}" SortMemberPath="TotalTtc" Width="85" FontWeight="Bold" />
-                <DataGridTextColumn Header="Réglé" Binding="{Binding Regle, StringFormat=N2}" SortMemberPath="Regle" Width="80" />
-                <DataGridTextColumn Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" SortMemberPath="Reste" Width="85" FontWeight="Bold" />
+                <DataGridTextColumn Header="HT" Binding="{Binding TotalHt, StringFormat=N2}" SortMemberPath="TotalHt" Width="85" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="TTC" Binding="{Binding TotalTtc, StringFormat=N2}" SortMemberPath="TotalTtc" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Réglé" Binding="{Binding Regle, StringFormat=N2}" SortMemberPath="Regle" Width="80" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" SortMemberPath="Reste" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Envoyée le" Binding="{Binding EnvoyeeLeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="EnvoyeeLe" Width="80" />
                 <DataGridTextColumn Header="Relances" Binding="{Binding Relances}" SortMemberPath="Relances" Width="62" />
                 <DataGridTextColumn Header="Exportée" Binding="{Binding ExporteeLe, StringFormat=dd/MM/yyyy}" SortMemberPath="ExporteeLe" Width="80" />

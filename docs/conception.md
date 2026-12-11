@@ -513,6 +513,16 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.25.0 (revue de design Impeccable — sans migration)
+- Revue complète des écrans (méthode « critique » d'Impeccable, rapport `docs/audits/2026-12-revue-design-impeccable.md`).
+- Styles : jeton `BordureChamp` (#8A96A8, 3:1) pour TextBox, PasswordBox, DatePicker ; lecture seule = fond #E6EAF0 sans
+  contour ; anneau de focus extérieur PrimaireFonce sur Button ; `FocusClavier` pour CheckBox ; cadre jaune au clavier sur
+  les onglets principaux ; WrapPanel au lieu de TabPanel (pas d'échange de rangées) ; DataGrid `RowHeight=NaN`,
+  `MinRowHeight=26` ; cellule active encadrée ; style `CelluleNombre` (alignement à droite) sur toutes les colonnes
+  numériques ; plus d'`Effect` sur `Carte` (ClearType gardé dans formulaires et grilles).
+- `Contraste` (domaine, testé) : luminance WCAG ; le texte des pastilles est noir ou blanc selon le meilleur contraste.
+- Toute fenêtre est ramenée dans la zone de travail de l'écran au chargement (`App.TenirDansLEcran`).
+
 ### Version 1.24.0 (migration 0030 — sens DEPART ; champs stables)
 - Paramètre `reprise.depart_lille` (02,59,60,62,80,BE). `fg.sens_selon_livraison(cp, pays)` ; déclencheur
   `b_sens_depart` (avant insertion / mise à jour du sens ou du destinataire) : un dossier au sens DEPART prend LILLE_LIV ou

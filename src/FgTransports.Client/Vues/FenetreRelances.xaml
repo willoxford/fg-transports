@@ -19,7 +19,7 @@
                 <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="200" />
                 <DataGridTextColumn Header="Relance" Binding="{Binding Niveau}" SortMemberPath="Niveau" Width="60" FontWeight="Bold" />
                 <DataGridTextColumn Header="Factures" Binding="{Binding Liste}" Width="*" />
-                <DataGridTextColumn Header="Reste dû" Binding="{Binding Total, StringFormat=N2}" SortMemberPath="Total" Width="90" FontWeight="Bold" />
+                <DataGridTextColumn Header="Reste dû" Binding="{Binding Total, StringFormat=N2}" SortMemberPath="Total" Width="90" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="E-mail" Binding="{Binding Email}" Width="180" />
             </c:GrilleTableur.Columns>
         </c:GrilleTableur>

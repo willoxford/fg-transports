@@ -60,10 +60,10 @@
                 <DataGridTextColumn Header="Tracteur" Binding="{Binding Tracteur}" SortMemberPath="Tracteur" Width="90" />
                 <DataGridTextColumn Header="Semi" Binding="{Binding Remorque}" SortMemberPath="Remorque" Width="90" />
                 <DataGridTextColumn Header="Lots" Binding="{Binding Lots}" SortMemberPath="Lots" Width="45" />
-                <DataGridTextColumn Header="Colis" Binding="{Binding Colis, StringFormat=0.##}" SortMemberPath="Colis" Width="50" />
-                <DataGridTextColumn Header="Poids" Binding="{Binding Poids, StringFormat=N0}" SortMemberPath="Poids" Width="65" />
-                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" />
-                <DataGridTextColumn Header="CA" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="75" />
+                <DataGridTextColumn Header="Colis" Binding="{Binding Colis, StringFormat=0.##}" SortMemberPath="Colis" Width="50" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Poids" Binding="{Binding Poids, StringFormat=N0}" SortMemberPath="Poids" Width="65" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" SortMemberPath="Ml" Width="55" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="CA" Binding="{Binding Ca, StringFormat=N2}" SortMemberPath="Ca" Width="75" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridCheckBoxColumn Header="Clôturé" Binding="{Binding Cloture}" SortMemberPath="Cloture" Width="60" />
                 <DataGridTextColumn Header="Référence" Binding="{Binding Reference}" SortMemberPath="Reference" Width="90" />
                 <DataGridTextColumn Header="Poste" Binding="{Binding Poste}" SortMemberPath="Poste" Width="75" />

@@ -5,18 +5,21 @@
     <DockPanel Margin="8">
         <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Padding="10,8" Margin="0,0,0,8">
             <StackPanel>
-                <WrapPanel>
-                    <TextBlock Text="Date de facture" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <DatePicker x:Name="DateFacture" Width="125" />
-                    <CheckBox x:Name="CmrJointes" Content="Joindre les CMR signées au mail" VerticalAlignment="Center" Margin="14,0" IsChecked="True"
+                <!-- Les actions de facturation dans l'ordre où on les fait, « Générer » en dernier et à part. -->
+                <DockPanel LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Quinzaine : tout sélectionner" Tag="&#xE8B3;" Click="ToutSelectionner_Click"
+                                ToolTip="Sélectionne tous les dossiers livrés jusqu'à la date de facture, sauf ceux en anomalie : une facture par client." />
+                        <Button Content="Aperçu" Tag="&#xE890;" Margin="0,0,18,0" Click="Apercu_Click" />
+                        <Button x:Name="BoutonGenerer" Content="Générer les factures" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="0" Click="Generer_Click" />
+                    </StackPanel>
+                    <Button DockPanel.Dock="Left" Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" />
+                    <Button DockPanel.Dock="Left" Content="Export Excel" Tag="&#xE9F9;" Margin="0,0,14,0" Click="Export_Click" />
+                    <TextBlock DockPanel.Dock="Left" Text="Date de facture" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <DatePicker x:Name="DateFacture" DockPanel.Dock="Left" Width="125" />
+                    <CheckBox x:Name="CmrJointes" DockPanel.Dock="Left" Content="Joindre les CMR signées au mail" VerticalAlignment="Center" Margin="14,0" IsChecked="True"
                               ToolTip="Coché par défaut si la fiche du client le demande. Les CMR sont jointes au mail, pas imprimées sur la facture." />
-                    <Button Content="Quinzaine : tout sélectionner" Tag="&#xE8B3;" Click="ToutSelectionner_Click"
-                            ToolTip="Sélectionne tous les dossiers livrés jusqu'à la date de facture, sauf ceux en anomalie : une facture par client." />
-                    <Button Content="Aperçu" Tag="&#xE890;" Margin="6,0" Click="Apercu_Click" />
-                    <Button x:Name="BoutonGenerer" Content="Générer les factures" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Click="Generer_Click" />
-                    <Button Content="Actualiser" Tag="&#xE72C;" Margin="6,0" Click="Actualiser_Click" />
-                    <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
-                </WrapPanel>
+                </DockPanel>
                 <TextBlock x:Name="Resume" Margin="0,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock Foreground="{StaticResource TexteDiscret}" Margin="0,2,0,0" TextWrapping="Wrap"
                            Text="Facturation de quinzaine : « Quinzaine : tout sélectionner », « Aperçu » si besoin, puis « Générer » : une facture par client, avec tous ses dossiers livrés. Pour un seul dossier : cliquez-le puis « Générer ». Les dossiers en anomalie (en rouge, en haut) ne peuvent pas être facturés tant qu'ils ne sont pas corrigés : double-clic pour ouvrir le dossier." />
@@ -53,9 +56,9 @@
                 <DataGridTextColumn Header="Départ" Binding="{Binding ExpVille}" SortMemberPath="ExpVille" Width="110" />
                 <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" SortMemberPath="DesNom" Width="150" />
                 <DataGridTextColumn Header="Arrivée" Binding="{Binding DesVille}" SortMemberPath="DesVille" Width="110" />
-                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" />
-                <DataGridTextColumn Header="Vente HT" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="85" FontWeight="Bold" />
-                <DataGridTextColumn Header="Achat HT" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="85" />
+                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Vente HT" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Achat HT" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="85" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Nom du client" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" />
             </c:GrilleTableur.Columns>
         </c:GrilleTableur>

@@ -271,9 +271,9 @@
                             <DataGridComboBoxColumn x:Name="ColonneArticle" Header="Article" Width="280" SelectedValueBinding="{Binding ArticleId}"
                                                     SelectedValuePath="Id" DisplayMemberPath="Affichage" />
                             <DataGridTextColumn Header="Libellé (si différent)" Binding="{Binding Libelle}" Width="*" />
-                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=N2}" Width="80" />
-                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="110" />
-                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="110" />
+                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=N2}" Width="80" ElementStyle="{StaticResource CelluleNombre}" />
+                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="110" ElementStyle="{StaticResource CelluleNombre}" />
+                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="110" ElementStyle="{StaticResource CelluleNombre}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -324,7 +324,7 @@
                             <TextBlock x:Name="RibAlerte" Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Foreground="{StaticResource Alerte}" TextWrapping="Wrap" />
                             <StackPanel Grid.Row="3" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,6,0,0">
                                 <Button Content="Nouveau RIB" Click="NouveauRib_Click" />
-                                <Button Content="Enregistrer le RIB" Style="{StaticResource BoutonPrincipal}" Click="EnregistrerRib_Click" />
+                                <Button Content="Enregistrer le RIB" Tag="&#xE74E;" Click="EnregistrerRib_Click" />
                                 <Button Content="Supprimer le RIB" Style="{StaticResource BoutonDanger}" Click="SupprimerRib_Click" />
                             </StackPanel>
                         </Grid>

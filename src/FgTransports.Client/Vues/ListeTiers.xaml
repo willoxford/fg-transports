@@ -45,7 +45,7 @@
                 </ContextMenu>
             </c:GrilleTableur.ContextMenu>
             <c:GrilleTableur.RowStyle>
-                <Style TargetType="DataGridRow">
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Setter Property="ToolTip" Value="{Binding InfoInfobulle, Converter={StaticResource TexteVersInfobulle}}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Actif}" Value="False">

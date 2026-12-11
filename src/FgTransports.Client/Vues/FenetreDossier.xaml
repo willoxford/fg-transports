@@ -60,7 +60,7 @@
         </Border>
 
         <StackPanel DockPanel.Dock="Top" Margin="16,8,16,0">
-            <Border x:Name="BandeauVerrou" Style="{StaticResource BandeauDanger}" Visibility="Collapsed">
+            <Border x:Name="BandeauVerrou" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
                 <DockPanel>
                     <Button x:Name="BoutonDebloquer" DockPanel.Dock="Right" Content="Débloquer" Tag="&#xE785;" Click="Debloquer_Click" Visibility="Collapsed" />
                     <TextBlock x:Name="TexteVerrou" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -130,7 +130,7 @@
                                     <DataGrid x:Name="GrilleMarchandises" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" MinHeight="70" MaxHeight="160"
                                               CellEditEnding="Grille_CellEditEnding" PreviewKeyDown="GrilleMarchandises_PreviewKeyDown">
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=0.##}" Width="80" />
+                                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=0.##}" Width="80" ElementStyle="{StaticResource CelluleNombre}" />
                                             <DataGridComboBoxColumn x:Name="ColonneEmballage" Header="Emballage" Width="230" SelectedValueBinding="{Binding EmballageId}"
                                                                     SelectedValuePath="Id" DisplayMemberPath="Libelle" />
                                             <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" />
@@ -286,10 +286,10 @@
                         <DataGrid.Columns>
                             <DataGridComboBoxColumn x:Name="ColonneArticle" Header="Article" Width="230" SelectedValueBinding="{Binding ArticleId}" SelectedValuePath="Id" DisplayMemberPath="Affichage" />
                             <DataGridTextColumn Header="Libellé (si différent)" Binding="{Binding Libelle}" Width="*" />
-                            <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.###}" Width="55" />
-                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="100" />
+                            <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.###}" Width="55" ElementStyle="{StaticResource CelluleNombre}" />
+                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="100" ElementStyle="{StaticResource CelluleNombre}" />
                             <DataGridComboBoxColumn x:Name="ColonneTva" Header="TVA" Width="150" SelectedValueBinding="{Binding TauxTvaId}" SelectedValuePath="Id" DisplayMemberPath="Libelle" />
-                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="95" />
+                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="95" ElementStyle="{StaticResource CelluleNombre}" />
                             <DataGridComboBoxColumn x:Name="ColonneSousTraitant" Header="Sous-traitant" Width="170" SelectedValueBinding="{Binding SousTraitantId}" SelectedValuePath="Id" DisplayMemberPath="Code" />
                         </DataGrid.Columns>
                     </DataGrid>

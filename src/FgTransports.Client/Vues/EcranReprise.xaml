@@ -95,9 +95,9 @@
                             <c:GrilleTableur.Columns>
                                 <DataGridTextColumn Header="Rubrique" Binding="{Binding Rubrique}" Width="170" />
                                 <DataGridTextColumn Header="Libellé" Binding="{Binding Libelle}" Width="*" />
-                                <DataGridTextColumn Header="Winfret" Binding="{Binding Winfret, StringFormat=N2}" Width="120" />
-                                <DataGridTextColumn Header="FG Transports" Binding="{Binding Fg, StringFormat=N2}" Width="120" />
-                                <DataGridTextColumn Header="Écart" Binding="{Binding Ecart, StringFormat=N2}" Width="100" />
+                                <DataGridTextColumn Header="Winfret" Binding="{Binding Winfret, StringFormat=N2}" Width="120" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="FG Transports" Binding="{Binding Fg, StringFormat=N2}" Width="120" ElementStyle="{StaticResource CelluleNombre}" />
+                                <DataGridTextColumn Header="Écart" Binding="{Binding Ecart, StringFormat=N2}" Width="100" ElementStyle="{StaticResource CelluleNombre}" />
                             </c:GrilleTableur.Columns>
                         </c:GrilleTableur>
                     </DockPanel>

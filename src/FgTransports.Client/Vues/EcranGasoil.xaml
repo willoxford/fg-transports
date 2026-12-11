@@ -70,8 +70,8 @@
                         <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
                         <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
                         <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateEnlevement" Width="85" />
-                        <DataGridTextColumn Header="Article de base" Binding="{Binding Base, StringFormat=N2}" SortMemberPath="Base" Width="100" />
-                        <DataGridTextColumn Header="Hausse" Binding="{Binding Montant, StringFormat=N2}" SortMemberPath="Montant" Width="80" FontWeight="Bold" />
+                        <DataGridTextColumn Header="Article de base" Binding="{Binding Base, StringFormat=N2}" SortMemberPath="Base" Width="100" ElementStyle="{StaticResource CelluleNombre}" />
+                        <DataGridTextColumn Header="Hausse" Binding="{Binding Montant, StringFormat=N2}" SortMemberPath="Montant" Width="80" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" />
                     </c:GrilleTableur.Columns>
                 </c:GrilleTableur>
@@ -89,9 +89,9 @@
                 <c:GrilleTableur x:Name="GrilleHausses" NomDisposition="gasoil.hausses" TitreExport="Hausses gasoil">
                     <c:GrilleTableur.Columns>
                         <DataGridTextColumn Header="Période" Binding="{Binding Periode}" SortMemberPath="PeriodeDebut" Width="170" />
-                        <DataGridTextColumn Header="%" Binding="{Binding Pourcentage, StringFormat=0.###}" SortMemberPath="Pourcentage" Width="50" FontWeight="Bold" />
+                        <DataGridTextColumn Header="%" Binding="{Binding Pourcentage, StringFormat=0.###}" SortMemberPath="Pourcentage" Width="50" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn Header="Dossiers" Binding="{Binding NbDossiers}" SortMemberPath="NbDossiers" Width="62" />
-                        <DataGridTextColumn Header="Montant" Binding="{Binding MontantTotal, StringFormat=N2}" SortMemberPath="MontantTotal" Width="85" />
+                        <DataGridTextColumn Header="Montant" Binding="{Binding MontantTotal, StringFormat=N2}" SortMemberPath="MontantTotal" Width="85" ElementStyle="{StaticResource CelluleNombre}" />
                         <DataGridTextColumn Header="État" Binding="{Binding Etat}" SortMemberPath="Annulee" Width="150" />
                         <DataGridTextColumn Header="Par" Binding="{Binding Par}" SortMemberPath="Par" Width="70" />
                         <DataGridTextColumn Header="Le" Binding="{Binding CreeLe, StringFormat=dd/MM/yyyy HH:mm}" SortMemberPath="CreeLe" Width="110" />

@@ -11,6 +11,18 @@ namespace FgTransports.Client;
 
 public partial class App : Application
 {
+    private static void TenirDansLEcran(Window w)
+    {
+        if (w.WindowState != WindowState.Normal) return;
+        var zone = SystemParameters.WorkArea;
+        if (w.ActualHeight > zone.Height) w.Height = zone.Height;
+        if (w.ActualWidth > zone.Width) w.Width = zone.Width;
+        if (w.Top + w.ActualHeight > zone.Bottom) w.Top = zone.Bottom - Math.Min(w.ActualHeight, zone.Height);
+        if (w.Left + w.ActualWidth > zone.Right) w.Left = zone.Right - Math.Min(w.ActualWidth, zone.Width);
+        if (w.Top < zone.Top) w.Top = zone.Top;
+        if (w.Left < zone.Left) w.Left = zone.Left;
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -25,6 +37,8 @@ public partial class App : Application
 
         DispatcherUnhandledException += ErreurNonPrevue;
         SaisieDates.Installer();
+        // Petit écran (portable 1366×768) : aucune fenêtre ne dépasse de l'écran (barre de titre et boutons toujours atteignables).
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => TenirDansLEcran((Window)s)));
         TaskScheduler.UnobservedTaskException += (_, a) => a.SetObserved();
 
         if (e.Args.Contains("--verifier-ecrans"))

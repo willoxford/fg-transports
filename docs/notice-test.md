@@ -495,3 +495,17 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 3. Tapez une ligne à vous en dessous (contact sur place…) : elle reste quand vous cochez ou décochez.
 4. Paramètres > Instructions rapides : changez un texte ou ajoutez une case, rouvrez un dossier.
 
+24. DOSSIERS « DEPART » ET CHAMPS STABLES (version 1.24.0)
+1. Dossiers : filtrez sur le sens. Il n'y a plus de DEPART : ils sont en Lille livraison (02, 59, 60, 62, 80, Belgique)
+   ou en Bordeaux livraison (le reste).
+2. Cliquez dans un champ : il s'allume en bleu, mais ne grossit pas et ne décale rien.
+
+25. ÉCRANS PLUS LISIBLES (version 1.25.0)
+1. Ouvrez un dossier : les contours des champs se voient nettement. Un dossier facturé : ses champs sont gris et plats.
+2. Dans Marchandises, déplacez-vous avec Tab ou les flèches : la case active est encadrée en bleu.
+3. Dossiers, Suivi des factures : les poids, mètres et montants sont alignés à droite.
+4. Appuyez sur Tab plusieurs fois : le bouton ou la case visé est entouré d'un trait foncé.
+5. Ctrl + plusieurs fois : le texte grandit, les lignes des tableaux aussi (rien n'est coupé). Ctrl - pour revenir.
+6. À facturer : « Générer les factures » est le dernier bouton à droite.
+7. Sur un portable : ouvrez un dossier, la fenêtre tient dans l'écran (titre et boutons visibles).
+
