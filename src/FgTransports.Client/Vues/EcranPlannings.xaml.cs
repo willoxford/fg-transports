@@ -35,7 +35,9 @@ public partial class EcranPlannings : UserControl
                 Sens.ItemsSource = (await ctx.Dossiers.SensAsync()).Prepend(new ElementCode { Id = 0, Libelle = "Tous" }).ToList();
                 Sens.SelectedIndex = 0;
                 var preferes = (await ctx.Systeme.LirePreferenceAsync("plannings.affiches"))?.Split(',').ToHashSet() ?? [];
-                foreach (var t in await ctx.Plannings.TypesAsync())
+                var ordre = (await ctx.Systeme.LirePreferenceAsync("plannings.ordre"))?.Split(',').ToList() ?? [];
+                var types = (await ctx.Plannings.TypesAsync()).ToList();
+                foreach (var t in FgTransports.Domaine.Systeme.OrdreAffichage.Trier(types, x => x.Code, ordre))
                 {
                     var liste = new ListePlanning(ctx, t) { Filtre = Filtre, TexteRecherche = () => Recherche.Text };
                     var coche = preferes.Count == 0
@@ -44,6 +46,7 @@ public partial class EcranPlannings : UserControl
                     var c = new CheckBox { Content = t.ToString(), IsChecked = coche };
                     c.Click += async (_, _) => { Disposer(); await MemoriserAsync(); await ChargerAsync(); };
                     ChoixPlannings.Items.Add(c);
+                    BrancherGlisser(liste);
                     _plannings.Add((t, c, liste));
                 }
                 if (!_plannings.Any(p => p.Case.IsChecked == true) && _plannings.Count > 0) _plannings[0].Case.IsChecked = true;
@@ -77,10 +80,68 @@ public partial class EcranPlannings : UserControl
         }
     }
 
+    // ---- Glisser-déposer : changer la place d'un planning à l'écran ----
+
+    private Point _depart;
+    private bool _appui;
+
+    private void BrancherGlisser(ListePlanning liste)
+    {
+        foreach (var poignee in new FrameworkElement[] { liste.Poignee, liste.Titre })
+        {
+            poignee.PreviewMouseLeftButtonDown += (_, e) => { _appui = true; _depart = e.GetPosition(this); };
+            poignee.PreviewMouseLeftButtonUp += (_, _) => _appui = false;
+            poignee.MouseMove += (_, e) =>
+            {
+                if (!_appui || e.LeftButton != MouseButtonState.Pressed) return;
+                var v = e.GetPosition(this) - _depart;
+                if (Math.Abs(v.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(v.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                _appui = false;
+                liste.Opacity = 0.5;
+                try { DragDrop.DoDragDrop(liste, new DataObject(typeof(ListePlanning), liste), DragDropEffects.Move); }
+                finally { liste.Opacity = 1; foreach (var p in _plannings) p.Liste.Tag = null; Surligner(); }
+            };
+        }
+        liste.AllowDrop = true;
+        liste.DragOver += (_, e) =>
+        {
+            e.Effects = e.Data.GetData(typeof(ListePlanning)) is ListePlanning l && l != liste ? DragDropEffects.Move : DragDropEffects.None;
+            foreach (var p in _plannings) p.Liste.Tag = p.Liste == liste && e.Effects != DragDropEffects.None ? (object)true : null;
+            Surligner();
+            e.Handled = true;
+        };
+        liste.Drop += async (_, e) =>
+        {
+            if (e.Data.GetData(typeof(ListePlanning)) is not ListePlanning glisse || glisse == liste) return;
+            var apres = e.GetPosition(liste).X > liste.ActualWidth / 2;
+            var source = _plannings.FindIndex(p => p.Liste == glisse);
+            var element = _plannings[source];
+            _plannings.RemoveAt(source);
+            var cible = _plannings.FindIndex(p => p.Liste == liste) + (apres ? 1 : 0);
+            _plannings.Insert(cible, element);
+            ChoixPlannings.Items.Clear();
+            foreach (var p in _plannings) ChoixPlannings.Items.Add(p.Case);
+            Disposer();
+            await MemoriserAsync();
+        };
+    }
+
+    private void Surligner()
+    {
+        foreach (var p in _plannings)
+            if (p.Liste.Content is Border b)
+            {
+                if (p.Liste.Tag is true) { b.BorderBrush = (System.Windows.Media.Brush)FindResource("Primaire"); b.BorderThickness = new Thickness(2); }
+                else { b.ClearValue(Border.BorderBrushProperty); b.ClearValue(Border.BorderThicknessProperty); }
+            }
+    }
+
     private async Task MemoriserAsync()
     {
         if (_ctx is null) return;
         try { await _ctx.Systeme.EcrirePreferenceAsync("plannings.affiches", string.Join(",", _plannings.Where(p => p.Case.IsChecked == true).Select(p => p.Type.Code))); }
+        catch { }
+        try { await _ctx.Systeme.EcrirePreferenceAsync("plannings.ordre", string.Join(",", _plannings.Select(p => p.Type.Code))); }
         catch { }
     }
 

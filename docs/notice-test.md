@@ -457,3 +457,9 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 3. Faites un avoir sur ce dossier : le dossier revient « à facturer » SANS ligne 999.
 4. Remettez le client dans la liste à 12 % : la ligne 999 revient sur le dossier, recalculée à 12 %.
 
+18. PLANNINGS DÉPLAÇABLES (version 1.18.0)
+1. Onglet Plannings, cochez trois plannings.
+2. Attrapez le titre du planning de droite (le curseur devient une croix) et lâchez-le sur la moitié gauche du premier :
+   il passe en premier. Lâché sur la moitié droite d'un planning, il se met juste après lui.
+3. Fermez puis rouvrez le logiciel : les plannings sont restés dans votre ordre (les cases en haut aussi).
+

@@ -513,6 +513,11 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.18.0 (plannings déplaçables)
+- Écran Plannings : glisser-déposer d'un panneau par son titre ; l'ordre est mémorisé par utilisateur dans la préférence
+  `plannings.ordre` (codes des types de planning). `OrdreAffichage.Trier` (domaine, testé) remet les plannings dans cet
+  ordre ; un planning créé ensuite par l'administrateur se place à la fin, un code disparu est ignoré. Pas de migration.
+
 ### Version 1.17.1 (migration 0026 — gasoil après un avoir)
 - Déclencheur `y_gasoil_reouverture` (après mise à jour de `verrouille` / `facture_le` sur `fg.dossiers`) : quand un
   dossier repasse de facturé/verrouillé à non facturé (avoir), `fg.gasoil_recalculer_dossier` est rappelée. La ligne
