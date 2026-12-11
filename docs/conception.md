@@ -513,6 +513,11 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.21.0 (interface)
+- Style `OngletPrincipal` / `OngletsPrincipaux` : rangée d'onglets de la fenêtre principale sur fond `Primaire`.
+- `EcranPlannings` : flèches gauche/droite (`DecalerAsync`) en plus du glisser-déposer, même mémorisation `plannings.ordre`.
+- Onglet et menu « Arrivages » masqués (l'écran `EcranArrivages` reste dans le code, non chargé).
+
 ### Version 1.20.0 (migration 0027 — le statut « livré » reste)
 - Le statut `A_FACTURER` perd sa case « À facturer (auto) » et est désactivé : `poser_statut_interne` et
   `changer_facturable` ne le posent plus (ils ne le font que s'il existe un statut actif `a_facturer`). L'écran « À facturer »

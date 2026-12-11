@@ -77,6 +77,8 @@ public partial class EcranPlannings : UserControl
             Panneaux.ColumnDefinitions.Add(new ColumnDefinition());
             Grid.SetColumn(affiches[i].Liste, i);
             Panneaux.Children.Add(affiches[i].Liste);
+            affiches[i].Liste.BoutonGauche.IsEnabled = i > 0;
+            affiches[i].Liste.BoutonDroite.IsEnabled = i < affiches.Count - 1;
         }
     }
 
@@ -113,17 +115,35 @@ public partial class EcranPlannings : UserControl
         liste.Drop += async (_, e) =>
         {
             if (e.Data.GetData(typeof(ListePlanning)) is not ListePlanning glisse || glisse == liste) return;
-            var apres = e.GetPosition(liste).X > liste.ActualWidth / 2;
-            var source = _plannings.FindIndex(p => p.Liste == glisse);
-            var element = _plannings[source];
-            _plannings.RemoveAt(source);
-            var cible = _plannings.FindIndex(p => p.Liste == liste) + (apres ? 1 : 0);
-            _plannings.Insert(cible, element);
-            ChoixPlannings.Items.Clear();
-            foreach (var p in _plannings) ChoixPlannings.Items.Add(p.Case);
-            Disposer();
-            await MemoriserAsync();
+            await PlacerAsync(glisse, liste, e.GetPosition(liste).X > liste.ActualWidth / 2);
         };
+        // Plus simple que le glisser-déposer : les flèches du titre décalent le planning d'un cran.
+        liste.BoutonGauche.Click += async (_, _) => await DecalerAsync(liste, -1);
+        liste.BoutonDroite.Click += async (_, _) => await DecalerAsync(liste, +1);
+    }
+
+    /// <summary>Décale un planning d'un cran parmi ceux affichés.</summary>
+    private async Task DecalerAsync(ListePlanning liste, int sens)
+    {
+        var affiches = _plannings.Where(p => p.Case.IsChecked == true).Select(p => p.Liste).ToList();
+        var i = affiches.IndexOf(liste);
+        var j = i + sens;
+        if (i < 0 || j < 0 || j >= affiches.Count) return;
+        await PlacerAsync(liste, affiches[j], sens > 0);
+    }
+
+    /// <summary>Met <paramref name="deplace"/> juste avant (ou après) <paramref name="repere"/>, puis mémorise l'ordre.</summary>
+    private async Task PlacerAsync(ListePlanning deplace, ListePlanning repere, bool apres)
+    {
+        var source = _plannings.FindIndex(p => p.Liste == deplace);
+        var element = _plannings[source];
+        _plannings.RemoveAt(source);
+        var cible = _plannings.FindIndex(p => p.Liste == repere) + (apres ? 1 : 0);
+        _plannings.Insert(cible, element);
+        ChoixPlannings.Items.Clear();
+        foreach (var p in _plannings) ChoixPlannings.Items.Add(p.Case);
+        Disposer();
+        await MemoriserAsync();
     }
 
     private void Surligner()

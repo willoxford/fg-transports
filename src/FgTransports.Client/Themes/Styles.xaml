@@ -350,13 +350,45 @@
         <Setter Property="Padding" Value="0" />
     </Style>
     <!-- Onglets de la fenêtre principale : la rangée d'onglets prolonge la barre d'outils, sur toute la largeur. -->
+    <!-- Onglet de la rangée principale : texte clair sur fond bleu ; l'onglet ouvert est blanc, comme une page posée dessus. -->
+    <Style x:Key="OngletPrincipal" TargetType="TabItem">
+        <Setter Property="Foreground" Value="#E3ECF8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Grid Margin="0,4,2,0">
+                        <Border x:Name="fond" Background="Transparent" CornerRadius="6,6,0,0" />
+                        <ContentPresenter ContentSource="Header" Margin="14,7,14,8" HorizontalAlignment="Center" />
+                        <Border x:Name="trait" Height="3" VerticalAlignment="Bottom" Background="{StaticResource Accent}" CornerRadius="2"
+                                Margin="8,0" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="#2C64A6" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="fond" Property="Background" Value="{StaticResource Fond}" />
+                            <Setter TargetName="trait" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{StaticResource PrimaireFonce}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <Style x:Key="OngletsPrincipaux" TargetType="TabControl">
+        <Setter Property="ItemContainerStyle" Value="{StaticResource OngletPrincipal}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel>
-                        <Border DockPanel.Dock="Top" Background="{StaticResource FondBarre}" BorderBrush="{StaticResource BordureBarre}"
-                                BorderThickness="0,0,0,1" Padding="12,2,12,0">
+                        <Border DockPanel.Dock="Top" Background="{StaticResource Primaire}" Padding="12,2,12,0">
                             <TabPanel IsItemsHost="True" />
                         </Border>
                         <ContentPresenter ContentSource="SelectedContent" Margin="12,8,12,10" />

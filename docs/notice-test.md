@@ -476,3 +476,8 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 4. Ouvrez un dossier, double-cliquez sur le code ou le nom du donneur d'ordre : sa fiche s'ouvre. Modifiez-la,
    enregistrez : le nom affiché dans le dossier suit.
 
+21. ONGLETS ET PLANNINGS (version 1.21.0)
+1. La rangée Accueil, Dossiers, Groupages… est sur fond bleu ; l'onglet ouvert est clair, souligné de jaune.
+2. Plannings : cliquez sur ◀ ou ▶ à droite du titre d'un planning : il change de place. Relancez : l'ordre est gardé.
+3. L'onglet « Arrivages » n'apparaît plus.
+

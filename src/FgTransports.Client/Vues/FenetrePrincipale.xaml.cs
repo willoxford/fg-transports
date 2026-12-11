@@ -72,14 +72,15 @@ public partial class FenetrePrincipale : Window
             OngletGroupages.Content = _groupages;
             _plannings = new EcranPlannings(ctx);
             OngletPlannings.Content = _plannings;
-            _arrivages = new EcranArrivages(ctx);
-            OngletArrivages.Content = _arrivages;
         }
         else
         {
-            foreach (var o in new[] { OngletGroupages, OngletPlannings, OngletArrivages }) o.Visibility = Visibility.Collapsed;
-            foreach (var m in new[] { MenuGroupages, MenuPlannings, MenuArrivages }) m.Visibility = Visibility.Collapsed;
+            foreach (var o in new[] { OngletGroupages, OngletPlannings }) o.Visibility = Visibility.Collapsed;
+            foreach (var m in new[] { MenuGroupages, MenuPlannings }) m.Visibility = Visibility.Collapsed;
         }
+        // Écran « Arrivages » retiré à la demande de Ludovic (11/12/2026) : les plannings suffisent.
+        OngletArrivages.Visibility = Visibility.Collapsed;
+        MenuArrivages.Visibility = Visibility.Collapsed;
 
         if (ctx.Droits.A(Droits.PalettesConsulter)) OngletPalettes.Content = _palettes = new EcranPalettes(ctx);
         else { OngletPalettes.Visibility = Visibility.Collapsed; MenuPalettes.Visibility = Visibility.Collapsed; }
