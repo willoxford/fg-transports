@@ -513,6 +513,11 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.23.0 (migration 0029 — instructions rapides)
+- Table `fg.instructions_rapides (code, libelle, texte, coche_defaut, ordre, actif)`, paramétrable ; `{date_livraison}`
+  remplacé par la date de livraison (jj/mm/aaaa). `InstructionsRapides` (domaine, testé) : lignes des cases cochées en tête,
+  dans l'ordre des cases, puis le texte libre ; cases recochées d'après le texte à l'ouverture et après une saisie à la main.
+
 ### Version 1.22.0 (migration 0028 — services et sens de la reprise)
 - Conversions SERVICE LILLEINTRA → REGIONAL et HAYON → STANDARD. Services créés par la reprise (libellé = code) :
   dossiers et tiers passés sur le service converti, puis service supprimé (désactivé s'il sert encore).

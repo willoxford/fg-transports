@@ -136,6 +136,10 @@ public sealed class DepotDossiers(Base b)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<StatutListe>)(await c.QueryAsync<StatutListe>(
             "select id, code, libelle, couleur, manuel from fg.statuts where actif order by ordre")).AsList());
 
+    public Task<IReadOnlyList<FgTransports.Domaine.Dossiers.InstructionRapide>> InstructionsRapidesAsync()
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<FgTransports.Domaine.Dossiers.InstructionRapide>)(await c.QueryAsync<FgTransports.Domaine.Dossiers.InstructionRapide>(
+            "select code, libelle, texte as modele, coche_defaut as cochedefaut from fg.instructions_rapides where actif order by ordre, code")).AsList());
+
     public Task<IReadOnlyList<EmballageListe>> EmballagesAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<EmballageListe>)(await c.QueryAsync<EmballageListe>(
             "select id, code, libelle, ml_unitaire, equivalent_palettes, consigne from fg.emballages where actif order by ordre, code")).AsList());

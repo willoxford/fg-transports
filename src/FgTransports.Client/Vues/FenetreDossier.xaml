@@ -182,9 +182,13 @@
                             <Border Style="{StaticResource Carte}">
                                 <StackPanel>
                                     <TextBlock Text="Instructions (imprimées sur la CMR, le manifeste et la confirmation d'affrètement)" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
-                                    <TextBox Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" Height="70"
-                                             VerticalContentAlignment="Top" LostFocus="Recalculer"
-                                             ToolTip="Date de livraison, options (hayon, porteur, transpalette…), contact sur place. Entrée = nouvelle ligne." />
+                                    <DockPanel>
+                                        <StackPanel x:Name="CasesInstructions" DockPanel.Dock="Left" Margin="0,0,12,0" MinWidth="130"
+                                                    ToolTip="Cocher une case ajoute sa ligne aux instructions, la décocher l'enlève (liste réglable dans Paramètres > Instructions rapides)." />
+                                        <TextBox x:Name="ChampInstructions" Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
+                                                 VerticalContentAlignment="Top" LostFocus="Instructions_LostFocus"
+                                                 ToolTip="Préremplies par les cases de gauche ; ajoutez ce que vous voulez (contact sur place…). Entrée = nouvelle ligne." />
+                                    </DockPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -205,7 +209,7 @@
                                     <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding RefEnlevement, UpdateSourceTrigger=PropertyChanged}" LostFocus="Recalculer"
                                              ToolTip="Imprimée en « V/REF » et en « COMMANDE N° »" />
                                     <TextBlock Grid.Row="2" Text="Livraison" Style="{StaticResource LibelleObligatoire}" />
-                                    <DatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding DateLivraison}" />
+                                    <DatePicker Grid.Row="2" Grid.Column="1" SelectedDate="{Binding DateLivraison}" SelectedDateChanged="DateLivraison_Changed" />
                                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Horaires" Style="{StaticResource Libelle}" />
                                     <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding ImperatifLivraison, UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock Grid.Row="3" Text="Réf. livraison" Style="{StaticResource Libelle}" />

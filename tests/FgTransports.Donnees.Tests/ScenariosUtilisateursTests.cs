@@ -386,4 +386,17 @@ public class ScenariosUtilisateursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         // Rien n'a été créé par ces essais ratés.
         Assert.Equal(1, Valeur<int>("select count(*) from fg.dossiers where donneur_ordre_id = @client", new { client }));
     }
+
+    // ------------------------------------------------------------------ 11. instructions rapides
+
+    [Fact]
+    public async Task Instructions_rapides_dans_l_ordre_demande()
+    {
+        await using var jordan = await Connecter(await Exploitant("Jordan"), "PC-JORDAN");
+        var cases = await new DepotDossiers(jordan).InstructionsRapidesAsync();
+        Assert.Equal(["DATE_LIV", "PORTEUR", "HAYON", "TP"], cases.Take(4).Select(c => c.Code));
+        Assert.True(cases[0].CocheDefaut);
+        Assert.Equal("LIVRAISON LE 15/12/2026",
+            FgTransports.Domaine.Dossiers.InstructionsRapides.Ligne(cases[0], new DateTime(2026, 12, 15)));
+    }
 }

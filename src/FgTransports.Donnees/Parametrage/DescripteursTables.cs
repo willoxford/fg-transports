@@ -159,6 +159,16 @@ public static class DescripteursTables
         ], "cp_depart, cp_arrivee", "Chaque trajet n'est saisi (ou demandé à Google) qu'une seule fois. Bouton « Importer des trajets » pour charger une base existante (fichier CSV).",
         SuppressionPermise: true),
 
+        new("instructions_rapides", "Instructions rapides (cases du dossier)", "Exploitation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("libelle", "Libellé de la case", Obligatoire: true, Largeur: 200),
+            new("texte", "Texte ajouté aux instructions", Obligatoire: true, Largeur: 280,
+                Aide: "« {date_livraison} » est remplacé par la date de livraison du dossier. Exemple : LIVRAISON LE {date_livraison}"),
+            new("coche_defaut", "Cochée d'office", TypeColonne.Booleen, Largeur: 120, Aide: "Cochée sur un nouveau dossier"),
+            Ordre, Actif,
+        ], "ordre, code", "Cases à gauche des instructions d'un dossier : cocher une case ajoute son texte aux instructions, la décocher l'enlève."),
+
         new("emballages", "Emballages", "Exploitation", Param,
         [
             new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),

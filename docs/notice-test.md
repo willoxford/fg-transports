@@ -488,3 +488,10 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 3. Métrage : la case s'appelle « saisi à la main ». Laissez-la décochée : le métrage se calcule avec la quantité et
    l'emballage (Paramètres > Emballages, colonne « Mètres linéaires par unité »).
 
+23. INSTRUCTIONS PRÉREMPLIES (version 1.23.0)
+1. Nouveau dossier : à gauche des instructions, « Date de livraison » est cochée. Choisissez la date de livraison :
+   la ligne « LIVRAISON LE … » apparaît, et change si vous changez la date.
+2. Cochez Porteur, Hayon, TP : leurs lignes s'ajoutent dans cet ordre. Décochez : la ligne s'en va.
+3. Tapez une ligne à vous en dessous (contact sur place…) : elle reste quand vous cochez ou décochez.
+4. Paramètres > Instructions rapides : changez un texte ou ajoutez une case, rouvrez un dossier.
+

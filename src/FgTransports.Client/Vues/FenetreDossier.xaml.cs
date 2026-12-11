@@ -147,6 +147,7 @@ public partial class FenetreDossier : Window, IEnregistrable
                     NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : 1000m;
                 return ((System.Collections.IEnumerable)tva, (System.Collections.IEnumerable)st, co2, k);
             });
+            _instructions = await dep.InstructionsRapidesAsync();
             _statuts = await dep.StatutsAsync();
             ChoixStatut.ItemsSource = _statuts.Where(s => s.Manuel).ToList();
 
@@ -166,7 +167,10 @@ public partial class FenetreDossier : Window, IEnregistrable
                     await dep.AppliquerDefautsDonneurOrdreAsync(_d, doId);
                 }
             }
+            // Nouveau dossier : les cases « cochées d'office » préremplissent les instructions.
+            _instructionsDefaut = id is null && modeleId is null;
             await AfficherAsync();
+            _instructionsDefaut = false;
             PrendreInstantane();
             ChampSens.Focus();
         }
@@ -183,6 +187,49 @@ public partial class FenetreDossier : Window, IEnregistrable
         }
     }
 
+    // ------------------------------------------------------------------ instructions rapides
+
+    private IReadOnlyList<InstructionRapide> _instructions = [];
+    private bool _instructionsDefaut;
+
+    /// <summary>Une case par instruction rapide, cochée d'après le texte (ou d'office sur un nouveau dossier).</summary>
+    private void AfficherCasesInstructions()
+    {
+        var cochees = _instructionsDefaut
+            ? _instructions.Where(i => i.CocheDefaut).Select(i => i.Code).ToHashSet()
+            : InstructionsRapides.Cochees(_d.Commentaires, _instructions);
+        CasesInstructions.Children.Clear();
+        foreach (var i in _instructions)
+        {
+            var c = new CheckBox { Content = i.Libelle, Tag = i.Code, IsChecked = cochees.Contains(i.Code), Margin = new Thickness(0, 2, 0, 2) };
+            c.Click += (_, _) => ReecrireInstructions();
+            CasesInstructions.Children.Add(c);
+        }
+        if (_instructionsDefaut) ReecrireInstructions();
+    }
+
+    private void ReecrireInstructions()
+    {
+        var cochees = CasesInstructions.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToHashSet();
+        var texte = InstructionsRapides.Reconstruire(ChampInstructions.Text, _instructions, cochees, _d.DateLivraison);
+        if (texte != ChampInstructions.Text) ChampInstructions.Text = texte;   // met aussi à jour le dossier (liaison)
+    }
+
+    private void DateLivraison_Changed(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_instructions.Count == 0 || _chargement || CasesInstructions.Children.Count == 0) return;
+        _d.DateLivraison = (sender as DatePicker)?.SelectedDate ?? _d.DateLivraison;
+        ReecrireInstructions();
+    }
+
+    /// <summary>Texte tapé à la main : les cases suivent ce qui est écrit.</summary>
+    private void Instructions_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var cochees = InstructionsRapides.Cochees(ChampInstructions.Text, _instructions);
+        foreach (var c in CasesInstructions.Children.OfType<CheckBox>()) c.IsChecked = cochees.Contains((string)c.Tag);
+        Recalculer(sender, e);
+    }
+
     private async Task AfficherAsync()
     {
         if (_ctx is null) return;
@@ -197,6 +244,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             _prefact.Clear();
             foreach (var p in _d.Prefacturation) _prefact.Add(p);
             ChampQuai.SelectedValue = _d.QuaiTransbordementAgenceId ?? -1;
+            AfficherCasesInstructions();
             await ChoisirAsync(ChampDonneurOrdre, _d.DonneurOrdreId, null);
             await ChoisirAsync(ChampExpediteur, _d.ExpediteurId, _d.ExpediteurPonctuel);
             await ChoisirAsync(ChampDestinataire, _d.DestinataireId, _d.DestinatairePonctuel);
