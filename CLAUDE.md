@@ -14,7 +14,7 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 - Les choix marqués **[Proposition]** dans le cahier des charges sont à lui présenter avant de les figer.
 
 ## Règles non négociables
-1. Rien sur internet : base PostgreSQL sur le serveur interne, logiciel Windows (C# / .NET 8, WPF) installé sur chaque PC, agence Nord reliée par VPN.
+1. La base n’est jamais ouverte sur internet (envois possibles vers OVH, Pennylane, Dashdoc, Claude si l’administrateur les allume) : base PostgreSQL sur le serveur interne, logiciel Windows (C# / .NET 8, WPF) installé sur chaque PC, agence Nord reliée par VPN.
 2. **Tout est paramétrable** par l'administrateur, sans développeur. Aucune liste métier (statuts, sens, services, plannings, emballages, articles…) n'est écrite en dur dans le code.
 3. **Logiciel modulaire** : un socle, plus des modules branchables plus tard.
 4. Temps réel entre les deux agences. Aucune sauvegarde ne bloque les utilisateurs. Aucun écrasement silencieux.

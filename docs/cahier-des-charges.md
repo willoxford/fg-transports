@@ -37,9 +37,10 @@
 
 ## 2. Règles de base du projet (non négociables)
 
-1. **Rien sur internet.** La base de données tourne sur le serveur interne de l'entreprise. Le logiciel s'installe sur chaque PC Windows des deux agences.
+1. **La base n'est jamais ouverte sur internet.** La base de données tourne sur le serveur interne de l'entreprise. Le logiciel s'installe sur chaque PC Windows des deux agences.
+   *Décision du 11/12/2026 :* le logiciel peut **envoyer** des données à quatre services en ligne — copies de sauvegarde chez **OVH** (chiffrées avant de partir), **Pennylane**, **Dashdoc** et **Claude** — uniquement si l'administrateur les a allumés dans les Paramètres. Rien d'extérieur ne peut entrer dans la base.
 2. **Tout est paramétrable par l'administrateur, sans développeur.** Aucune liste métier n'est écrite en dur dans le code : statuts (nom, couleur, déclencheur), sens, services, étapes, plannings, emballages, articles, types de compte, numérotations, modèles de documents, horaires de sauvegarde…
-3. **Logiciel modulaire.** Un socle (tiers, dossiers, plannings, groupages, documents, facturation), sur lequel on branchera des modules plus tard : Fairfret (grilles tarifaires / juste prix), saisie des commandes par IA, EDI, dispatch automatique, envoi automatique des CMR, SMS de prévenance, indice gasoil CNR… Chaque module s'active dans les Paramètres. Les points d'entrée sont prévus dès le départ : création d'un dossier, calcul d'un prix, changement de statut, génération d'un document.
+3. **Logiciel modulaire.** Un socle (tiers, dossiers, plannings, groupages, documents, facturation), sur lequel on branchera des modules plus tard : Fairfret (grilles tarifaires / juste prix), saisie des commandes par IA (lecture des commandes dans les mails), **Pennylane** (comptabilité), **Dashdoc**, **connexion à Claude**, EDI, dispatch automatique, envoi automatique des CMR, SMS de prévenance, indice gasoil CNR… Chaque module s'active dans les Paramètres. Les points d'entrée sont prévus dès le départ : création d'un dossier, calcul d'un prix, changement de statut, génération d'un document.
 4. **Temps réel.** Ce qu'un utilisateur saisit apparaît presque instantanément chez tous les autres, sur les deux agences.
 5. **Une sauvegarde ne bloque jamais personne.** Sauvegardes à chaud, horaires choisis par l'administrateur.
 6. **Aucune donnée perdue en silence.** Si deux personnes modifient la même fiche, le logiciel le signale : jamais d'écrasement silencieux.
@@ -52,12 +53,16 @@
 - **Logiciel client** : Windows, en C# / .NET 8 (WPF), installé sur chaque PC. Les règles métier vivent dans une bibliothèque séparée, couverte par des tests automatiques.
 - **Rafraîchissement automatique** des listes quand un collègue modifie quelque chose (par exemple avec LISTEN/NOTIFY de PostgreSQL).
 - **Mise à jour automatique** du logiciel sur les PC, à partir d'un dossier partagé du serveur, comme Winfret aujourd'hui. Retour possible à la version précédente. Un client trop ancien est refusé par la base.
+  - *Décision du 11/12/2026 :* seul le PC de Ludovic publie les mises à jour (« Mettre à jour »), **le soir**. La publication est refusée tant que quelqu'un est connecté, pour ne couper le travail de personne.
+  - La mise à jour est **obligatoire** : le matin, à la connexion, le logiciel affiche « Une mise à jour est disponible » avec un bouton **Mettre à jour** ; une fois à jour, on peut se connecter. Tout le monde a ainsi la même version.
+  - Les collègues n'ont que le raccourci du logiciel ; les fichiers Installer / Sauvegarder / Restaurer restent sur le PC de Ludovic (et sur le serveur).
 - **Agence Nord** : accès au serveur par une **liaison sécurisée (VPN)**. La base ne doit **jamais** être ouverte sur internet.
 - **Sauvegardes** :
   - horaires réglés par l'administrateur dans le logiciel (par exemple 12 h 30, 18 h 00 et une la nuit) ;
   - sans interruption du travail ;
   - alerte si une sauvegarde échoue ;
   - copie possible vers un autre emplacement que le serveur ;
+  - copie chez **OVH** à prévoir (réglage rapide dans les Paramètres, éteint par défaut, copie chiffrée). **Durée de conservation à décider** : l'entreprise a une obligation d'archivage de 5 ans ; point mis de côté pour l'instant ;
   - procédure de restauration écrite et testée.
 - **Documents** : PDF générés par le logiciel. Pas de Crystal Reports.
 - **Mails** : le logiciel **crée un brouillon dans Outlook** avec les pièces jointes, puis l'utilisateur clique sur Envoyer. C'est le fonctionnement actuel, à reproduire à l'identique.
@@ -102,7 +107,8 @@ Règles :
   - modifier un RIB.
 - Chaque dossier et chaque groupage garde son **« Poste »**, c'est-à-dire l'utilisateur qui l'a créé.
 - **Journal d'audit non modifiable** : qui a créé, modifié ou supprimé quoi, et quand. Il couvre les dossiers, groupages, factures, règlements, RIB, hausses gasoil, fusions de tiers et exports.
-- **Verrou visible** : quand un dossier ou un groupage est ouvert par quelqu'un, le logiciel affiche « ouvert par X ».
+- **Verrou** (décision du 11/12/2026) : le premier qui ouvre un **dossier, un groupage ou une fiche tiers** en a la main. Les autres l'ouvrent **en lecture seule**, avec « Ouvert par X », comme un fichier Word déjà ouvert. Le verrou **ne se libère jamais avec le temps** : seulement quand la personne ferme la fiche ou le logiciel (ou si son PC s'arrête). Au besoin, on va voir la personne.
+  - La facturation n'est **pas** bloquée par ce verrou : un dossier ouvert par un exploitant est facturé quand même ; sa partie préfacturation et ses marchandises passent alors en lecture seule chez l'exploitant.
 
 ---
 
@@ -228,7 +234,11 @@ Les statuts sont paramétrables (nom, couleur, déclencheur). Voici les valeurs 
 
 ### 8.3 Blocage après facturation
 
-Une fois facturé, le dossier est **verrouillé**. Seuls Compta et Secrétariat peuvent le débloquer (voir §15.4).
+Une fois facturé (décision du 11/12/2026), le dossier n'est bloqué **qu'en partie** :
+- **bloqués** : la préfacturation (prix, articles) et les lignes de marchandise (colis, poids, palettes), ainsi que le client facturé, pour que le dossier dise toujours la même chose que la facture ;
+- **modifiables** : tout le reste (dates, adresses, références, commentaires, documents, statuts, étapes).
+
+Seuls Compta et Secrétariat peuvent débloquer entièrement un dossier facturé (voir §15.4).
 
 ---
 
@@ -512,6 +522,8 @@ Les en-têtes et pieds de page reprennent la société : nom, adresse, tél. 05 
 | **6 — Facturation client** | à facturer, quinzaine automatique, Factur-X, avoirs, suivi des factures, relances, règlements, export EBP. |
 | **7 — Facturation fournisseur** | factures attendues, rattachement des PDF, états et couleurs, détection des écarts. |
 | **8 — Reprise Winfret** | analyse de `MAZZA_V6` en lecture seule (à avancer dès que l'accès est disponible), import rejouable, dédoublonnage, rapport de contrôle, préparation de la bascule. |
+| **9 — Travail à plusieurs** | verrou des dossiers, groupages et tiers (lecture seule pour les autres), blocage partiel après facture, mises à jour obligatoires à la connexion, publication le soir, préparation du passage au serveur. |
+| **10 — Connexions extérieures** | copie des sauvegardes chez OVH ; Pennylane et Dashdoc (pas encore utilisés par l'entreprise : à brancher quand ils le seront) ; **Claude** : chaque personne branche son propre Claude sur son compte, avec exactement ses droits ; Claude peut chercher, créer et modifier des dossiers pour les exploitants et la direction, mais **ne touche jamais à la facturation** ; le journal note « via Claude ». Puis module de lecture des commandes dans les mails. |
 
 **Tests automatiques obligatoires** pour tous les calculs et toutes les règles :
 - ml, poids taxable, CO2, marges ;
