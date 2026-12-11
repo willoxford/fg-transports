@@ -144,9 +144,10 @@ public partial class FenetrePrincipale : Window
             _journal = new EcranJournal(ctx);
             OngletJournal.Content = _journal;
         }
-        else OngletJournal.Visibility = Visibility.Collapsed;
+        else { OngletJournal.Visibility = Visibility.Collapsed; MenuJournal.Visibility = Visibility.Collapsed; }
 
         Onglets.SelectedItem = OngletAccueil;
+        Loaded += async (_, _) => await RangerOngletsAsync();
 
         Notifications.Message += (texte, alerte) =>
         {
@@ -269,9 +270,41 @@ public partial class FenetrePrincipale : Window
         FenetreTiers.Ouvrir(_ctx, null, this);
     }
 
+    // Onglets rangés : écrans autorisés mais hors de la liste « toujours visibles ». Leur onglet apparaît quand on les
+    // ouvre par un menu, et reste jusqu'à la fin de la session.
+    private readonly HashSet<TabItem> _ongletsRanges = [];
+
+    /// <summary>Vrai si l'onglet est autorisé mais rangé (il s'ouvre par un menu).</summary>
+    public bool EstRange(TabItem onglet) => _ongletsRanges.Contains(onglet);
+
+    private async Task RangerOngletsAsync()
+    {
+        if (_ctx is null) return;
+        string? valeur = null;
+        try { valeur = await _ctx.Systeme.ParametreAsync("affichage.onglets_permanents"); } catch { /* liste par défaut */ }
+        var permanents = Domaine.Systeme.OngletsPermanents.Lire(valeur);
+        var codes = new Dictionary<TabItem, string>
+        {
+            [OngletDossiers] = "DOSSIERS", [OngletGroupages] = "GROUPAGES", [OngletPlannings] = "PLANNINGS",
+            [OngletAFacturer] = "A_FACTURER", [OngletSuiviFactures] = "SUIVI_FACTURES", [OngletFournisseurs] = "FOURNISSEURS",
+            [OngletReglements] = "REGLEMENTS", [OngletPalettes] = "PALETTES", [OngletGasoil] = "GASOIL",
+            [OngletStatistiques] = "STATISTIQUES", [OngletTiers] = "TIERS", [OngletParametres] = "PARAMETRES", [OngletJournal] = "JOURNAL",
+        };
+        foreach (var (onglet, code) in codes)
+        {
+            if (onglet.Visibility != Visibility.Visible || permanents.Contains(code) || onglet == Onglets.SelectedItem) continue;
+            onglet.Visibility = Visibility.Collapsed;
+            _ongletsRanges.Add(onglet);
+        }
+    }
+
+    private void OuvrirJournal_Click(object sender, RoutedEventArgs e) { if (_journal is not null) Onglets.SelectedItem = OngletJournal; }
+
     /// <summary>Petite animation à l'ouverture d'un onglet : le contenu glisse et apparaît.</summary>
     private void Onglets_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (e.Source == Onglets && Onglets.SelectedItem is TabItem choisi && _ongletsRanges.Remove(choisi))
+            choisi.Visibility = Visibility.Visible;
         if (e.Source != Onglets || Onglets.SelectedItem is not TabItem { Content: FrameworkElement contenu }) return;
         var deplacement = new TranslateTransform(0, 10);
         contenu.RenderTransform = deplacement;

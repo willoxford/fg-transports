@@ -509,3 +509,10 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 6. À facturer : « Générer les factures » est le dernier bouton à droite.
 7. Sur un portable : ouvrez un dossier, la fenêtre tient dans l'écran (titre et boutons visibles).
 
+26. MOINS D'ONGLETS (version 1.26.0)
+1. Connectez-vous : la rangée d'onglets montre Accueil, Dossiers, Plannings, Tiers, À facturer, et rien d'autre.
+2. Menu Facturation > Suivi des factures : l'écran s'ouvre et son onglet apparaît au bout de la rangée.
+3. Menu ? > Journal des modifications : le journal s'ouvre.
+4. Paramètres > Paramètres divers : « onglets toujours visibles ». Ajoutez « ,GROUPAGES », déconnectez-vous et
+   reconnectez-vous : l'onglet Groupages est revenu.
+

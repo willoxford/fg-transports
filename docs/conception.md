@@ -513,6 +513,12 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.26.0 (migration 0031 — onglets permanents)
+- Paramètre `affichage.onglets_permanents` (codes ACCUEIL, DOSSIERS, PLANNINGS, TIERS, A_FACTURER par défaut) lu par
+  `OngletsPermanents.Lire` (domaine, testé ; l'accueil est toujours gardé). Au chargement de la fenêtre principale, les
+  onglets autorisés hors liste sont « rangés » (masqués) ; sélectionnés par un menu, ils réapparaissent pour la session.
+  L'essai automatique des écrans parcourt aussi les onglets rangés. Menu « ? » > Journal des modifications.
+
 ### Version 1.25.0 (revue de design Impeccable — sans migration)
 - Revue complète des écrans (méthode « critique » d'Impeccable, rapport `docs/audits/2026-12-revue-design-impeccable.md`).
 - Styles : jeton `BordureChamp` (#8A96A8, 3:1) pour TextBox, PasswordBox, DatePicker ; lecture seule = fond #E6EAF0 sans

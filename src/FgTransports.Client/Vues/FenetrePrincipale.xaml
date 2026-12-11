@@ -106,6 +106,7 @@
             </MenuItem>
             <MenuItem Header="_?">
                 <MenuItem Header="Raccourcis clavier" Click="Raccourcis_Click" />
+                <MenuItem x:Name="MenuJournal" Header="Journal des modifications" Click="OuvrirJournal_Click" />
                 <MenuItem Header="À propos de FG Transports" Click="APropos_Click" />
             </MenuItem>
         </Menu>

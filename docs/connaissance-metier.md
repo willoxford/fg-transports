@@ -301,3 +301,4 @@ Toutes les questions de fonctionnement ont reçu une réponse. Il reste des **é
 3. Rédaction du document de référence (cahier des charges) + prompt pour Claude Code.
 
 - ✅ (Ludovic, 11/12/2026) Reprise Winfret : le sens « DEPART » est rangé selon le département de livraison (Nord, Pas-de-Calais, Somme, Aisne, Oise, Belgique → Lille livraison ; le reste → Bordeaux livraison). Services : STANDARD, RÉGIONAL, STOCK IN, STOCK OUT, AFFRÈTEMENT, PRESTA ; sens : Lille livraison, Bordeaux livraison, rien d'autre.
+- ✅ (Ludovic, 11/12/2026) Écrans de tous les jours : Dossiers, Plannings, Tiers et À facturer. Seuls ceux-là (avec l'accueil) restent en onglets ; les autres s'ouvrent par les menus (liste réglable).

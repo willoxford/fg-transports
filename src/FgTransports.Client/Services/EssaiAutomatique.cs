@@ -60,7 +60,7 @@ public static class EssaiAutomatique
             var onglets = (TabControl)fenetre.FindName("Onglets");
             foreach (TabItem t in onglets.Items)
             {
-                if (!t.IsEnabled || t.Visibility != Visibility.Visible) continue;
+                if (!t.IsEnabled || t.Visibility != Visibility.Visible && !fenetre.EstRange(t)) continue;
                 onglets.SelectedItem = t;
                 await Task.Delay(2000);
                 Etape($"Onglet ouvert : {t.Header}");
