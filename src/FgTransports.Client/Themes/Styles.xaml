@@ -49,6 +49,9 @@
     <SolidColorBrush x:Key="VoyantKo" Color="#FFB3A7" />
     <!-- Fond d'un encadré mis en avant -->
     <SolidColorBrush x:Key="FondMisEnAvant" Color="#F7FAFE" />
+    <!-- Barre principale (barre d'outils + onglets) : teinte bleutée pour la détacher du fond. -->
+    <SolidColorBrush x:Key="FondBarre" Color="#DCE6F3" />
+    <SolidColorBrush x:Key="BordureBarre" Color="#AFC3DD" />
     <LinearGradientBrush x:Key="DegradeEntete" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#123A69" Offset="0" />
         <GradientStop Color="#1B4F8C" Offset="0.6" />
@@ -345,6 +348,22 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0" />
+    </Style>
+    <!-- Onglets de la fenêtre principale : la rangée d'onglets prolonge la barre d'outils, sur toute la largeur. -->
+    <Style x:Key="OngletsPrincipaux" TargetType="TabControl">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource FondBarre}" BorderBrush="{StaticResource BordureBarre}"
+                                BorderThickness="0,0,0,1" Padding="12,2,12,0">
+                            <TabPanel IsItemsHost="True" />
+                        </Border>
+                        <ContentPresenter ContentSource="SelectedContent" Margin="12,8,12,10" />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{StaticResource TexteDiscret}" />
