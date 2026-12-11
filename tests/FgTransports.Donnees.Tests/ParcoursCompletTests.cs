@@ -398,10 +398,12 @@ public class ParcoursCompletTests(BaseDeTest bdd, ITestOutputHelper sortie)
 
         // 6. Erreur de prix sur un dossier : avoir, correction du prix par la compta, nouvelle facture.
         var faux = dossiers[2];
+        var ancienPrix = (await depot.LireAsync(faux.Id))!.TotalVente;
         var avoir = await fact.AvoirAsync(facture, [faux.Id], DateTime.Today, "Prix erroné");
         var docAvoir = await fact.DocumentAsync(avoir);
-        var ancienPrix = (await depot.LireAsync(faux.Id))!.TotalVente;
         Assert.Equal(-ancienPrix, docAvoir.TotalHt);
+        // La hausse a été annulée entre-temps : le dossier rouvert par l'avoir ne la porte plus.
+        Assert.DoesNotContain((await depot.LireAsync(faux.Id))!.Prefacturation, l => l.EstHausseGasoil);
         Assert.Contains(await fact.AFacturerAsync(), x => x.DossierId == faux.Id);
         var corrige = (await new DepotDossiers(c).LireAsync(faux.Id))!;
         corrige.Prefacturation.First(l => !l.EstHausseGasoil).PrixVente = 250m;

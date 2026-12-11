@@ -450,3 +450,10 @@ Conditions de paiement
 18. VOS RETOURS
 --------------
 Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide beaucoup.
+
+17 nonies. HAUSSE GASOIL APRÈS UN AVOIR (version 1.17.1)
+1. Mettez une hausse gasoil de 10 % sur un client, livrez et facturez un de ses dossiers (ligne 999 sur la facture).
+2. Dans Hausse gasoil, retirez ce client de la liste (« Ajouter / retirer des clients… »).
+3. Faites un avoir sur ce dossier : le dossier revient « à facturer » SANS ligne 999.
+4. Remettez le client dans la liste à 12 % : la ligne 999 revient sur le dossier, recalculée à 12 %.
+

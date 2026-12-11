@@ -513,6 +513,12 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.17.1 (migration 0026 — gasoil après un avoir)
+- Déclencheur `y_gasoil_reouverture` (après mise à jour de `verrouille` / `facture_le` sur `fg.dossiers`) : quand un
+  dossier repasse de facturé/verrouillé à non facturé (avoir), `fg.gasoil_recalculer_dossier` est rappelée. La ligne
+  999 suit donc la hausse en vigueur (supprimée si hausse annulée ou client retiré). Ignoré pendant la reprise Winfret.
+- Tests « scénarios utilisateurs » (`ScenariosUtilisateursTests`, 10 scénarios) : voir `docs/audits/2026-12-tests-utilisateurs.md`.
+
 ### Version 1.17.0 (migration 0025 — failles S10 et S11 de l'audit n°2)
 - **Expiration des sessions.** `fg.session_valide` exige aussi : dernier signe de vie plus récent que
   `securite.inactivite_minutes` (120), ouverture plus récente que `securite.duree_session_heures` (16), et pas de mot de
