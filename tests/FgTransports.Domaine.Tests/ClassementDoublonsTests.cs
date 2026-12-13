@@ -50,4 +50,25 @@ public class ClassementDoublonsTests
             _ => ActiviteTiers.Aucune);
         Assert.Equal(CertitudeDoublon.AVerifier, g.Certitude);
     }
+
+    private static EmpreinteTiers TCp(long id, string nom, string cp, string ville)
+        => new(id, "C" + id, nom, null, cp, ville, "FR", null, null);
+
+    [Fact]
+    public void Meme_nom_meme_ville_mais_autre_departement_n_est_pas_un_doublon()
+        => Assert.Null(DetectionDoublons.Comparer(TCp(1, "DUPONT LOGISTIQUE", "33000", "SAINT DENIS"), TCp(2, "DUPONT LOGISTIQUE", "93200", "SAINT DENIS")));
+
+    [Fact]
+    public void Meme_nom_meme_ville_codes_postaux_differents_reste_a_verifier()
+    {
+        var g = ClassementDoublons.Evaluer([TCp(1, "BEADE", "33000", "BORDEAUX"), TCp(2, "BEADE", "33300", "BORDEAUX")], _ => ActiviteTiers.Aucune);
+        Assert.Equal(CertitudeDoublon.AVerifier, g.Certitude);
+    }
+
+    [Fact]
+    public void Meme_nom_meme_code_postal_est_tres_probable()
+    {
+        var g = ClassementDoublons.Evaluer([TCp(1, "BEADE", "33000", "BORDEAUX"), TCp(2, "BEADE", "33000", "BORDEAUX")], _ => ActiviteTiers.Aucune);
+        Assert.Equal(CertitudeDoublon.TresProbable, g.Certitude);
+    }
 }

@@ -116,7 +116,9 @@ public partial class SelecteurTiers : UserControl
             if (numero != _requete) return r; // une frappe plus récente a pris le relais
             Liste.ItemsSource = r;
             var exact = r.Count > 0 && r[0].Code == texte;
-            Propositions.IsOpen = r.Count > 0 && !(validation && (exact || r.Count == 1)) && !(exact && r.Count == 1);
+            // La liste ne s'ouvre que si l'on est encore dans la case : sinon elle recouvrirait les champs suivants.
+            var dansLaCase = Saisie.IsKeyboardFocusWithin || Liste.IsKeyboardFocusWithin;
+            Propositions.IsOpen = dansLaCase && r.Count > 0 && !(validation && (exact || r.Count == 1)) && !(exact && r.Count == 1);
             if (r.Count == 0 && validation)
             {
                 Libelle.Text = "Aucun tiers ne correspond. « + » pour le créer.";
@@ -205,6 +207,7 @@ public partial class SelecteurTiers : UserControl
     private void Saisie_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (e.NewFocus is DependencyObject d && (Liste.IsAncestorOf(d) || d == Liste)) return;
+        _frappe.Stop();
         Propositions.IsOpen = false;
     }
 

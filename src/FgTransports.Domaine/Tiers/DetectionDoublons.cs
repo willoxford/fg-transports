@@ -23,7 +23,8 @@ public enum RaisonDoublon
     MemeAdresse,
 }
 
-public sealed record DoublonProbable(EmpreinteTiers Tiers, IReadOnlyList<RaisonDoublon> Raisons, double Ressemblance)
+public sealed record DoublonProbable(EmpreinteTiers Tiers, IReadOnlyList<RaisonDoublon> Raisons, double Ressemblance,
+    bool CodesPostauxDifferents = false)
 {
     public string Explication => string.Join(", ", Raisons.Select(DetectionDoublons.Libelle));
 }
@@ -105,13 +106,18 @@ public static class DetectionDoublons
         var ressemblance = RessemblanceNoms(nouveau.RaisonSociale, candidat.RaisonSociale);
         var memeVille = Normalisation.Compacte(nouveau.Ville) == Normalisation.Compacte(candidat.Ville)
                         && Normalisation.Compacte(nouveau.Ville).Length > 0;
-        if (memeVille && ressemblance >= SeuilNomProche) raisons.Add(RaisonDoublon.NomProcheMemeVille);
+        // Deux villes homonymes dans deux départements différents ne sont pas la même ville.
+        var cpA = Normalisation.Compacte(nouveau.CodePostal);
+        var cpB = Normalisation.Compacte(candidat.CodePostal);
+        var cpConnus = cpA.Length >= 2 && cpB.Length >= 2;
+        var memeDepartement = !cpConnus || cpA[..2] == cpB[..2];
+        if (memeVille && memeDepartement && ressemblance >= SeuilNomProche) raisons.Add(RaisonDoublon.NomProcheMemeVille);
 
         var adrA = AdresseComparable(nouveau.Adresse1, nouveau.CodePostal);
         if (adrA.Length > 0 && adrA == AdresseComparable(candidat.Adresse1, candidat.CodePostal))
             raisons.Add(RaisonDoublon.MemeAdresse);
 
-        return raisons.Count == 0 ? null : new DoublonProbable(candidat, raisons, ressemblance);
+        return raisons.Count == 0 ? null : new DoublonProbable(candidat, raisons, ressemblance, cpConnus && cpA != cpB);
     }
 
     private static string SirenEffectif(EmpreinteTiers t)
@@ -199,6 +205,8 @@ public static class ClassementDoublons
         if (d.Raisons.Contains(RaisonDoublon.MemeSiren) || d.Raisons.Contains(RaisonDoublon.MemeTva)) return 100;
         var nomProche = d.Raisons.Contains(RaisonDoublon.NomProcheMemeVille);
         if (nomProche && d.Raisons.Contains(RaisonDoublon.MemeAdresse)) return 95;
+        // Même nom, même ville mais codes postaux différents : peut-être deux établissements, à vérifier à la main.
+        if (nomProche && d.CodesPostauxDifferents) return 60;
         if (nomProche) return 60 + (int)Math.Round(30 * Math.Clamp((d.Ressemblance - DetectionDoublons.SeuilNomProche) / (1 - DetectionDoublons.SeuilNomProche), 0, 1));
         return 50; // même adresse seulement : plusieurs entreprises peuvent partager une adresse
     }

@@ -9,7 +9,6 @@ using System.Windows.Threading;
 using FgTransports.Client.Services;
 using FgTransports.Donnees.Depots;
 using FgTransports.Domaine.Securite;
-using FgTransports.Donnees.Depots;
 
 namespace FgTransports.Client.Vues;
 

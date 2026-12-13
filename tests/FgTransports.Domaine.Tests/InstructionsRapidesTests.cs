@@ -64,4 +64,24 @@ public class InstructionsRapidesTests
         var cochees = InstructionsRapides.CocheesApresSaisie("PORTEUR", Cases, new HashSet<string> { "DATE_LIV", "PORTEUR" }, Le15);
         Assert.Equal(new[] { "PORTEUR" }, cochees);
     }
+
+    [Fact]
+    public void Livraison_le_matin_tapee_a_la_main_reste_du_texte_libre()
+    {
+        Assert.False(InstructionsRapides.Correspond(Cases[0], "LIVRAISON LE MATIN"));
+        Assert.True(InstructionsRapides.Correspond(Cases[0], "LIVRAISON LE 03/01/2027"));
+        var t = InstructionsRapides.Reconstruire("LIVRAISON LE MATIN", Cases, new HashSet<string>(), null);
+        Assert.Equal("LIVRAISON LE MATIN", t);
+    }
+
+    [Fact]
+    public void Un_modele_fait_seulement_de_la_date_ne_reconnait_rien()
+        => Assert.False(InstructionsRapides.Correspond(new InstructionRapide("D", "Date", "{date_livraison}", false), "15/12/2026"));
+
+    [Fact]
+    public void Les_lignes_vides_du_texte_libre_sont_gardees()
+    {
+        var t = InstructionsRapides.Reconstruire("RDV 24H AVANT\n\nCODE PORTAIL 1234", Cases, new HashSet<string> { "HAYON" }, Le15);
+        Assert.Equal(string.Join(Environment.NewLine, "HAYON", "RDV 24H AVANT", "", "CODE PORTAIL 1234"), t);
+    }
 }

@@ -145,3 +145,80 @@ begin
   end if;
   return null;
 end $$;
+
+
+-- ---------------------------------------------------------------- 5. un client retiré d'une hausse
+create or replace function fg.modifier_clients_hausse_gasoil(p_hausse bigint, p_tiers bigint[]) returns void
+language plpgsql security definer set search_path = fg, pg_temp as $$
+declare h fg.hausses_gasoil%rowtype; conflit text; ajoutes bigint[]; retires bigint[]; r record;
+begin
+  perform fg.gasoil_exiger_droit();
+  select * into h from fg.hausses_gasoil where id = p_hausse for update;
+  if not found or h.annulee then
+    raise exception using errcode = 'FG010', message = 'Cette hausse gasoil a été annulée : elle ne peut plus être modifiée.';
+  end if;
+  if coalesce(array_length(p_tiers, 1), 0) = 0 then
+    raise exception using errcode = 'FG010', message = 'Gardez au moins un client (ou annulez la hausse).';
+  end if;
+  select array_agg(distinct x) into ajoutes from unnest(p_tiers) x
+   where not exists (select 1 from fg.hausses_gasoil_tiers where hausse_id = p_hausse and tiers_id = x);
+  select array_agg(tiers_id) into retires from fg.hausses_gasoil_tiers where hausse_id = p_hausse and tiers_id <> all(p_tiers);
+  if ajoutes is null and retires is null then return; end if;
+
+  select string_agg(distinct format('%s (hausse du %s au %s)', t.code, to_char(o.periode_debut, 'DD/MM/YYYY'), to_char(o.periode_fin, 'DD/MM/YYYY')), ', ')
+    into conflit
+  from fg.hausses_gasoil o join fg.hausses_gasoil_tiers ht on ht.hausse_id = o.id join fg.tiers t on t.id = ht.tiers_id
+  where o.id <> p_hausse and not o.annulee and ht.tiers_id = any(coalesce(ajoutes, '{}'))
+    and o.periode_debut <= h.periode_fin and o.periode_fin >= h.periode_debut;
+  if conflit is not null then
+    raise exception using errcode = 'FG013', message = format('Une autre hausse gasoil s''applique déjà sur cette période pour : %s.', conflit);
+  end if;
+
+  delete from fg.hausses_gasoil_tiers where hausse_id = p_hausse and tiers_id = any(coalesce(retires, '{}'));
+  insert into fg.hausses_gasoil_tiers (hausse_id, tiers_id) select p_hausse, unnest(coalesce(ajoutes, '{}'));
+  update fg.tiers set soumis_hausse_gasoil = true where id = any(coalesce(ajoutes, '{}')) and not soumis_hausse_gasoil and est_donneur_ordre;
+  -- Un client retiré garde sa coche s'il est encore dans une autre hausse non annulée.
+  update fg.tiers t set soumis_hausse_gasoil = false
+   where t.id = any(coalesce(retires, '{}')) and t.soumis_hausse_gasoil
+     and not exists (select 1 from fg.hausses_gasoil_tiers ht join fg.hausses_gasoil o on o.id = ht.hausse_id
+                      where ht.tiers_id = t.id and not o.annulee);
+
+  for r in select d.id from fg.dossiers d
+            where d.donneur_ordre_id = any(coalesce(ajoutes, '{}') || coalesce(retires, '{}'))
+              and d.date_enlevement between h.periode_debut and h.periode_fin
+              and d.facture_le is null and not d.verrouille loop
+    perform fg.gasoil_recalculer_dossier(r.id);
+  end loop;
+  perform fg.gasoil_totaliser(p_hausse);
+  perform fg.ecrire_journal('hausses_gasoil', p_hausse, 'MODIFICATION',
+    format('Hausse gasoil %s %% du %s au %s : clients ajoutés : %s ; retirés : %s', h.pourcentage, to_char(h.periode_debut, 'DD/MM/YYYY'),
+           to_char(h.periode_fin, 'DD/MM/YYYY'),
+           coalesce((select string_agg(code, ', ' order by code) from fg.tiers where id = any(ajoutes)), 'aucun'),
+           coalesce((select string_agg(code, ', ' order by code) from fg.tiers where id = any(retires)), 'aucun')),
+    jsonb_build_object('ajoutes', ajoutes, 'retires', retires));
+end $$;
+
+-- ---------------------------------------------------------------- 6. la reprise ne recrée plus le sens « départ » actif
+create or replace function fg.reprise_parametre(p_execution bigint, p_table text, p_code text) returns bigint
+language plpgsql security definer set search_path = fg, pg_temp as $$
+declare id_ bigint;
+begin
+  if p_code is null then return null; end if;
+  execute format('select id from fg.%I where code = $1', p_table) into id_ using p_code;
+  if id_ is null then
+    if p_table = 'articles' then
+      insert into fg.articles (code, libelle) values (p_code, p_code) returning id into id_;
+    else
+      -- Le sens « départ » de Winfret n'est qu'un sens d'attente : recréé inactif, le déclencheur range ses dossiers.
+      execute format('insert into fg.%I (code, libelle, actif) values ($1, $1, $2) returning id', p_table) into id_
+        using p_code, not (p_table = 'sens' and p_code = fg.parametre('reprise.sens_depart'));
+    end if;
+    perform fg.reprise_noter(p_execution, p_table, p_code, 'INFO',
+      format('Code %s inconnu : créé dans le paramétrage (%s). Vérifiez son libellé ou ajoutez une conversion.', p_code, p_table));
+  end if;
+  return id_;
+end $$;
+
+update fg.sens set actif = false
+ where code = fg.parametre('reprise.sens_depart') and actif
+   and not exists (select 1 from fg.dossiers d where d.sens_id = fg.sens.id and d.facture_le is null and not d.verrouille);

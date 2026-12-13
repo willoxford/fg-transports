@@ -151,10 +151,10 @@ public sealed class DepotReprise(Base b)
         var ids = groupes.SelectMany(g => g.Select(t => t.Id)).Distinct().ToArray();
         var activite = (await b.AvecConnexionAsync(c => c.QueryAsync<(long Id, int Dossiers, DateTime? Dernier)>(
             """
-            select id, count(*)::int, max(dt)::timestamp
-              from (select donneur_ordre_id as id, date_enlevement as dt from fg.dossiers where donneur_ordre_id = any(@ids)
-                    union all select expediteur_id, date_enlevement from fg.dossiers where expediteur_id = any(@ids)
-                    union all select destinataire_id, date_enlevement from fg.dossiers where destinataire_id = any(@ids)) x
+            select id, count(distinct dossier)::int, max(dt)::timestamp
+              from (select donneur_ordre_id as id, id as dossier, date_enlevement as dt from fg.dossiers where donneur_ordre_id = any(@ids)
+                    union all select expediteur_id, id, date_enlevement from fg.dossiers where expediteur_id = any(@ids)
+                    union all select destinataire_id, id, date_enlevement from fg.dossiers where destinataire_id = any(@ids)) x
              group by id
             """, new { ids }))).ToDictionary(x => x.Id, x => new ActiviteTiers(x.Dossiers, x.Dernier));
         return ClassementDoublons.Classer(groupes, id => activite.GetValueOrDefault(id) ?? ActiviteTiers.Aucune);

@@ -93,6 +93,9 @@ public partial class EcranPlannings : UserControl
         {
             poignee.PreviewMouseLeftButtonDown += (_, e) => { _appui = true; _depart = e.GetPosition(this); };
             poignee.PreviewMouseLeftButtonUp += (_, _) => _appui = false;
+            // Bouton relâché ailleurs, ou souris sortie en gardant le bouton : pas de glisser fantôme au passage suivant.
+            poignee.MouseLeave += (_, e) => { if (e.LeftButton != MouseButtonState.Pressed) _appui = false; };
+            poignee.PreviewMouseMove += (_, e) => { if (e.LeftButton != MouseButtonState.Pressed) _appui = false; };
             poignee.MouseMove += (_, e) =>
             {
                 if (!_appui || e.LeftButton != MouseButtonState.Pressed) return;

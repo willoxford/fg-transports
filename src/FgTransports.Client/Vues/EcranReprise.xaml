@@ -125,7 +125,7 @@
                             <Button Content="Rechercher les doublons" Tag="&#xE721;" Click="Doublons_Click" />
                             <Button x:Name="BoutonFusionCoches" Content="Fusionner les groupes cochés" Tag="&#xE8EC;" Style="{StaticResource BoutonPrincipal}"
                                     Margin="6,0,0,0" IsEnabled="False" Click="FusionnerCoches_Click" />
-                            <Button Content="Tout cocher" Margin="6,0,0,0" Click="ToutCocher_Click" />
+                            <Button Content="Tout cocher" Margin="6,0,0,0" Click="ToutCocher_Click" ToolTip="Coche tous les groupes sauf ceux « à vérifier »" />
                             <Button Content="Tout décocher" Margin="6,0,0,0" Click="ToutDecocher_Click" />
                             <TextBlock x:Name="TexteDoublons" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" />
                         </WrapPanel>
@@ -197,7 +197,7 @@
                         <Button Content="Revenir à la requête prévue" Tag="&#xE7A7;" Margin="6,0,0,0" Click="RequeteDefaut_Click" />
                         <Button Content="Essayer sur Winfret" Tag="&#xE768;" Margin="6,0,0,0" Click="EssayerRequete_Click" />
                     </StackPanel>
-                    <TextBox x:Name="TexteRequete" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" TextWrapping="NoWrap"
+                    <TextBox x:Name="TexteRequete" AcceptsReturn="True" AcceptsTab="True" FontFamily="Consolas" TextWrapping="NoWrap" MaxHeight="Infinity"
                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                 </DockPanel>
             </TabItem>

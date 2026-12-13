@@ -29,7 +29,6 @@ public partial class FenetrePrincipale : Window
     private ListeDossiers? _dossiers;
     private ListeGroupages? _groupages;
     private EcranPlannings? _plannings;
-    private EcranArrivages? _arrivages;
     private EcranPalettes? _palettes;
     private EcranGasoil? _gasoil;
     private EcranAFacturer? _aFacturer;
@@ -171,8 +170,12 @@ public partial class FenetrePrincipale : Window
                 Dialogues.Erreur($"Une mise à jour du logiciel a été publiée (version {v}).\n\n" +
                                  (relance ? "Le logiciel va se fermer, se mettre à jour, puis se rouvrir sur l'écran de connexion."
                                           : MiseAJourPoste.ConseilSansLanceur));
+                // La mise à jour ne se lance qu'une fois la fenêtre vraiment fermée (une fiche non enregistrée peut retenir la fermeture).
+                if (relance) Closed += (_, _) => MiseAJourPoste.Relancer();
                 Close();
-                if (relance) MiseAJourPoste.Relancer();
+                if (IsLoaded)
+                    Dialogues.Erreur("Une fiche ouverte retient la fermeture. Fermez-la (répondez « Non » pour ne pas l'enregistrer), " +
+                                     "puis fermez le logiciel : la mise à jour se fera alors.");
                 return;
             }
             Dialogues.Erreur("Votre session n'est plus valable (PC resté en veille longtemps, fin de journée, mot de passe changé ailleurs, mise à jour du logiciel ou compte modifié).\n\n" +
@@ -239,7 +242,8 @@ public partial class FenetrePrincipale : Window
     public void OuvrirPlannings() { if (_plannings is not null) Onglets.SelectedItem = OngletPlannings; }
     private void OuvrirGroupages_Click(object sender, RoutedEventArgs e) { if (_groupages is not null) Onglets.SelectedItem = OngletGroupages; }
     private void OuvrirPlannings_Click(object sender, RoutedEventArgs e) => OuvrirPlannings();
-    private void OuvrirArrivages_Click(object sender, RoutedEventArgs e) { if (_arrivages is not null) Onglets.SelectedItem = OngletArrivages; }
+    // Écran retiré (menu caché) : le clic ne fait rien.
+    private void OuvrirArrivages_Click(object sender, RoutedEventArgs e) { }
     private void OuvrirPalettes_Click(object sender, RoutedEventArgs e) { if (_palettes is not null) Onglets.SelectedItem = OngletPalettes; }
     private void OuvrirGasoil_Click(object sender, RoutedEventArgs e) { if (_gasoil is not null) Onglets.SelectedItem = OngletGasoil; }
     public void OuvrirAFacturer() { if (_aFacturer is not null) Onglets.SelectedItem = OngletAFacturer; }

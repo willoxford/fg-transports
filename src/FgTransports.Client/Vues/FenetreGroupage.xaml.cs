@@ -346,9 +346,9 @@ public partial class FenetreGroupage : Window, IEnregistrable
         base.OnClosed(e);
         _abonnement?.Dispose();
         _abonnementVerrou?.Dispose();
+        // Retirée des fenêtres ouvertes tout de suite : une réouverture rapide crée bien une nouvelle fenêtre.
+        foreach (var kv in Ouvertes.Where(kv => kv.Value == this).ToList()) Ouvertes.Remove(kv.Key);
         if (_ctx is not null && _g.Id != 0)
             try { await _ctx.Systeme.FermerFicheAsync("groupages", _g.Id); } catch { }
-        if (Ouvertes.TryGetValue(_g.Id, out var f) && f == this) Ouvertes.Remove(_g.Id);
-        foreach (var kv in Ouvertes.Where(kv => kv.Value == this).ToList()) Ouvertes.Remove(kv.Key);
     }
 }

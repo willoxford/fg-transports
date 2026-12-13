@@ -124,7 +124,7 @@
                             <Border Style="{StaticResource Carte}" Margin="0,0,0,12">
                                 <StackPanel>
                                     <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="Ligne" Tag="&#xE710;" MinWidth="0" Click="AjouterMarchandise_Click" ToolTip="Ajouter une ligne de marchandise" />
+                                        <Button x:Name="BoutonLigneMarchandise" DockPanel.Dock="Right" Content="Ligne" Tag="&#xE710;" MinWidth="0" Click="AjouterMarchandise_Click" ToolTip="Ajouter une ligne de marchandise" />
                                         <TextBlock Text="Marchandise" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                                     </DockPanel>
                                     <DataGrid x:Name="GrilleMarchandises" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" MinHeight="70" MaxHeight="160"
@@ -268,8 +268,8 @@
                     <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <TextBlock x:Name="TotauxPrefact" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Ajouter une ligne" Tag="&#xE710;" Click="AjouterPrefact_Click" />
-                            <Button Content="Retirer la ligne" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerPrefact_Click" />
+                            <Button x:Name="BoutonAjouterPrefact" Content="Ajouter une ligne" Tag="&#xE710;" Click="AjouterPrefact_Click" />
+                            <Button x:Name="BoutonRetirerPrefact" Content="Retirer la ligne" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerPrefact_Click" />
                         </StackPanel>
                     </DockPanel>
                     <DataGrid x:Name="GrillePrefact" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" CellEditEnding="Grille_CellEditEnding" BeginningEdit="GrillePrefact_BeginningEdit">
@@ -300,9 +300,9 @@
             <TabItem x:Name="OngletPieces" Header="Pièces jointes">
                 <DockPanel Margin="6,8">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <Button Content="Joindre un fichier…" Tag="&#xE723;" Margin="0,0,6,0" Click="Joindre_Click" />
+                        <Button x:Name="BoutonJoindre" Content="Joindre un fichier…" Tag="&#xE723;" Margin="0,0,6,0" Click="Joindre_Click" />
                         <Button Content="Ouvrir" Tag="&#xE8E5;" Click="OuvrirDocument_Click" />
-                        <Button Content="Retirer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerDocument_Click" />
+                        <Button x:Name="BoutonRetirerDocument" Content="Retirer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerDocument_Click" />
                     </WrapPanel>
                     <Border BorderBrush="{StaticResource Primaire}" BorderThickness="2" CornerRadius="8" Background="{StaticResource FondMisEnAvant}">
                         <DockPanel>

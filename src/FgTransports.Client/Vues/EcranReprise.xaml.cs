@@ -36,8 +36,8 @@ public partial class EcranReprise : UserControl
         public string LibelleCertitude => libelleCertitude;
         public bool TresProbable => certitude == CertitudeDoublon.TresProbable;
         public bool AVerifier => certitude == CertitudeDoublon.AVerifier;
-        private bool _aFusionner = certitude != CertitudeDoublon.AVerifier;
-        /// <summary>Coché d'office pour les groupes sûrs : « Fusionner les groupes cochés » les traite d'un coup.</summary>
+        private bool _aFusionner = certitude == CertitudeDoublon.TresProbable;
+        /// <summary>Coché d'office pour les groupes très probables : « Fusionner les groupes cochés » les traite d'un coup.</summary>
         public bool AFusionner { get => _aFusionner; set { _aFusionner = value; PropertyChanged?.Invoke(this, new(nameof(AFusionner))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
     }
@@ -352,7 +352,7 @@ public partial class EcranReprise : UserControl
         if (!Dialogues.Confirmer($"Fusionner les {coches.Count} groupe(s) cochés ?\n\n" +
                                  "Dans chaque groupe, la fiche cochée (en premier) est gardée : les dossiers, factures, règlements et palettes " +
                                  "des autres lui sont rattachés. Les autres fiches restent visibles comme « fusionnées ».\n\n" +
-                                 "Vérifiez d'abord les groupes « à vérifier » : ils ne sont pas cochés d'office.")) return;
+                                 "Seuls les groupes « très probables » sont cochés d'office ; les groupes « à vérifier » se cochent un par un.")) return;
         var faits = 0;
         var d = new DepotTiers(_ctx.Base);
         BoutonFusionCoches.IsEnabled = false;
@@ -369,7 +369,8 @@ public partial class EcranReprise : UserControl
         await ChercherDoublonsAsync();
     }
 
-    private void ToutCocher_Click(object sender, RoutedEventArgs e) { foreach (var g in _groupes) g.AFusionner = true; }
+    /// <summary>Coche tous les groupes sauf ceux « à vérifier », qui se regardent un par un.</summary>
+    private void ToutCocher_Click(object sender, RoutedEventArgs e) { foreach (var g in _groupes.Where(g => !g.AVerifier)) g.AFusionner = true; }
 
     private void ToutDecocher_Click(object sender, RoutedEventArgs e) { foreach (var g in _groupes) g.AFusionner = false; }
 

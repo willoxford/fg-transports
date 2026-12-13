@@ -312,8 +312,14 @@ public partial class FenetreDossier : Window, IEnregistrable
         ContenuCommande.IsEnabled = ContenuPrefact.IsEnabled = ContenuAutres.IsEnabled = !_lectureSeule;
         var figes = _d.Verrouille && !peutModifierFacture;
         GrilleMarchandises.IsReadOnly = GrillePrefact.IsReadOnly = figes;
-        foreach (var c in new UIElement[] { ChampDonneurOrdre, CaseFacturable, ChampPoids, ChampMl, CaseMlForce, CasePalettes, ChampPalettesNombre, ChampVolume })
+        foreach (var c in new UIElement[] { ChampDonneurOrdre, CaseFacturable, ChampPoids, ChampMl, CaseMlForce, CasePalettes, ChampPalettesNombre, ChampVolume,
+                                            BoutonLigneMarchandise, BoutonAjouterPrefact, BoutonRetirerPrefact })
             c.IsEnabled = !figes;
+        // Consultation seule (un collègue a la main) : rien ne doit changer le dossier, ni statut, ni pièce jointe, ni déblocage.
+        var modifiable = _ctx?.Droits.A(droit) == true && !_lectureSeule;
+        ChoixStatut.IsEnabled = modifiable && _ctx?.Droits.A(Droits.DossiersStatut) == true;
+        BoutonJoindre.IsEnabled = BoutonRetirerDocument.IsEnabled = modifiable;
+        BoutonDebloquer.IsEnabled = !_lectureSeule;
     }
 
     private void MettreAJourEntete()
@@ -447,14 +453,18 @@ public partial class FenetreDossier : Window, IEnregistrable
     private void Recalculer(object sender, RoutedEventArgs e)
     {
         if (_chargement) return;
-        var lignes = LignesCalcul().ToList();
-        if (!_d.MlForce)
+        // Dossier facturé : colis, métrage et poids taxable restent ceux de la facture (comme à l'enregistrement).
+        if (!_d.Verrouille)
         {
-            _d.Ml = CalculsDossier.MetrageLineaire(lignes);
-            ChampMl.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+            var lignes = LignesCalcul().ToList();
+            if (!_d.MlForce)
+            {
+                _d.Ml = CalculsDossier.MetrageLineaire(lignes);
+                ChampMl.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+            }
+            _d.Quantite = CalculsDossier.Quantite(lignes);
+            _d.PoidsTaxableKg = CalculsDossier.PoidsTaxable(_d.PoidsKg, _d.Ml, _kgParMl);
         }
-        _d.Quantite = CalculsDossier.Quantite(lignes);
-        _d.PoidsTaxableKg = CalculsDossier.PoidsTaxable(_d.PoidsKg, _d.Ml, _kgParMl);
         TextePoidsTaxable.Text = $"Qté {_d.Quantite:0.##} · poids taxable {_d.PoidsTaxableKg:N0} kg (information)";
         var indice = _d.ProfilCo2Id is { } p ? _indicesCo2.GetValueOrDefault(p) : (decimal?)null;
         _d.Co2Kg = CalculsDossier.Co2Kg(_d.Km, indice, _d.PoidsKg);
@@ -690,6 +700,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     {
         if (!GlisserDeposer.ContientDesFichiers(e.Data)) return;
         e.Handled = true;
+        if (!BoutonJoindre.IsEnabled) { Notifications.Afficher("Dossier en consultation : impossible d'y joindre un fichier."); return; }
         var fichiers = GlisserDeposer.Fichiers(e.Data);
         Activate();
         await JoindreAsync(fichiers);

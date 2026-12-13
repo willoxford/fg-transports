@@ -29,13 +29,26 @@ public static class InstructionsRapides
         if (k < 0) return string.Equals(l, i.Modele.Trim(), StringComparison.OrdinalIgnoreCase);
         var avant = i.Modele[..k].Trim();
         var apres = i.Modele[(k + JetonDate.Length)..].Trim();
-        return avant.Length + apres.Length > 0
-               && l.StartsWith(avant, StringComparison.OrdinalIgnoreCase) && l.EndsWith(apres, StringComparison.OrdinalIgnoreCase)
-               && l.Length > avant.Length + apres.Length;
+        // Un modèle sans texte fixe reconnaîtrait n'importe quelle date tapée seule : on ne le reconnaît jamais.
+        if (avant.Length + apres.Length == 0) return false;
+        if (l.Length <= avant.Length + apres.Length
+            || !l.StartsWith(avant, StringComparison.OrdinalIgnoreCase) || !l.EndsWith(apres, StringComparison.OrdinalIgnoreCase)) return false;
+        // La partie variable doit être une date : « LIVRAISON LE MATIN » tapé à la main reste du texte libre.
+        var milieu = l[avant.Length..^apres.Length].Trim();
+        return DateTime.TryParseExact(milieu, "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
 
     private static string[] Lignes(string? texte)
         => (texte ?? "").Replace("\r\n", "\n").Split('\n').Select(l => l.TrimEnd()).Where(l => l.Trim().Length > 0).ToArray();
+
+    /// <summary>Lignes du texte en gardant les lignes vides intérieures (mise en page de l'exploitant), sans celles des bords.</summary>
+    private static IEnumerable<string> LignesAvecVides(string? texte)
+    {
+        var l = (texte ?? "").Replace("\r\n", "\n").Split('\n').Select(x => x.TrimEnd()).ToList();
+        while (l.Count > 0 && l[0].Length == 0) l.RemoveAt(0);
+        while (l.Count > 0 && l[^1].Length == 0) l.RemoveAt(l.Count - 1);
+        return l;
+    }
 
     /// <summary>Cases cochées d'après le texte des instructions (dossier existant).</summary>
     public static HashSet<string> Cochees(string? texte, IEnumerable<InstructionRapide> cases)
@@ -59,8 +72,11 @@ public static class InstructionsRapides
     /// <summary>Réécrit les instructions : lignes des cases cochées (dans l'ordre des cases), puis le texte libre inchangé.</summary>
     public static string Reconstruire(string? texte, IReadOnlyList<InstructionRapide> cases, IReadOnlySet<string> cochees, DateTime? dateLivraison)
     {
-        var libres = Lignes(texte).Where(l => !cases.Any(c => Correspond(c, l)));
+        var libres = LignesAvecVides(LignesSansCases(texte, cases));
         var auto = cases.Where(c => cochees.Contains(c.Code)).Select(c => Ligne(c, dateLivraison)).OfType<string>();
         return string.Join(Environment.NewLine, auto.Concat(libres));
     }
+
+    private static string LignesSansCases(string? texte, IReadOnlyList<InstructionRapide> cases)
+        => string.Join("\n", (texte ?? "").Replace("\r\n", "\n").Split('\n').Where(l => !cases.Any(c => Correspond(c, l))));
 }
