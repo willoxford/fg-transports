@@ -516,3 +516,13 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 4. Paramètres > Paramètres divers : « onglets toujours visibles ». Ajoutez « ,GROUPAGES », déconnectez-vous et
    reconnectez-vous : l'onglet Groupages est revenu.
 
+
+27. AUDIT DE NUIT N°3 (version 1.27.0)
+1. Tiers : en bas de la liste, lisez « … tiers — X inactif(s) non affiché(s) · Y fusionné(s) · Z dossier(s) dans la base ».
+   Tout en bas de la fenêtre, à droite : la version et le dossier d'installation (C:\FG-Transports-Test).
+2. Plannings : remontez quelques jours en arrière. Aucun vieux dossier de 2021 « en retard ».
+3. Nouveau dossier : laissez « Livraison le » cochée, tapez dans les instructions, sortez, puis mettez la date de
+   livraison : la ligne « LIVRAISON LE … » apparaît bien.
+4. Dans les instructions, tapez « LIVRAISON LE MATIN » puis cochez Hayon : votre ligne reste telle quelle.
+5. Ouvrez un dossier qu'un collègue a déjà ouvert : le statut, « Joindre un fichier » et « Débloquer » sont grisés.
+6. Reprise Winfret > Doublons : seuls les groupes « Très probable » sont cochés ; « Tout cocher » laisse les « À vérifier ».

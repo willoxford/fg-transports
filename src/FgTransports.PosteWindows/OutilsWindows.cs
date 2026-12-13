@@ -26,13 +26,41 @@ public static class OutilsWindows
     public static string Bureau => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     public static string RaccourciBureau => Path.Combine(Bureau, "FG Transports.lnk");
 
-    public static void CreerRaccourcis(InstallationLocale inst)
+    /// <param name="bureau">
+    /// Vrai à l'installation : le raccourci du bureau pointe vers cette installation. Faux pour une mise à jour : il n'est
+    /// refait que s'il pointe déjà ici (ou n'existe pas), pour ne jamais basculer en silence vers une autre installation.
+    /// </param>
+    public static void CreerRaccourcis(InstallationLocale inst, bool bureau)
     {
         var outil = Path.Combine(inst.DossierOutils, GestionnaireLocal.NomOutils);
         foreach (var r in Raccourcis)
             CreerRaccourci(Path.Combine(inst.Racine, r.Nom + ".lnk"), outil, r.Argument, r.Description, inst.Racine);
-        CreerRaccourci(RaccourciBureau, outil, "--lancer", "Ouvre le logiciel FG Transports", inst.Racine);
+        var actuelle = InstallationDuBureau();
+        if (bureau || actuelle is null || MemeDossier(actuelle, inst.Racine))
+            CreerRaccourci(RaccourciBureau, outil, "--lancer", "Ouvre le logiciel FG Transports", inst.Racine);
     }
+
+    /// <summary>Dossier d'installation ouvert par le raccourci « FG Transports » du bureau, s'il existe et est valide.</summary>
+    public static string? InstallationDuBureau()
+    {
+        try
+        {
+            if (!File.Exists(RaccourciBureau)) return null;
+            var type = Type.GetTypeFromProgID("WScript.Shell");
+            if (type is null) return null;
+            dynamic shell = Activator.CreateInstance(type)!;
+            try
+            {
+                string dossier = shell.CreateShortcut(RaccourciBureau).WorkingDirectory;
+                return !string.IsNullOrWhiteSpace(dossier) && new InstallationLocale(dossier).EstInstallee ? dossier : null;
+            }
+            finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
+        }
+        catch { return null; }
+    }
+
+    public static bool MemeDossier(string a, string b)
+        => string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
     public static void SupprimerRaccourciBureau()
     {

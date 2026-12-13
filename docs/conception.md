@@ -513,6 +513,31 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.27.0 (migration 0032 — audit de nuit n°3)
+- Rapport : `docs/audits/2026-12-audit-nuit-3.md`.
+- **Étapes** : 0032 supprime les étapes sans groupage créées par 0028/0030 (repérées par `cree_le` = `appliquee_le` de
+  ces migrations) sur les dossiers livrés ou verrouillés ; `fg.dossier_etapes()` ne régénère plus rien en UPDATE sur un
+  dossier livré ou verrouillé.
+- **Sens DEPART** : paramètres `reprise.sens_depart`, `reprise.sens_depart_liste`, `reprise.sens_depart_autres` (plus de
+  code en dur) ; clé de livraison vide → null (le dossier reste à ranger). `reprise_parametre` recrée le sens source
+  inactif ; 0032 le désactive s'il ne sert plus.
+- **Avoir** : `emettre_avoir` ne pose le statut livré que si `livre_le` est renseigné.
+- **Gasoil** : `gasoil_apres_reouverture` retotalise l'ancienne et la nouvelle hausse ; `modifier_clients_hausse_gasoil`
+  ne décoche « soumis » que si le client n'est dans aucune autre hausse non annulée.
+- **Migrations** : `set local lock_timeout = '2min'` dans chaque transaction (un poste resté ouvert fait échouer la mise
+  à jour, qui revient alors en arrière, au lieu de la bloquer sans fin).
+- **Domaine** : `InstructionsRapides.Correspond` exige une date jj/mm/aaaa dans la partie variable et un texte fixe ;
+  `Reconstruire` garde les lignes vides intérieures ; `CocheesApresSaisie`. `DetectionDoublons` : `NomProcheMemeVille`
+  exige le même département (2 premiers caractères du CP) ; codes postaux différents → note 60 (« à vérifier »).
+- **Poste** : échange de bases en une transaction avec `allow_connections false` ; base `_ancienne` orpheline remise sous
+  son nom ; restauration et réinitialisation prennent le verrou d'opération ; la plus grosse sauvegarde « avant mise à
+  jour » n'est jamais purgée ; raccourci du bureau refait à la mise à jour seulement s'il pointe déjà sur cette
+  installation, avertissement à l'installation si une autre existe.
+- **Client** : `ZoneEcran.De` (écran de la fenêtre, pas l'écran principal) ; style `SaisieNombre` en édition ;
+  navigation clavier des onglets (`TabNavigation=Once`) ; consultation seule : statut, pièces jointes, déblocage grisés ;
+  pas de recalcul colis/ml/poids taxable sur un dossier verrouillé (comme le serveur) ; relance de mise à jour à la
+  fermeture effective ; nombre d'inactifs/fusionnés/dossiers sous la liste des tiers ; dossier d'installation affiché.
+
 ### Version 1.26.0 (migration 0031 — onglets permanents)
 - Paramètre `affichage.onglets_permanents` (codes ACCUEIL, DOSSIERS, PLANNINGS, TIERS, A_FACTURER par défaut) lu par
   `OngletsPermanents.Lire` (domaine, testé ; l'accueil est toujours gardé). Au chargement de la fenêtre principale, les

@@ -140,7 +140,7 @@ public partial class FenetreAction : Window
         {
             await Operations.AppliquerMiseAJourAsync(_inst!, p);
             return $"FG Transports est à jour (version {version}). Vos données sont conservées.";
-        }, () => Notes.Text = Operations.NotesDuKit, lancerApres: true));
+        }, () => Notes.Text = Operations.NotesDuKit, fermerLogiciel: true, lancerApres: true));   // rouvert entre-temps : on le ferme aussi
     }
 
     private void PreparerRetour()
@@ -270,6 +270,15 @@ public partial class FenetreAction : Window
             Secondaire("Ouvrir le dossier", () => OutilsWindows.OuvrirDossier(dossier));
             return;
         }
+        // Une autre installation existe déjà : la nouvelle prendrait le raccourci du bureau, et on croirait ses données perdues.
+        if (OutilsWindows.InstallationDuBureau() is { } autre && !OutilsWindows.MemeDossier(autre, dossier)
+            && MessageBox.Show(this, $"FG Transports est déjà installé dans {autre}, avec ses propres données.\n\n" +
+                               $"Si vous installez aussi dans {dossier}, le raccourci « FG Transports » du bureau ouvrira la NOUVELLE " +
+                               "installation, avec seulement les données d'exemple. Les données actuelles resteront dans " + autre + ".\n\n" +
+                               "Pour une nouvelle version, utilisez plutôt « Mettre à jour » dans " + autre + ".\n\n" +
+                               "Installer quand même une deuxième fois ?", "FG Transports",
+                               MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
         PanneauDossier.IsEnabled = false;
         await Executer(async p =>
         {

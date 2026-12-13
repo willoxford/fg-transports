@@ -51,7 +51,8 @@ public partial class FenetrePrincipale : Window
         Title = $"FG Transports — {s.NomComplet}";
         TexteUtilisateurHaut.Text = $"{s.NomComplet} · {s.TypeCompte}";
         TexteUtilisateur.Text = $"{s.NomComplet} ({s.TypeCompte}) — {Environment.MachineName}";
-        TexteVersion.Text = $"Version {Contexte.VersionLogiciel}";
+        TexteVersion.Text = $"Version {Contexte.VersionLogiciel}" + (DossierInstallation() is { } racine ? $" · {racine}" : "");
+        TexteVersion.ToolTip = "Version du logiciel et dossier d'installation sur ce PC";
 
         if (ctx.Droits.A(Droits.DossiersConsulter))
         {
@@ -528,5 +529,14 @@ public partial class FenetrePrincipale : Window
         }
         _suiviModifications.Stop();
         base.OnClosing(e);
+    }
+
+    /// <summary>Dossier d'installation (poste de test : celui qui contient « systeme »), pour savoir quelle installation est ouverte.</summary>
+    private static string? DossierInstallation()
+    {
+        var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+        for (var d = dir; d is not null; d = d.Parent)
+            if (string.Equals(d.Name, "systeme", StringComparison.OrdinalIgnoreCase)) return d.Parent?.FullName;
+        return null;
     }
 }

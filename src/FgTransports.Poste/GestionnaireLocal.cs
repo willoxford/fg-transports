@@ -37,7 +37,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             // Reste d'une installation interrompue (pas d'état d'installation) : on l'arrête et on le met de côté, sans rien effacer.
             try { await Serveur.ArreterAsync(ct); } catch { /* déjà arrêtée */ }
             var cote = Path.Combine(Path.GetDirectoryName(inst.DossierDonnees)!, $"base_abandonnee_{DateTime.Now:yyyyMMdd_HHmmss}");
-            try { Directory.Move(inst.DossierDonnees, cote); }
+            try { Directory.Move(inst.DossierDonnees, cote); inst.Noter($"Base d'une installation interrompue mise de côté dans {cote} (rien n'est effacé)."); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 throw new InvalidOperationException($"Le dossier {inst.Racine} contient la base d'une installation interrompue, encore utilisée. " +
@@ -224,7 +224,13 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// une sauvegarde abîmée ou d'une version plus récente du logiciel ne fait rien perdre.
     /// Une sauvegarde d'une version plus ancienne est mise à jour (<paramref name="migrer"/>). Le logiciel doit être fermé.
     /// </summary>
-    public async Task<string> RestaurerAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default,
+    public async Task<string> RestaurerAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default)
+    {
+        using var verrou = PrendreVerrouOperation();   // jamais pendant une mise à jour ou une autre restauration
+        return await RestaurerSansVerrouAsync(fichier, p, ct);
+    }
+
+    private async Task<string> RestaurerSansVerrouAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default,
         bool copieAvant = true, bool migrer = true, bool controler = true)
     {
         if (!File.Exists(fichier)) throw new FileNotFoundException("Sauvegarde introuvable.", fichier);
@@ -282,13 +288,28 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, "postgres")))
         {
             await c.OpenAsync(ct);
+            await RecupererBaseAncienneAsync(c);
             await c.ExecuteAsync($"drop database if exists {BaseAncienne} with (force)");
-            if (await c.ExecuteScalarAsync<bool>("select exists (select 1 from pg_database where datname = @n)", new { n = InstallationLocale.NomBase }))
+            var existe = await c.ExecuteScalarAsync<bool>("select exists (select 1 from pg_database where datname = @n)", new { n = InstallationLocale.NomBase });
+            if (existe)
             {
+                // Plus aucune connexion possible (logiciel, sauvegarde programmée) le temps de l'échange.
+                await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} allow_connections false");
                 await c.ExecuteAsync("select pg_terminate_backend(pid) from pg_stat_activity where datname = @n and pid <> pg_backend_pid()", new { n = InstallationLocale.NomBase });
-                await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} rename to {BaseAncienne}");
             }
-            await c.ExecuteAsync($"alter database {BaseTemporaire} rename to {InstallationLocale.NomBase}");
+            try
+            {
+                // Les deux renommages dans une seule transaction : jamais de moment où la base n'a plus son nom.
+                await using var tx = await c.BeginTransactionAsync(ct);
+                if (existe) await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} rename to {BaseAncienne}", transaction: tx);
+                await c.ExecuteAsync($"alter database {BaseTemporaire} rename to {InstallationLocale.NomBase}", transaction: tx);
+                await tx.CommitAsync(ct);
+            }
+            catch
+            {
+                if (existe) try { await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} allow_connections true"); } catch { }
+                throw;
+            }
             await c.ExecuteAsync($"drop database if exists {BaseAncienne} with (force)");
         }
         if (copieAvant && inst.LireEtat() is { MiseAJourEnCours: not null } e)
@@ -341,6 +362,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// <summary>Efface tout et remet les données d'exemple (une copie de sécurité est faite avant).</summary>
     public async Task<string> ReinitialiserAsync(IProgress<string>? p = null, CancellationToken ct = default)
     {
+        using var verrou = PrendreVerrouOperation();
         p?.Report("Copie de sécurité des données actuelles…");
         var securite = await SauvegarderAsync("avant reinitialisation", ct: ct);
         var etat = inst.LireEtat();
@@ -401,7 +423,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             p?.Report("Problème : retour à l'état d'avant la mise à jour…");
             try
             {
-                await RestaurerAsync(sauvegarde, ct: CancellationToken.None, copieAvant: false, migrer: false, controler: false);
+                await RestaurerSansVerrouAsync(sauvegarde, ct: CancellationToken.None, copieAvant: false, migrer: false, controler: false);
                 var precedent = Path.Combine(inst.DossierOutilsPrecedents, NomOutils);
                 if (outilsRemplaces && File.Exists(precedent)) File.Copy(precedent, ProgrammeOutils, overwrite: true);
                 try { Directory.Delete(cible, true); } catch { }
@@ -450,7 +472,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             throw new InvalidOperationException(
                 $"Une mise à jour vers la version {etat.MiseAJourEnCours} a été interrompue, et la sauvegarde faite juste avant est introuvable.\n\n" +
                 "Utilisez « Restaurer une sauvegarde » pour remettre vos données d'une sauvegarde : le logiciel repartira de là.");
-        try { await RestaurerAsync(s, ct: ct, copieAvant: false, migrer: false, controler: false); }
+        try { await RestaurerSansVerrouAsync(s, ct: ct, copieAvant: false, migrer: false, controler: false); }
         catch (Exception ex)
         {
             inst.Noter("Échec de la remise en état après une mise à jour interrompue : " + ex);
@@ -483,6 +505,22 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// Une seule grosse opération à la fois sur ce PC (mise à jour, retour arrière) ; un lancement attend qu'elle soit finie.
     /// Le verrou est un fichier ouvert en exclusif : il se libère tout seul si le programme s'arrête.
     /// </summary>
+    /// <summary>
+    /// Un échange de bases interrompu (ancienne version du logiciel) a pu laisser les vraies données sous le nom « ancienne »
+    /// sans base principale : elles reprennent leur nom au lieu d'être supprimées.
+    /// </summary>
+    private async Task RecupererBaseAncienneAsync(NpgsqlConnection c)
+    {
+        var noms = (await c.QueryAsync<string>("select datname from pg_database where datname in (@a, @b)",
+            new { a = InstallationLocale.NomBase, b = BaseAncienne })).ToHashSet();
+        if (noms.Contains(BaseAncienne) && !noms.Contains(InstallationLocale.NomBase))
+        {
+            await c.ExecuteAsync($"alter database {BaseAncienne} rename to {InstallationLocale.NomBase}");
+            await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} allow_connections true");
+            inst.Noter($"Base « {BaseAncienne} » retrouvée sans base principale (échange interrompu) : remise sous son nom.");
+        }
+    }
+
     private FileStream PrendreVerrouOperation()
     {
         Directory.CreateDirectory(inst.DossierConfig);
@@ -496,14 +534,19 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         }
     }
 
-    /// <summary>Garde les 5 dernières sauvegardes « avant mise à jour » (et celle qui sert au retour arrière).</summary>
+    /// <summary>
+    /// Garde les 5 dernières sauvegardes « avant mise à jour », celle qui sert au retour arrière, et toujours la plus grosse :
+    /// si des données ont disparu (reprise effacée par erreur), c'est elle qui les contient encore.
+    /// </summary>
     private void NettoyerSauvegardesMisesAJour(EtatInstallation e)
     {
         if (!Directory.Exists(inst.DossierSauvegardesMisesAJour)) return;
-        foreach (var f in new DirectoryInfo(inst.DossierSauvegardesMisesAJour).GetFiles(MoteurSauvegarde.PrefixeFichier + "*.dump")
-                     .OrderByDescending(f => f.Name).Skip(5))
+        var tous = new DirectoryInfo(inst.DossierSauvegardesMisesAJour).GetFiles(MoteurSauvegarde.PrefixeFichier + "*.dump");
+        var plusGrosse = tous.OrderByDescending(f => f.Length).FirstOrDefault()?.FullName;
+        foreach (var f in tous.OrderByDescending(f => f.Name).Skip(5))
         {
             if (e.SauvegardeAvantMiseAJour is { } garde && Path.GetFullPath(garde) == f.FullName) continue;
+            if (f.FullName == plusGrosse) continue;
             try { f.Delete(); } catch { }
         }
     }
@@ -531,7 +574,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         p?.Report("Copie de sécurité des données actuelles…");
         var securite = await SauvegarderAsync($"avant retour a la version {retour.Version}", ct: ct);
         p?.Report("Remise des données d'avant la mise à jour…");
-        try { await RestaurerAsync(etat.SauvegardeAvantMiseAJour!, ct: ct, copieAvant: false, migrer: false, controler: false); }
+        try { await RestaurerSansVerrouAsync(etat.SauvegardeAvantMiseAJour!, ct: ct, copieAvant: false, migrer: false, controler: false); }
         catch (Exception ex)
         {
             throw new InvalidOperationException($"Le retour à la version {retour.Version} a échoué ; la version actuelle reste en place " +

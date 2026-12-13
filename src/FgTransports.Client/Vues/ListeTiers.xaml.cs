@@ -1,3 +1,4 @@
+using Dapper;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -72,6 +73,20 @@ public partial class ListeTiers : UserControl
             var liste = await _ctx.Tiers.ListerAsync(AfficherInactifs.IsChecked == true);
             _lignes.Clear();
             foreach (var l in liste) _lignes.Add(l);
+            // Fiches non montées dans la liste (inactives, fusionnées) : dites en bas, pour ne jamais croire des tiers perdus.
+            var (inactifs, fusionnes, dossiers) = await _ctx.Base.AvecConnexionAsync(c => c.QuerySingleAsync<(int, int, int)>(
+                """
+                select (count(*) filter (where not actif and fusionne_dans_id is null))::int,
+                       (count(*) filter (where fusionne_dans_id is not null))::int,
+                       (select count(*) from fg.dossiers)::int
+                  from fg.tiers
+                """));
+            _horsListe = string.Join(" · ", new[]
+            {
+                AfficherInactifs.IsChecked == true || inactifs == 0 ? null : $"{inactifs:N0} inactif(s) non affiché(s)",
+                fusionnes == 0 ? null : $"{fusionnes:N0} fusionné(s)",
+                $"{dossiers:N0} dossier(s) dans la base",
+            }.Where(x => x is not null));
             Filtrer();
             if (selection is not null) Selectionner(selection.Value);
         });
@@ -135,10 +150,13 @@ public partial class ListeTiers : UserControl
         MettreAJourTotal();
     }
 
+    private string _horsListe = "";
+
     private void MettreAJourTotal()
     {
         var n = _vue.Cast<object>().Count();
-        Total.Text = n == _lignes.Count ? $"{n} tiers" : $"{n} tiers affichés sur {_lignes.Count}";
+        Total.Text = (n == _lignes.Count ? $"{n:N0} tiers" : $"{n:N0} tiers affichés sur {_lignes.Count:N0}")
+                     + (_horsListe.Length == 0 ? "" : " — " + _horsListe);
     }
 
     private void Selectionner(long id)

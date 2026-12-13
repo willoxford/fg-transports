@@ -36,7 +36,7 @@ public static class Operations
         await new GestionnaireLocal(inst).InstallerAsync(ContenuDuKit, VersionDuKit, App.Programme, p);
         p.Report("Création des raccourcis…");
         CopierNotice(inst);
-        OutilsWindows.CreerRaccourcis(inst);
+        OutilsWindows.CreerRaccourcis(inst, bureau: true);
         OutilsWindows.RetirerMarqueInternet(inst.Racine);
         return inst;
     }
@@ -46,7 +46,7 @@ public static class Operations
         OutilsWindows.ArreterPlanificateur(inst);
         await new GestionnaireLocal(inst).AppliquerMiseAJourAsync(ContenuDuKit, VersionDuKit, App.Programme, p);
         CopierNotice(inst);
-        OutilsWindows.CreerRaccourcis(inst);
+        OutilsWindows.CreerRaccourcis(inst, bureau: false);
         OutilsWindows.RetirerMarqueInternet(inst.Racine);
     }
 
