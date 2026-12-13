@@ -271,9 +271,9 @@
                             <DataGridComboBoxColumn x:Name="ColonneArticle" Header="Article" Width="280" SelectedValueBinding="{Binding ArticleId}"
                                                     SelectedValuePath="Id" DisplayMemberPath="Affichage" />
                             <DataGridTextColumn Header="Libellé (si différent)" Binding="{Binding Libelle}" Width="*" />
-                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=N2}" Width="80" ElementStyle="{StaticResource CelluleNombre}" />
-                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="110" ElementStyle="{StaticResource CelluleNombre}" />
-                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="110" ElementStyle="{StaticResource CelluleNombre}" />
+                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=N2}" Width="80" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="110" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="110" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

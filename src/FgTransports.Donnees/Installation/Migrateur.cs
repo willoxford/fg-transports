@@ -104,7 +104,7 @@ public static class Migrateur
                 continue;
             }
             await using var tx = await cnx.BeginTransactionAsync(ct);
-            await using (var cmd = new NpgsqlCommand($"set local role {RoleProprietaire}; set local search_path = fg, ext, pg_temp;", cnx, tx))
+            await using (var cmd = new NpgsqlCommand($"set local role {RoleProprietaire}; set local search_path = fg, ext, pg_temp; set local lock_timeout = '2min';", cnx, tx))
                 await cmd.ExecuteNonQueryAsync(ct);
             try
             {

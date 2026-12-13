@@ -14,7 +14,9 @@ public partial class App : Application
     private static void TenirDansLEcran(Window w)
     {
         if (w.WindowState != WindowState.Normal) return;
-        var zone = SystemParameters.WorkArea;
+        // L'écran où la fenêtre s'ouvre (second écran compris), pas forcément l'écran principal.
+        var zone = ZoneEcran.De(w);
+        if (w.ActualHeight > zone.Height || w.ActualWidth > zone.Width) w.SizeToContent = SizeToContent.Manual;
         if (w.ActualHeight > zone.Height) w.Height = zone.Height;
         if (w.ActualWidth > zone.Width) w.Width = zone.Width;
         if (w.Top + w.ActualHeight > zone.Bottom) w.Top = zone.Bottom - Math.Min(w.ActualHeight, zone.Height);

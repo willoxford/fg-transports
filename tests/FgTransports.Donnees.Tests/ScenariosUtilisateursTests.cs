@@ -410,4 +410,39 @@ public class ScenariosUtilisateursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
     [InlineData("75001", "FR", "BORD_LIV")]
     public void Sens_DEPART_range_selon_le_departement_de_livraison(string cp, string? pays, string attendu)
         => Assert.Equal(attendu, Valeur<string>("select code from fg.sens where id = fg.sens_selon_livraison(@cp, @pays)", new { cp, pays }));
+
+    // ------------------------------------------------------------------ audit de nuit n°3
+
+    [Fact]
+    public void Sens_DEPART_sans_adresse_de_livraison_reste_a_ranger()
+        => Assert.True(Valeur<bool>("select fg.sens_selon_livraison('', null) is null and fg.sens_selon_livraison(null, 'FR') is null"));
+
+    [Fact]
+    public async Task Changer_le_sens_d_un_dossier_livre_ne_cree_pas_d_etapes_de_planning()
+    {
+        await using var jordan = await Connecter(await Exploitant("Jordan"), "PC-JORDAN");
+        var client = await Tiers(jordan, "SU11" + Hasard()[..5]);
+        var d = await Livre(jordan, client, 100);
+        Executer("delete from fg.etapes where dossier_id = @Id", d);
+        Executer("update fg.dossiers set sens_id = (select id from fg.sens where id <> d.sens_id and actif order by id limit 1) from fg.dossiers d where d.id = @Id and fg.dossiers.id = d.id", d);
+        Assert.Equal(0, Valeur<int>("select count(*) from fg.etapes where dossier_id = @Id", d));
+    }
+
+    [Fact]
+    public async Task Avoir_sur_un_dossier_jamais_livre_garde_son_statut()
+    {
+        await using var jordan = await Connecter(await Exploitant("Jordan"), "PC-JORDAN");
+        await using var coline = await _bdd.ConnecterAsync("compta");
+        var client = await Tiers(jordan, "SU12" + Hasard()[..5]);
+        var livre = await Livre(jordan, client, 100);
+        var pasLivre = await Livre(jordan, client, 50);
+        var f = new DepotFacturation(coline);
+        var facture = await f.EmettreAsync(client, [livre.Id, pasLivre.Id], DateTime.Today, false);
+        // Cas des dossiers repris de Winfret : facturés sans date de livraison, avec un autre statut.
+        Executer("update fg.dossiers set livre_le = null, statut_id = (select id from fg.statuts where not marque_livre order by ordre limit 1) where id = @Id", pasLivre);
+        var statutAvant = Valeur<long>("select statut_id from fg.dossiers where id = @Id", pasLivre);
+        await f.AvoirAsync(facture, null, DateTime.Today, "Erreur de client");
+        Assert.Equal(statutAvant, Valeur<long>("select statut_id from fg.dossiers where id = @Id", pasLivre));
+        Assert.True(Valeur<bool>("select s.marque_livre from fg.dossiers d join fg.statuts s on s.id = d.statut_id where d.id = @Id", livre));
+    }
 }

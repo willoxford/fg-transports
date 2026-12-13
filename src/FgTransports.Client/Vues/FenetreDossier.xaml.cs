@@ -225,7 +225,8 @@ public partial class FenetreDossier : Window, IEnregistrable
     /// <summary>Texte tapé à la main : les cases suivent ce qui est écrit.</summary>
     private void Instructions_LostFocus(object sender, RoutedEventArgs e)
     {
-        var cochees = InstructionsRapides.Cochees(ChampInstructions.Text, _instructions);
+        var avant = CasesInstructions.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToHashSet();
+        var cochees = InstructionsRapides.CocheesApresSaisie(ChampInstructions.Text, _instructions, avant, _d.DateLivraison);
         foreach (var c in CasesInstructions.Children.OfType<CheckBox>()) c.IsChecked = cochees.Contains((string)c.Tag);
         Recalculer(sender, e);
     }

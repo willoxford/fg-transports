@@ -45,4 +45,23 @@ public class InstructionsRapidesTests
         var c = InstructionsRapides.Cochees("livraison le 02/01/2027\r\nhayon\nTRANSPALETTE MANUELLE", Cases);
         Assert.Equal(new HashSet<string> { "DATE_LIV", "HAYON" }, c);
     }
+
+    [Fact]
+    public void Saisie_a_la_main_avant_la_date_garde_la_case_date_cochee()
+    {
+        // Nouveau dossier : « Date de livraison » cochée mais pas encore de date, l'exploitant tape une ligne à lui.
+        var cochees = InstructionsRapides.CocheesApresSaisie("PORTEUR\nCONTACT M. X", Cases, new HashSet<string> { "DATE_LIV", "PORTEUR" }, null);
+        Assert.Equal(new[] { "DATE_LIV", "PORTEUR" }, cochees.Order());
+        // La date arrive ensuite : la ligne apparaît en tête.
+        var texte = InstructionsRapides.Reconstruire("PORTEUR\nCONTACT M. X", Cases, cochees, Le15);
+        Assert.StartsWith("LIVRAISON LE 15/12/2026", texte);
+    }
+
+    [Fact]
+    public void Saisie_a_la_main_apres_la_date_suit_le_texte()
+    {
+        // Date connue : si l'exploitant efface la ligne « LIVRAISON LE », la case se décoche.
+        var cochees = InstructionsRapides.CocheesApresSaisie("PORTEUR", Cases, new HashSet<string> { "DATE_LIV", "PORTEUR" }, Le15);
+        Assert.Equal(new[] { "PORTEUR" }, cochees);
+    }
 }

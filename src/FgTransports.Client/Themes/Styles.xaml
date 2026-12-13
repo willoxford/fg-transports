@@ -431,9 +431,12 @@
                     <DockPanel>
                         <Border DockPanel.Dock="Top" Background="{StaticResource Primaire}" Padding="12,2,12,0">
                             <!-- WrapPanel et non TabPanel : sur un petit écran, les onglets passent à la ligne sans échanger leurs rangées au clic. -->
-                            <WrapPanel IsItemsHost="True" />
+                            <!-- Une seule étape de tabulation pour toute la rangée (comme un TabPanel) : Maj+Tab ne change pas d'écran. -->
+                            <WrapPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle" />
                         </Border>
-                        <ContentPresenter ContentSource="SelectedContent" Margin="12,8,12,10" />
+                        <Border KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.DirectionalNavigation="Contained">
+                            <ContentPresenter ContentSource="SelectedContent" Margin="12,8,12,10" />
+                        </Border>
                     </DockPanel>
                 </ControlTemplate>
             </Setter.Value>
@@ -545,6 +548,12 @@
     <Style x:Key="CelluleNombre" TargetType="TextBlock">
         <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+    <!-- Même alignement pendant la saisie dans une cellule de nombre. -->
+    <Style x:Key="SaisieNombre" TargetType="TextBox">
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Padding" Value="0,0,3,0" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
 
     <Style TargetType="ToolTip">

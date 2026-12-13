@@ -44,6 +44,18 @@ public static class InstructionsRapides
         return cases.Where(c => lignes.Any(l => Correspond(c, l))).Select(c => c.Code).ToHashSet();
     }
 
+    /// <summary>
+    /// Cases cochées après une saisie à la main : d'après le texte, mais une case cochée qui ne produit pas encore de ligne
+    /// (date de livraison pas encore saisie) reste cochée — sinon « LIVRAISON LE … » se perdrait sur un nouveau dossier.
+    /// </summary>
+    public static HashSet<string> CocheesApresSaisie(string? texte, IEnumerable<InstructionRapide> cases, IReadOnlySet<string> dejaCochees, DateTime? dateLivraison)
+    {
+        var liste = cases.ToList();
+        var r = Cochees(texte, liste);
+        foreach (var c in liste.Where(c => dejaCochees.Contains(c.Code) && Ligne(c, dateLivraison) is null)) r.Add(c.Code);
+        return r;
+    }
+
     /// <summary>Réécrit les instructions : lignes des cases cochées (dans l'ordre des cases), puis le texte libre inchangé.</summary>
     public static string Reconstruire(string? texte, IReadOnlyList<InstructionRapide> cases, IReadOnlySet<string> cochees, DateTime? dateLivraison)
     {

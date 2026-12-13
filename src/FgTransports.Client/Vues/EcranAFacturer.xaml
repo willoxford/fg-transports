@@ -56,9 +56,9 @@
                 <DataGridTextColumn Header="Départ" Binding="{Binding ExpVille}" SortMemberPath="ExpVille" Width="110" />
                 <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" SortMemberPath="DesNom" Width="150" />
                 <DataGridTextColumn Header="Arrivée" Binding="{Binding DesVille}" SortMemberPath="DesVille" Width="110" />
-                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" ElementStyle="{StaticResource CelluleNombre}" />
-                <DataGridTextColumn Header="Vente HT" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" />
-                <DataGridTextColumn Header="Achat HT" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="85" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                <DataGridTextColumn Header="Vente HT" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                <DataGridTextColumn Header="Achat HT" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="85" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Nom du client" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" />
             </c:GrilleTableur.Columns>
         </c:GrilleTableur>
