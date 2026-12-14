@@ -513,12 +513,14 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.32.3
+- Plannings : `NatureCouleur` (ligne de planning, `DepotPlannings`) colore la case Étape de `ListePlanning` (retour n°47).
+
 ### Version 1.32.2 (migration 0038)
 - CMR (`GabaritCmr`, retours de test n°44-45) : cases 3 (prise en charge, réf. d'enlèvement) et 4 (livraison, réf. de
   livraison) inversées par rapport à Winfret, dessinées par `CaseLieu` ; plus de référence en double ; cases resserrées.
   Palettes Europe : `DepotImpressions.CmrAsync` imprime chargées = livrées = `palettes_nombre` d'un dossier consigné
   tant que la grille n'est pas enregistrée.
-- Plannings : `LignePlanning.NatureCouleur` colore la case Étape de `ListePlanning` (retour n°47).
 - Migration 0038 : libellés des types de planning (Traction vers Bordeaux / Lille), retour de test n°46.
 
 ### Version 1.32.1
