@@ -251,8 +251,8 @@ Correspondances actuelles. **Elles doivent être stockées dans une table de par
 
 | Sens | Service | Étapes | Plannings traversés |
 |---|---|---|---|
-| LILLE_LIV | STANDARD | ramasse → traction → livraison | Distri Bordeaux (ramasse) → Traction destination Lille → Distri Lille (livraison) |
-| BORD_LIV | STANDARD | ramasse → traction → livraison | Distri Lille (ramasse) → Traction destination Bordeaux → Distri Bordeaux (livraison) |
+| LILLE_LIV | STANDARD | ramasse → traction → livraison | Distri Bordeaux (ramasse) → Traction vers Lille → Distri Lille (livraison) |
+| BORD_LIV | STANDARD | ramasse → traction → livraison | Distri Lille (ramasse) → Traction vers Bordeaux → Distri Bordeaux (livraison) |
 | BORD_LIV | REGIONAL | ramasse + livraison | Distri Bordeaux uniquement (deux lignes) |
 | LILLE_LIV | REGIONAL | ramasse + livraison | Distri Lille uniquement (deux lignes). Ex. Lille → Arras |
 | BORD_LIV | STOCK IN | ramasse seule | Distri Bordeaux |
@@ -277,8 +277,8 @@ Correspondances actuelles. **Elles doivent être stockées dans une table de par
 - **Plannings actuels**, paramétrables et renumérotés à partir de 01 :
   1. Distribution Bordeaux : ramasses et livraisons de la zone Sud ;
   2. Distribution Lille : zone Nord ;
-  3. Traction destination Bordeaux : traction au départ des quais de Lille ;
-  4. Traction destination Lille : traction au départ des quais de Bordeaux ;
+  3. Traction vers Bordeaux : traction au départ des quais de Lille ;
+  4. Traction vers Lille : traction au départ des quais de Bordeaux ;
   5. Affrètement : le planning de l'affréteur (§12).
 - **Ce qui retire une étape des plannings** :
   - une case ON TRUCK cochée ;
