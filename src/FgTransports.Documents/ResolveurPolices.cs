@@ -41,3 +41,9 @@ internal sealed class ResolveurPolices : IFontResolver
         return m.ToArray();
     }
 }
+
+/// <summary>Installe les polices du logiciel avant tout dessin PDFsharp fait hors des gabarits (outils, tests).</summary>
+public static class Polices
+{
+    public static void Installer() => ResolveurPolices.Installer();
+}

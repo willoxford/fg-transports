@@ -15,6 +15,7 @@ public class LectureScansTests
 
     private static byte[] Imprime(params (string? Code, string? Texte)[] pages)
     {
+        Polices.Installer();   // sinon PDFsharp prend sa police par défaut et refuse ensuite celles des documents
         var doc = new PdfDocument();
         foreach (var (code, texte) in pages)
         {
