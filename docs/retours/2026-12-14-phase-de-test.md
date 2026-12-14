@@ -75,3 +75,6 @@ Règle : chaque retour est noté ici d'abord. Aucune correction tant que Ludovic
 - n°32 : « la marchandise » obligatoire = au moins une ligne avec **quantité + emballage** (la description peut rester vide).
 - n°35 : « Ajouter » ouvre la **liste des commandes encore à grouper** (planning correspondant), on en **coche** plusieurs ; dans le tableau du groupage, sélection multiple (Ctrl / Maj) pour retirer.
 - n°37 : « dernières commandes en premier » = d'après la **date de livraison** du dossier, la plus récente en haut.
+- n°38 : **onglet à part** « En attente de CMR » (à côté de « À facturer »), avec le rangement du scan et le glisser-déposer. Les **affrètements** y vont aussi. Winfret n'avait **rien de prévu** pour ça : on fait la nouvelle liste comme décrite.
+- n°40 : dans un groupage qui contient déjà un dossier archivé, ce dossier est **caché** (tableau et manifeste) ; on ne peut plus l'ajouter à un groupage. Les dossiers archivés **restent comptés** dans les **Statistiques** (chiffres des années passées) et dans le **rapport ADR** (obligation réglementaire).
+- n°43 : sur la CMR, case 13 : **ligne ADR en rouge d'abord**, puis le **texte tapé à la main**, puis les **lignes des cases cochées**. Ailleurs : texte tapé, puis cases. (Confirme la note du message vocal : cases cochées en dernier.)
