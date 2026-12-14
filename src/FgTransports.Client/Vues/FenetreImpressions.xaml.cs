@@ -68,9 +68,14 @@ public partial class FenetreImpressions : Window
         }
         catch { }
         var historique = await new DepotImpressions(_ctx.Base).HistoriqueAsync(_objetType, _objetId);
-        string? email = null;
+        // Retour de test n°21 : pour un dossier, le mail part au contact du donneur d'ordre (la confirmation
+        // d'affrètement, elle, va au sous-traitant) ; pour un groupage, aucun destinataire n'est proposé.
+        string? email = null, emailDonneur = null;
         if (_objetType == "dossiers")
+        {
             try { email = (await new DepotImpressions(_ctx.Base).ConfirmationAsync(_objetId)).Email; } catch { }
+            try { emailDonneur = await new DepotImpressions(_ctx.Base).EmailDonneurOrdreAsync(_objetId); } catch { }
+        }
         foreach (var (code, libelle) in docs)
         {
             var m = memo.GetValueOrDefault(code);
@@ -81,7 +86,7 @@ public partial class FenetreImpressions : Window
                 Imprimer = m?.Imprimer ?? (code is "MANIFESTE" or "CMR"),
                 Visualiser = m?.Visualiser ?? false,
                 Mail = code == "CONFIRMATION" && email is not null,
-                Destinataire = code == "CONFIRMATION" ? email : m?.Destinataire,
+                Destinataire = code == "CONFIRMATION" ? email : emailDonneur,
                 Exemplaires = m?.Exemplaires ?? (code == "CMR" ? cmrExemplaires : 1),
                 Imprimante = m?.Imprimante ?? defaut,
                 DerniereUtilisation = dernier is null ? "" : $"{dernier.CreeLeLocal:dd/MM HH:mm} ({dernier.Par})",
@@ -143,7 +148,10 @@ public partial class FenetreImpressions : Window
                 if (ok) faits++;
             }
             await _ctx.Systeme.EcrirePreferenceAsync(ClePreferences, JsonSerializer.Serialize(_lignes.Where(l => l.Code != "CONFIRMATION")));
-            Notifications.Afficher(faits == 0 ? "Rien à faire : cochez Imprimer, Visualiser ou Mail." : $"{faits} document(s) traité(s).");
+            var demandes = _lignes.Count(l => l.Imprimer || l.Visualiser || l.Mail);
+            Notifications.Afficher(demandes == 0 ? "Rien à faire : cochez Imprimer, Visualiser ou Mail." : $"{faits} document(s) traité(s).");
+            // Retour de test n°23 : une fois tout fait sans erreur, la fenêtre se ferme d'elle-même.
+            if (demandes > 0 && faits == demandes) { Close(); return; }
         }
         finally { BoutonValider.IsEnabled = true; }
     }

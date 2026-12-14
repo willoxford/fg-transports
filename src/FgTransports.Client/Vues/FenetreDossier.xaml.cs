@@ -82,7 +82,6 @@ public partial class FenetreDossier : Window, IEnregistrable
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Imprimer_Click(this, new RoutedEventArgs())), Key.P, ModifierKeys.Control));
         _abonnement = ctx.AbonnerTable("dossiers", async ch => await ChangementRecuAsync(ch));
         _abonnementVerrou = ctx.AbonnerTable("verrous.dossiers", async ch => await VerrouLibereAsync(ch));
-        ChoixStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
     }
 
     // ------------------------------------------------------------------ ouverture
@@ -150,7 +149,6 @@ public partial class FenetreDossier : Window, IEnregistrable
             });
             _instructions = await dep.InstructionsRapidesAsync();
             _statuts = await dep.StatutsAsync();
-            ChoixStatut.ItemsSource = _statuts.Where(s => s.Manuel).ToList();
 
             if (id is { } i)
             {
@@ -193,43 +191,57 @@ public partial class FenetreDossier : Window, IEnregistrable
     private IReadOnlyList<InstructionRapide> _instructions = [];
     private bool _instructionsDefaut;
 
-    /// <summary>Une case par instruction rapide, cochée d'après le texte (ou d'office sur un nouveau dossier).</summary>
+    /// <summary>
+    /// Une case par instruction rapide (retour de test n°18) : les cases cochées sont enregistrées à part et n'écrivent
+    /// rien dans le texte libre ; la ligne imprimée se compose dessous. Nouveau dossier : cases cochées d'office.
+    /// Dossier d'avant la 1.32.0 : les lignes des cases sont retirées du texte et les cases recochées.
+    /// </summary>
     private void AfficherCasesInstructions()
     {
-        var cochees = _instructionsDefaut
-            ? _instructions.Where(i => i.CocheDefaut).Select(i => i.Code).ToHashSet()
-            : InstructionsRapides.Cochees(_d.Commentaires, _instructions);
+        HashSet<string> cochees;
+        if (_instructionsDefaut) cochees = _instructions.Where(i => i.CocheDefaut).Select(i => i.Code).ToHashSet();
+        else if (_d.InstructionsCochees.Length == 0 && !string.IsNullOrWhiteSpace(_d.Commentaires) && _instructions.Count > 0)
+        {
+            var (anciennes, libre) = InstructionsRapides.Separer(_d.Commentaires, _instructions);
+            cochees = anciennes;
+            if (anciennes.Count > 0) { _d.Commentaires = libre; ChampInstructions.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget(); }
+        }
+        else cochees = _d.InstructionsCochees.ToHashSet(StringComparer.OrdinalIgnoreCase);
         CasesInstructions.Children.Clear();
         foreach (var i in _instructions)
         {
             var c = new CheckBox { Content = i.Libelle, Tag = i.Code, IsChecked = cochees.Contains(i.Code), Margin = new Thickness(0, 2, 0, 2) };
-            c.Click += (_, _) => ReecrireInstructions();
+            c.Click += (_, _) => LireCasesInstructions();
             CasesInstructions.Children.Add(c);
         }
-        if (_instructionsDefaut) ReecrireInstructions();
+        // Une case qui n'existe plus (désactivée dans les paramètres) reste enregistrée telle quelle.
+        var inconnues = _d.InstructionsCochees.Where(code => _instructions.All(i => !i.Code.Equals(code, StringComparison.OrdinalIgnoreCase)));
+        _d.InstructionsCochees = _instructions.Where(i => cochees.Contains(i.Code)).Select(i => i.Code).Concat(inconnues).ToArray();
+        AfficherInstructionsAuto();
     }
 
-    private void ReecrireInstructions()
+    private void LireCasesInstructions()
     {
         var cochees = CasesInstructions.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToHashSet();
-        var texte = InstructionsRapides.Reconstruire(ChampInstructions.Text, _instructions, cochees, _d.DateLivraison);
-        if (texte != ChampInstructions.Text) ChampInstructions.Text = texte;   // met aussi à jour le dossier (liaison)
+        var inconnues = _d.InstructionsCochees.Where(code => _instructions.All(i => !i.Code.Equals(code, StringComparison.OrdinalIgnoreCase)));
+        _d.InstructionsCochees = _instructions.Where(i => cochees.Contains(i.Code)).Select(i => i.Code).Concat(inconnues).ToArray();
+        AfficherInstructionsAuto();
+        Recalculer(this, new RoutedEventArgs());
+    }
+
+    private void AfficherInstructionsAuto()
+    {
+        var lignes = InstructionsRapides.LignesAuto(_instructions, _d.InstructionsCochees, _d.DateLivraison);
+        var dateAttendue = _instructions.Any(i => _d.InstructionsCochees.Contains(i.Code) && InstructionsRapides.Ligne(i, _d.DateLivraison) is null);
+        TexteInstructionsAuto.Text = lignes.Count == 0 && !dateAttendue ? "(aucune case cochée)"
+            : string.Join("  •  ", lignes) + (dateAttendue ? (lignes.Count > 0 ? "  •  " : "") + "date de livraison à saisir" : "");
     }
 
     private void DateLivraison_Changed(object? sender, SelectionChangedEventArgs e)
     {
-        if (_instructions.Count == 0 || _chargement || CasesInstructions.Children.Count == 0) return;
+        if (_chargement) return;
         _d.DateLivraison = (sender as DatePicker)?.SelectedDate ?? _d.DateLivraison;
-        ReecrireInstructions();
-    }
-
-    /// <summary>Texte tapé à la main : les cases suivent ce qui est écrit.</summary>
-    private void Instructions_LostFocus(object sender, RoutedEventArgs e)
-    {
-        var avant = CasesInstructions.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToHashSet();
-        var cochees = InstructionsRapides.CocheesApresSaisie(ChampInstructions.Text, _instructions, avant, _d.DateLivraison);
-        foreach (var c in CasesInstructions.Children.OfType<CheckBox>()) c.IsChecked = cochees.Contains((string)c.Tag);
-        Recalculer(sender, e);
+        AfficherInstructionsAuto();
     }
 
     private async Task AfficherAsync()
@@ -277,8 +289,8 @@ public partial class FenetreDossier : Window, IEnregistrable
         GrilleDocuments.ItemsSource = await _ctx.Documents.ListerAsync("dossiers", _d.Id);
         await AfficherSoldePalettesAsync();
         GrilleStatuts.ItemsSource = await _ctx.Dossiers.HistoriqueStatutsAsync(_d.Id);
-        if (_ctx.Droits.A(Droits.JournalConsulter))
-            GrilleJournal.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "dossiers", _d.Id, null, 300));
+        // Retour de test n°25 : qui peut ouvrir le dossier voit tout son historique, journal compris.
+        GrilleJournal.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "dossiers", _d.Id, null, 300));
     }
 
     private async Task ChargerGroupagesAsync()
@@ -339,7 +351,8 @@ public partial class FenetreDossier : Window, IEnregistrable
             c.IsEnabled = !figes;
         // Consultation seule (un collègue a la main) : rien ne doit changer le dossier, ni statut, ni pièce jointe, ni déblocage.
         var modifiable = _ctx?.Droits.A(droit) == true && !_lectureSeule;
-        ChoixStatut.IsEnabled = modifiable && _ctx?.Droits.A(Droits.DossiersStatut) == true;
+        _statutModifiable = modifiable && _ctx?.Droits.A(Droits.DossiersStatut) == true;
+        AppliquerBoutonStatut();
         BoutonJoindre.IsEnabled = BoutonRetirerDocument.IsEnabled = modifiable;
         BoutonDebloquer.IsEnabled = !_lectureSeule;
     }
@@ -349,17 +362,15 @@ public partial class FenetreDossier : Window, IEnregistrable
         Title = _d.Id == 0 ? "Nouveau dossier" : $"Dossier {_d.Numero}";
         TitreFiche.Text = _d.Id == 0 ? "Nouveau dossier" : $"Dossier {_d.Numero}";
         var statut = _statuts.FirstOrDefault(s => s.Id == _d.StatutId);
-        PastilleStatut.Visibility = statut is null ? Visibility.Collapsed : Visibility.Visible;
+        BoutonStatut.Visibility = statut is null ? Visibility.Collapsed : Visibility.Visible;
         if (statut is not null)
         {
-            PastilleStatut.Background = (Brush)new CouleurVersPinceau().Convert(statut.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture);
-            TexteStatut.Foreground = (Brush)new CouleurVersTexte().Convert(statut.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture);
+            BoutonStatut.Background = (Brush)new CouleurVersPinceau().Convert(statut.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture);
+            var texte = (Brush)new CouleurVersTexte().Convert(statut.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture);
+            TexteStatut.Foreground = ChevronStatut.Foreground = texte;
             TexteStatut.Text = statut.Libelle;
         }
-        ChoixStatut.Visibility = _d.Id == 0 ? Visibility.Collapsed : Visibility.Visible;
-        _chargement = true;
-        ChoixStatut.SelectedItem = null;
-        _chargement = false;
+        AppliquerBoutonStatut();
         TexteTrace.Text = _d.Id == 0 ? "" : $"Créé le {_d.CreeLe.ToLocalTime():dd/MM/yyyy HH:mm}" +
             (_d.ModifieLe is { } m ? $" — modifié le {m.ToLocalTime():dd/MM/yyyy HH:mm}" : "") +
             (_d.LivreLe is { } l ? $" — livré le {l.ToLocalTime():dd/MM/yyyy}" : "");
@@ -718,9 +729,38 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     // ------------------------------------------------------------------ statut
 
-    private async void ChoixStatut_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private bool _statutModifiable;
+
+    /// <summary>Le statut est cliquable seulement sur un dossier existant, modifiable, avec le droit de changer le statut.</summary>
+    private void AppliquerBoutonStatut()
     {
-        if (_chargement || _ctx is null || ChoixStatut.SelectedItem is not StatutListe s || _d.Id == 0) return;
+        var actif = _statutModifiable && _d.Id != 0 && _statuts.Any(s => s.Manuel);
+        BoutonStatut.IsEnabled = actif;
+        ChevronStatut.Visibility = actif ? Visibility.Visible : Visibility.Collapsed;
+        BoutonStatut.ToolTip = actif ? "Cliquez pour changer le statut à la main" : null;
+    }
+
+    private void BoutonStatut_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = BoutonStatut, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var s in _statuts.Where(s => s.Manuel))
+        {
+            var choix = s;
+            var item = new MenuItem { Header = s.Libelle, IsCheckable = false, FontWeight = s.Id == _d.StatutId ? FontWeights.SemiBold : FontWeights.Normal };
+            item.Icon = new Border
+            {
+                Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
+                Background = (Brush)new CouleurVersPinceau().Convert(s.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture),
+            };
+            item.Click += async (_, _) => await ChoisirStatutAsync(choix);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    private async Task ChoisirStatutAsync(StatutListe s)
+    {
+        if (_ctx is null || _d.Id == 0 || s.Id == _d.StatutId) return;
         if (!await PasModifieAilleursAsync()) { MettreAJourEntete(); return; }
         var modifie = Modifie;   // des saisies non enregistrées restent signalées comme telles
         if (await Dialogues.EssayerAsync(async () =>

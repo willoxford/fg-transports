@@ -63,8 +63,7 @@ public partial class EcranPlannings : UserControl
         DateExacte.IsChecked == true,
         string.IsNullOrWhiteSpace(CpVille.Text) ? null : CpVille.Text.Trim(),
         string.IsNullOrWhiteSpace(Pays.Text) ? null : Pays.Text.Trim(),
-        (Sens.SelectedItem as ElementCode)?.Id is > 0 and var s ? s : null,
-        AGrouper.IsChecked == true);
+        (Sens.SelectedItem as ElementCode)?.Id is > 0 and var s ? s : null);
 
     /// <summary>Les plannings cochés, côte à côte, chacun avec sa liste et ses totaux.</summary>
     private void Disposer()

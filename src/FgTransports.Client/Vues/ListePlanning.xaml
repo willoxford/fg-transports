@@ -21,14 +21,12 @@
                     <ContextMenu Opened="Menu_Opened">
                         <MenuItem x:Name="MenuCreer" Header="Créer un groupage" Click="CreerGroupage_Click" />
                         <MenuItem x:Name="MenuInserer" Header="Insérer dans un groupage existant" />
-                        <MenuItem x:Name="MenuRetirer" Header="Retirer de son groupage" Click="Retirer_Click" />
                         <Separator />
                         <MenuItem x:Name="MenuAffecter" Header="Affecter un chauffeur ou un sous-traitant…" Click="Affecter_Click" />
                         <MenuItem x:Name="MenuDesaffecter" Header="Retirer l'affectation" Click="Desaffecter_Click" />
                         <MenuItem x:Name="MenuStatut" Header="Changer le statut" />
                         <Separator />
                         <MenuItem Header="Ouvrir le dossier" Click="OuvrirDossier_Click" InputGestureText="Entrée" />
-                        <MenuItem x:Name="MenuOuvrirGroupage" Header="Ouvrir le groupage" Click="OuvrirGroupage_Click" />
                         <MenuItem Header="Enregistrer le modèle (pour moi)" Click="Modele_Click" />
                         <MenuItem Header="Exporter vers Excel" Click="Export_Click" />
                     </ContextMenu>

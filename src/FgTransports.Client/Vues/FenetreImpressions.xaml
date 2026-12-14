@@ -15,11 +15,30 @@
             </StackPanel>
         </DockPanel>
         <DataGrid x:Name="Grille" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single">
+            <!-- Retour de test n°20/21 : les cases se cochent d'un seul clic et sont centrées (case directement dans la cellule). -->
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Document" Binding="{Binding Libelle}" IsReadOnly="True" Width="230" FontWeight="SemiBold" />
-                <DataGridCheckBoxColumn Header="Imprimer" Binding="{Binding Imprimer, UpdateSourceTrigger=PropertyChanged}" Width="70" />
-                <DataGridCheckBoxColumn Header="Visualiser" Binding="{Binding Visualiser, UpdateSourceTrigger=PropertyChanged}" Width="75" />
-                <DataGridCheckBoxColumn Header="Mail" Binding="{Binding Mail, UpdateSourceTrigger=PropertyChanged}" Width="50" />
+                <DataGridTemplateColumn Header="Imprimer" Width="70">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding Imprimer, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Visualiser" Width="75">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding Visualiser, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Mail" Width="50">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding Mail, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Destinataire du mail" Binding="{Binding Destinataire}" Width="190" />
                 <DataGridTextColumn Header="Exemplaires" Binding="{Binding Exemplaires}" Width="80" />
                 <DataGridComboBoxColumn x:Name="ColonneImprimante" Header="Imprimante" SelectedItemBinding="{Binding Imprimante}" Width="*" />

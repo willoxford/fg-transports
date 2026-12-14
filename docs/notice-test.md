@@ -576,3 +576,24 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    d'Expéditeur ni de Destinataire.
 9. (1.31.1) Imprimez le manifeste d'un groupage : plus de cadre « Destinataire » en haut ; le tableau garde le
    destinataire de chaque dossier.
+
+32. RETOURS DE TEST N°14 À 26 (version 1.32.0)
+1. Ouvrez un dossier : en haut, le statut est un bouton coloré ; cliquez dessus : la liste s'ouvre, choisissez un
+   statut. La case « Facturable » est juste à côté, avant le CA.
+2. Instructions : cochez date de livraison et hayon, tapez « Code portail 1234 ». Sous le texte, la ligne
+   « LIVRAISON LE … • HAYON » s'affiche. Enregistrez, fermez, rouvrez : les cases sont toujours cochées et le texte
+   n'a pas bougé. Imprimez la CMR : les deux lignes, puis votre texte.
+3. Les dates d'enlèvement et de livraison sont entières (date et jour lisibles) ; « Horaires » ne mord plus dessus.
+4. Plus d'onglet « Autres infos » : ses champs sont dans Commande, en bas à droite sous les kilomètres.
+5. Connectez-vous avec un compte Exploitation : onglet « Historique » du dossier : le journal est rempli.
+6. Fiche d'un groupage : la pastille de statut est en haut de la ligne, comme le reste.
+7. « Imprimer… » d'un dossier : un clic coche une case ; « Destinataire du mail » = e-mail du donneur d'ordre.
+   Cochez « Visualiser » › Valider : l'aperçu s'ouvre et la fenêtre d'impression se ferme. Groupage : pas de
+   destinataire proposé.
+8. Dossier ADR : imprimez la CMR : en case 13, « ADR : UN … — classe … » en rouge en premier ; le détail du colisage
+   montre la nature de chaque ligne, puis l'ADR complet centré en rouge ; « Réf. enlèvement » à gauche,
+   « Réf. livraison » à droite ; « Réserves de chargement supplémentaires » en bas.
+9. Dossier LDK Roncq → NB DRINK Bazas, Bordeaux livraison, STANDARD : il est en ramasse dans « Distribution Lille ».
+   Groupez la ramasse : il quitte « Distribution Lille » et n'apparaît plus que dans « Traction destination Bordeaux ».
+10. Statistiques › Rapport ADR (ou menu Statistiques › Rapport ADR) : choisissez l'année › Calculer : la liste des
+   dossiers ADR. « Export Excel » pour le conseiller sécurité. Un compte Exploitation y a accès.

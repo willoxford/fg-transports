@@ -102,7 +102,13 @@ public partial class FenetrePrincipale : Window
         else { OngletFournisseurs.Visibility = Visibility.Collapsed; MenuFournisseurs.Visibility = Visibility.Collapsed; }
 
         MenuGrilles.Visibility = ctx.Droits.A(Droits.DossiersConsulter) || ctx.Droits.A(Droits.TarifsGerer) ? Visibility.Visible : Visibility.Collapsed;
-        if (ctx.Droits.A(Droits.StatistiquesConsulter)) OngletStatistiques.Content = _statistiques = new EcranStatistiques(ctx);
+        if (ctx.Droits.A(Droits.StatistiquesConsulter) || ctx.Droits.A(Droits.StatistiquesAdr))
+        {
+            OngletStatistiques.Content = _statistiques = new EcranStatistiques(ctx);
+            var stats = ctx.Droits.A(Droits.StatistiquesConsulter) ? Visibility.Visible : Visibility.Collapsed;
+            MenuStatsClients.Visibility = MenuStatsJours.Visibility = MenuStatsComparaison.Visibility = stats;
+            MenuStatsAdr.Visibility = ctx.Droits.A(Droits.StatistiquesAdr) ? Visibility.Visible : Visibility.Collapsed;
+        }
         else { OngletStatistiques.Visibility = Visibility.Collapsed; MenuStatistiques.Visibility = Visibility.Collapsed; }
 
         _accueil = new EcranAccueil(ctx, this);
@@ -265,6 +271,7 @@ public partial class FenetrePrincipale : Window
     private void StatsClients_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueClients);
     private void StatsJours_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueJours);
     private void StatsComparaison_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueComparaison);
+    private void StatsAdr_Click(object sender, RoutedEventArgs e) => OuvrirStatistiques(EcranStatistiques.VueAdr);
 
     public void OuvrirTiers()
     {

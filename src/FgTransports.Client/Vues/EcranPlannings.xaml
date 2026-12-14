@@ -22,7 +22,6 @@
                     <TextBox x:Name="Pays" Width="40" MaxLength="2" CharacterCasing="Upper" KeyDown="Champ_KeyDown" LostFocus="Filtre_Changed" />
                     <TextBlock Text="Sens" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
                     <ComboBox x:Name="Sens" Width="110" DisplayMemberPath="Libelle" SelectionChanged="Filtre_Changed" />
-                    <CheckBox x:Name="AGrouper" Content="Seulement les lignes à grouper" Margin="14,0,0,0" Click="Filtre_Changed" />
                     <Button Content="Actualiser" Tag="&#xE72C;" Margin="14,0,0,0" Click="Actualiser_Click" />
                 </WrapPanel>
                 <TextBlock Foreground="{StaticResource TexteDiscret}" Margin="0,6,0,0" FontSize="11.5"

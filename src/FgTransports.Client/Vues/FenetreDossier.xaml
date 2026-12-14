@@ -17,6 +17,8 @@
         <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Bordure}" BorderThickness="0,0,0,1" Padding="16,10">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <CheckBox x:Name="CaseFacturable" Content="Facturable" IsChecked="{Binding Facturable}" VerticalAlignment="Center" Margin="0,0,6,0"
+                              ToolTip="Décochez pour un transport non facturé (ex. transport de service)" />
                     <StackPanel Margin="18,0,0,0">
                         <TextBlock Text="CA" Foreground="{StaticResource TexteDiscret}" FontSize="12" />
                         <TextBlock x:Name="EnteteCa" FontSize="16" FontWeight="SemiBold" />
@@ -36,11 +38,26 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock x:Name="TitreFiche" Style="{StaticResource TitrePage}" VerticalAlignment="Center" />
-                    <Border x:Name="PastilleStatut" CornerRadius="10" Padding="10,2" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                        <TextBlock x:Name="TexteStatut" FontWeight="SemiBold" />
-                    </Border>
-                    <ComboBox x:Name="ChoixStatut" Width="150" Margin="12,0,0,0" VerticalAlignment="Center" DisplayMemberPath="Libelle"
-                              ToolTip="Changer le statut à la main" SelectionChanged="ChoixStatut_SelectionChanged" />
+                    <!-- Retour de test n°15 : le statut est lui-même le bouton qui le change. -->
+                    <Button x:Name="BoutonStatut" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" Cursor="Hand"
+                            BorderBrush="Transparent" Click="BoutonStatut_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Pastille" Background="{TemplateBinding Background}" CornerRadius="10" Padding="10,2,8,2"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pastille" Property="BorderBrush" Value="{StaticResource Primaire}" /></Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Pastille" Property="BorderBrush" Value="{StaticResource Primaire}" /></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="TexteStatut" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ChevronStatut" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="6,1,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -94,23 +111,22 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="115" /><ColumnDefinition Width="*" /><ColumnDefinition Width="80" /><ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Sens" Style="{StaticResource LibelleObligatoire}" />
                                     <ComboBox x:Name="ChampSens" Grid.Column="1" DisplayMemberPath="Code" SelectedValuePath="Id" SelectedValue="{Binding SensId}"
                                               ToolTip="Zone de livraison" />
                                     <TextBlock Grid.Column="2" Text="Service" Style="{StaticResource LibelleObligatoire}" />
                                     <ComboBox x:Name="ChampService" Grid.Column="3" DisplayMemberPath="Code" SelectedValuePath="Id" SelectedValue="{Binding ServiceId}" />
-                                    <CheckBox x:Name="CaseFacturable" Grid.Row="1" Grid.Column="1" Content="Facturable" IsChecked="{Binding Facturable}" ToolTip="Décochez pour un transport non facturé (ex. transport de service)" />
-                                    <TextBlock Grid.Row="2" Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
-                                    <c:SelecteurTiers x:Name="ChampDonneurOrdre" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
-                                    <TextBlock Grid.Row="3" Text="Expéditeur" Style="{StaticResource LibelleObligatoire}" />
-                                    <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3">
+                                    <TextBlock Grid.Row="1" Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
+                                    <c:SelecteurTiers x:Name="ChampDonneurOrdre" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
+                                    <TextBlock Grid.Row="2" Text="Expéditeur" Style="{StaticResource LibelleObligatoire}" />
+                                    <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3">
                                         <Button x:Name="BoutonTransformerExp" DockPanel.Dock="Right" Content="→ tiers" MinWidth="0" Visibility="Collapsed"
                                                 ToolTip="Transformer cette adresse ponctuelle en fiche tiers" Click="TransformerExp_Click" />
                                         <c:SelecteurTiers x:Name="ChampExpediteur" Margin="0,2" AccepteAdressePonctuelle="True" />
                                     </DockPanel>
-                                    <TextBlock Grid.Row="4" Text="Destinataire" Style="{StaticResource LibelleObligatoire}" />
-                                    <DockPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3">
+                                    <TextBlock Grid.Row="3" Text="Destinataire" Style="{StaticResource LibelleObligatoire}" />
+                                    <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3">
                                         <Button x:Name="BoutonTransformerDes" DockPanel.Dock="Right" Content="→ tiers" MinWidth="0" Visibility="Collapsed"
                                                 ToolTip="Transformer cette adresse ponctuelle en fiche tiers" Click="TransformerDes_Click" />
                                         <c:SelecteurTiers x:Name="ChampDestinataire" Margin="0,2" AccepteAdressePonctuelle="True" />
@@ -179,10 +195,14 @@
                                     <TextBlock Text="Instructions (imprimées sur la CMR, le manifeste et la confirmation d'affrètement)" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                                     <DockPanel>
                                         <StackPanel x:Name="CasesInstructions" DockPanel.Dock="Left" Margin="0,0,12,0" MinWidth="130"
-                                                    ToolTip="Cocher une case ajoute sa ligne aux instructions, la décocher l'enlève (liste réglable dans Paramètres > Instructions rapides)." />
-                                        <TextBox x:Name="ChampInstructions" Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"
-                                                 VerticalContentAlignment="Top" LostFocus="Instructions_LostFocus"
-                                                 ToolTip="Préremplies par les cases de gauche ; ajoutez ce que vous voulez (contact sur place…). Entrée = nouvelle ligne." />
+                                                    ToolTip="Les cases cochées s'impriment avant votre texte (liste réglable dans Paramètres > Instructions rapides)." />
+                                        <StackPanel>
+                                            <TextBox x:Name="ChampInstructions" Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
+                                                     VerticalContentAlignment="Top" LostFocus="Recalculer"
+                                                     ToolTip="Texte libre : contact sur place, numéro, code portail… Entrée = nouvelle ligne. Les cases de gauche ne l'écrivent pas." />
+                                            <TextBlock Text="Imprimé avec, d'après les cases cochées :" Foreground="{StaticResource TexteDiscret}" FontSize="12" Margin="0,4,0,0" />
+                                            <TextBlock x:Name="TexteInstructionsAuto" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,1,8,0" />
+                                        </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
                             </Border>
@@ -193,7 +213,8 @@
                             <Border Style="{StaticResource Carte}" Margin="0,0,0,12">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120" /><ColumnDefinition Width="130" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                                        <!-- Retour de test n°19 : la date garde toute sa largeur (150), les horaires prennent le reste sans déborder. -->
+                                        <ColumnDefinition Width="120" /><ColumnDefinition Width="158" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="160" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Enlèvement" Style="{StaticResource LibelleObligatoire}" />
@@ -245,6 +266,23 @@
                                     <TextBlock x:Name="TexteKm" Grid.Column="2" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     <TextBlock Grid.Row="1" Text="CO2" Style="{StaticResource Libelle}" />
                                     <TextBlock x:Name="TexteCo2" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Retour de test n°24 : les champs de l'ancien onglet « Autres infos », ici sous les kilomètres. -->
+                            <Border x:Name="ContenuAutres" Style="{StaticResource Carte}" Margin="0,12,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="120" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                    <TextBlock Text="Nature march." Style="{StaticResource Libelle}" ToolTip="Nature de la marchandise" />
+                                    <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding NatureMarchandise, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Grid.Row="1" Text="Valeur (€)" Style="{StaticResource Libelle}" ToolTip="Valeur de la marchandise" />
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ValeurMarchandise, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
+                                    <CheckBox Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Content="Assurance ad valorem" IsChecked="{Binding AssuranceAdValorem}" Margin="10,0,0,0" />
+                                    <TextBlock Grid.Row="2" Text="Contre-remb. (€)" Style="{StaticResource Libelle}" ToolTip="Contre-remboursement" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ContreRemboursement, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Volume (m³)" Style="{StaticResource Libelle}" Margin="10,0,6,0" />
+                                    <TextBox x:Name="ChampVolume" Grid.Row="2" Grid.Column="3" Text="{Binding VolumeM3, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
                                 </Grid>
                             </Border>
                         </StackPanel>
@@ -331,26 +369,6 @@
                         </DockPanel>
                     </Border>
                 </DockPanel>
-            </TabItem>
-
-            <!-- ======================= Autres infos ======================= -->
-            <TabItem Header="Autres infos">
-                <StackPanel x:Name="ContenuAutres" Margin="6,8" MaxWidth="640" HorizontalAlignment="Left">
-                    <TextBlock Text="Champs peu utilisés (repris de Winfret)" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="200" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                        <TextBlock Text="Nature de la marchandise" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Column="1" Text="{Binding NatureMarchandise, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Grid.Row="1" Text="Valeur de la marchandise (€)" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ValeurMarchandise, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
-                        <CheckBox Grid.Row="2" Grid.Column="1" Content="Assurance ad valorem" IsChecked="{Binding AssuranceAdValorem}" />
-                        <TextBlock Grid.Row="3" Text="Contre-remboursement (€)" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ContreRemboursement, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
-                        <TextBlock Grid.Row="4" Text="Volume (m³)" Style="{StaticResource Libelle}" />
-                        <TextBox x:Name="ChampVolume" Grid.Row="4" Grid.Column="1" Text="{Binding VolumeM3, TargetNullValue='', UpdateSourceTrigger=LostFocus}" />
-                    </Grid>
-                </StackPanel>
             </TabItem>
 
             <!-- ======================= Historique ======================= -->

@@ -81,14 +81,22 @@ public sealed class DepotImpressions(Base b)
             : colis;
     }
 
-    private static string Instructions(Domaine.Dossiers.FicheDossier d)
+    /// <summary>
+    /// Instructions imprimées : l'ADR en premier (sauf sur la CMR, qui l'imprime à part, en rouge), puis les lignes des
+    /// cases cochées, puis le texte libre (même règle que fg.texte_instructions).
+    /// </summary>
+    private async Task<string> InstructionsAsync(Domaine.Dossiers.FicheDossier d, bool avecAdr = true)
     {
+        var texte = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select fg.texte_instructions(@cochees, @date::date, @libre)",
+            new { cochees = d.InstructionsCochees, date = d.DateLivraison, libre = d.Commentaires }));
         var lignes = new List<string>();
-        if (!string.IsNullOrWhiteSpace(d.Commentaires)) lignes.Add(d.Commentaires!);
-        if (d.Hayon && !(d.Commentaires ?? "").Contains("HAY", StringComparison.OrdinalIgnoreCase)) lignes.Add("HAYON");
-        if (d.Adr) lignes.Add($"ADR : UN {d.AdrOnu} {d.AdrDesignation} classe {d.AdrClasse}");
+        if (avecAdr && d.Adr) lignes.Add(LigneAdr(d));
+        if (!string.IsNullOrWhiteSpace(texte)) lignes.Add(texte!);
+        if (d.Hayon && !(texte ?? "").Contains("HAY", StringComparison.OrdinalIgnoreCase)) lignes.Add("HAYON");
         return string.Join("\n", lignes);
     }
+
+    internal static string LigneAdr(Domaine.Dossiers.FicheDossier d) => $"ADR : UN {d.AdrOnu} {d.AdrDesignation} classe {d.AdrClasse}";
 
     // ------------------------------------------------------------------ CMR
 
@@ -102,7 +110,7 @@ public sealed class DepotImpressions(Base b)
             Adresse(await Tiers(d.DestinataireId), d.DestinatairePonctuel), d.DateEnlevement, d.DateLivraison, d.RefEnlevement, d.RefLivraison,
             d.Marchandises.Where(m => m.Quantite != 0 || m.EmballageId is not null)
                 .Select(m => new LigneColisDoc(m.Quantite, m.EmballageId is { } e ? emb.GetValueOrDefault(e) ?? "" : "colis", m.Description)).ToList(),
-            d.Quantite, d.PoidsKg, d.VolumeM3, d.Ml, Instructions(d), d.PalettesConsignees,
+            d.Quantite, d.PoidsKg, d.VolumeM3, d.Ml, await InstructionsAsync(d, avecAdr: false), d.PalettesConsignees,
             m is not null ? new PalettesEuropeDoc(m.Chargees, m.Rendues, m.Livrees, m.Recues) : null,
             d.Adr ? new AdrDoc(d.AdrOnu, d.AdrClasse, d.AdrGroupe, d.AdrDesignation, d.AdrQuantite) : null,
             await SocieteAsync());
@@ -149,6 +157,17 @@ public sealed class DepotImpressions(Base b)
     public static long? SousTraitantDeLaLigne(long? sousTraitantLigne, long? livraisonPar, long? enlevementPar)
         => sousTraitantLigne ?? livraisonPar ?? enlevementPar;
 
+    /// <summary>
+    /// Destinataire proposé pour le mail des documents d'un dossier (CMR, étiquettes) : l'e-mail du contact
+    /// du donneur d'ordre (retour de test n°21). Null s'il n'y en a pas.
+    /// </summary>
+    public async Task<string?> EmailDonneurOrdreAsync(long dossierId)
+    {
+        var d = await new DepotDossiers(b).LireAsync(dossierId);
+        var t = await Tiers(d?.DonneurOrdreId);
+        return string.IsNullOrWhiteSpace(t?.Email) ? null : t.Email.Trim();
+    }
+
     // ------------------------------------------------------------------ confirmation d'affrètement
 
     /// <summary>
@@ -178,7 +197,7 @@ public sealed class DepotImpressions(Base b)
             stAdr with { Info = st?.Email }, d.PalettesConsignees ? d.PalettesNombre ?? (int)d.Quantite : null,
             Adresse(await Tiers(d.ExpediteurId), d.ExpediteurPonctuel), d.DateEnlevement, d.RefLivraison, d.RefEnlevement,
             Adresse(await Tiers(d.DestinataireId), d.DestinatairePonctuel), d.DateLivraison, null, Detail(d, emb, false), d.PoidsKg, d.Ml,
-            Instructions(d), prixAchat > 0 ? prixAchat : null,
+            await InstructionsAsync(d), prixAchat > 0 ? prixAchat : null,
             await ParametreAsync("affretement.conditions"), await ParametreAsync("affretement.consignes"), societe);
         return (doc, st?.Email);
     }
@@ -205,7 +224,7 @@ public sealed class DepotImpressions(Base b)
             if (d is null) continue;
             var donneur = await Tiers(d.DonneurOrdreId);
             lignes.Add(new LigneManifesteDoc(donneur?.RaisonSociale ?? "", d.Numero, Adresse(await Tiers(d.ExpediteurId), d.ExpediteurPonctuel),
-                Adresse(await Tiers(d.DestinataireId), d.DestinatairePonctuel), Detail(d, emb), Instructions(d)));
+                Adresse(await Tiers(d.DestinataireId), d.DestinatairePonctuel), Detail(d, emb), await InstructionsAsync(d)));
             colis += d.Quantite; poids += d.PoidsKg ?? 0; ml += d.Ml;
         }
         var chauffeur = await Tiers(g.ChauffeurId);

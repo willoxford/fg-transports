@@ -122,7 +122,7 @@ public sealed class DepotDossiers(Base b)
         ("immatriculation", nameof(FicheDossier.Immatriculation)), ("enl_on_truck", nameof(FicheDossier.EnlOnTruck)),
         ("liv_on_truck", nameof(FicheDossier.LivOnTruck)), ("enlevement_par_id", nameof(FicheDossier.EnlevementParId)),
         ("livraison_par_id", nameof(FicheDossier.LivraisonParId)), ("transbordement", nameof(FicheDossier.Transbordement)),
-        ("quai_transbordement_agence_id", nameof(FicheDossier.QuaiTransbordementAgenceId)), ("commentaires", nameof(FicheDossier.Commentaires)),
+        ("quai_transbordement_agence_id", nameof(FicheDossier.QuaiTransbordementAgenceId)), ("commentaires", nameof(FicheDossier.Commentaires)), ("instructions_cochees", nameof(FicheDossier.InstructionsCochees)),
         ("km", nameof(FicheDossier.Km)), ("profil_co2_id", nameof(FicheDossier.ProfilCo2Id)), ("co2_kg", nameof(FicheDossier.Co2Kg)),
         ("nature_marchandise", nameof(FicheDossier.NatureMarchandise)), ("valeur_marchandise", nameof(FicheDossier.ValeurMarchandise)),
         ("assurance_ad_valorem", nameof(FicheDossier.AssuranceAdValorem)), ("contre_remboursement", nameof(FicheDossier.ContreRemboursement)),

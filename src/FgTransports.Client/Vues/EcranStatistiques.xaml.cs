@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using FgTransports.Client.Controles;
 using FgTransports.Client.Services;
+using FgTransports.Domaine.Securite;
 using FgTransports.Domaine.Statistiques;
 using FgTransports.Donnees.Depots;
 
@@ -18,7 +19,7 @@ public partial class EcranStatistiques : UserControl
     public sealed record Choix(long? Id, string Texte);
     private sealed record ChoixPeriode(PeriodeRapide? Periode, string Texte) { public override string ToString() => Texte; }
 
-    public const int VueClients = 0, VueJours = 1, VueComparaison = 2;
+    public const int VueClients = 0, VueJours = 1, VueComparaison = 2, VueAdr = 3;
 
     private readonly Contexte? _ctx;
     private bool _pret, _voitMarges;
@@ -31,7 +32,14 @@ public partial class EcranStatistiques : UserControl
     public EcranStatistiques(Contexte ctx) : this()
     {
         _ctx = ctx;
-        GrilleClients.Contexte = GrilleDetail.Contexte = GrilleJours.Contexte = GrilleMois.Contexte = ctx;
+        GrilleClients.Contexte = GrilleDetail.Contexte = GrilleJours.Contexte = GrilleMois.Contexte = GrilleAdr.Contexte = ctx;
+        // Un exploitant sans droit aux statistiques garde seulement le rapport ADR.
+        if (!ctx.Droits.A(Droits.StatistiquesConsulter))
+        {
+            foreach (var o in Vues.Items.OfType<TabItem>().Where(o => o != OngletAdr)) o.Visibility = Visibility.Collapsed;
+            Vues.SelectedItem = OngletAdr;
+        }
+        if (!ctx.Droits.A(Droits.StatistiquesAdr)) OngletAdr.Visibility = Visibility.Collapsed;
         GrilleClients.GotKeyboardFocus += (_, _) => _derniereGrilleClients = GrilleClients;
         GrilleDetail.GotKeyboardFocus += (_, _) => _derniereGrilleClients = GrilleDetail;
         var (du, au) = CalculsStatistiques.PeriodeParDefaut(DateTime.Today);
@@ -72,7 +80,7 @@ public partial class EcranStatistiques : UserControl
         => [new Choix(null, tous), .. elements.Select(e => new Choix(e.Id, e.Libelle))];
 
     /// <summary>Affiche une des trois vues (depuis le menu Statistiques).</summary>
-    public void Afficher(int vue) => Vues.SelectedIndex = vue;
+    public void Afficher(int vue) { if (Vues.Items[vue] is TabItem { Visibility: Visibility.Visible }) Vues.SelectedIndex = vue; }
 
     public async Task ActualiserAsync() => await CalculerAsync();
 
@@ -82,6 +90,7 @@ public partial class EcranStatistiques : UserControl
     {
         var comparaison = Vues.SelectedIndex == VueComparaison;
         var jours = Vues.SelectedIndex == VueJours;
+        Regles.Visibility = Vues.SelectedIndex == VueAdr ? Visibility.Collapsed : Visibility.Visible;
         var v = (bool b) => b ? Visibility.Visible : Visibility.Collapsed;
         LibellePeriode.Visibility = Du.Visibility = LibelleAu.Visibility = Au.Visibility = PeriodesRapides.Visibility = v(!comparaison);
         LibelleAnnee.Visibility = Annee.Visibility = v(comparaison);
@@ -128,6 +137,7 @@ public partial class EcranStatistiques : UserControl
                     case VueClients: await CalculerClientsAsync(); break;
                     case VueJours: await CalculerJoursAsync(); break;
                     case VueComparaison: await CalculerComparaisonAsync(); break;
+                    case VueAdr: await CalculerAdrAsync(); break;
                 }
             }
             finally { Mouse.OverrideCursor = null; }
@@ -214,9 +224,23 @@ public partial class EcranStatistiques : UserControl
               + (dernier.Mois < 12 ? $" · année {annee - 1} complète : {Euros(mois.Sum(m => m.CaN1))}" : "");
     }
 
+    private async Task CalculerAdrAsync()
+    {
+        if (Filtre() is not { } f) return;
+        var lignes = await _ctx!.Statistiques.RapportAdrAsync(f.Du, f.Au, f.AgenceId);
+        GrilleAdr.ItemsSource = lignes;
+        var onu = lignes.Select(l => l.Onu).Where(o => o != "").Distinct().Count();
+        Resume.Text = $"{lignes.Count} dossier(s) ADR du {f.Du:dd/MM/yyyy} au {f.Au:dd/MM/yyyy} · {onu} numéro(s) ONU différent(s)";
+    }
+
+    private void Adr_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_ctx is not null && GrilleAdr.SelectedItem is LigneRapportAdr l) FenetreDossier.Ouvrir(_ctx, l.Id, Window.GetWindow(this));
+    }
+
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
-        GrilleTableur g = Vues.SelectedIndex switch { VueJours => GrilleJours, VueComparaison => GrilleMois, _ => _derniereGrilleClients ?? GrilleClients };
+        GrilleTableur g = Vues.SelectedIndex switch { VueJours => GrilleJours, VueComparaison => GrilleMois, VueAdr => GrilleAdr, _ => _derniereGrilleClients ?? GrilleClients };
         await Dialogues.EssayerAsync(g.ExporterExcelAsync);
     }
 }

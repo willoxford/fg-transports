@@ -86,7 +86,8 @@ public class PlanningsTests(BaseDeTest bdd)
         var sans = await Dossier(e, "LILLE_LIV", "STANDARD", x => { x.EnlevementParId = ch; x.LivraisonParId = st; });
         Assert.Equal(["RAMASSE"], (await Lignes(e, sans)).Select(x => x.Nature));
         await GrouperRamasse(e, sans);
-        Assert.Equal(["RAMASSE", "TRACTION"], (await Lignes(e, sans)).Select(x => x.Nature).Order());
+        // 1.32.0 (retour de test n°26) : la ramasse groupée quitte le planning, seule la traction reste.
+        Assert.Equal(["TRACTION"], (await Lignes(e, sans)).Select(x => x.Nature));
     }
 
     [Fact]
@@ -258,7 +259,8 @@ public class PlanningsTests(BaseDeTest bdd)
         var d = await Dossier(e, "BORD_LIV", "STANDARD");
         await GrouperRamasse(e, d);
         Assert.Contains(await Lignes(e, d), l => l.Nature == "TRACTION");
-        var ramasse = (await Lignes(e, d)).Single(l => l.Nature == "RAMASSE");
+        Assert.DoesNotContain(await Lignes(e, d), l => l.Nature == "RAMASSE");   // groupée : hors planning (n°26)
+        var ramasse = (await new DepotGroupages(e).GroupagesDuDossierAsync(d.Id)).Single(x => x.GroupageId is not null);
         await new DepotGroupages(e).RetirerAsync([ramasse.EtapeId]);
         Assert.Equal(["RAMASSE"], (await Lignes(e, d)).Select(l => l.Nature));
     }

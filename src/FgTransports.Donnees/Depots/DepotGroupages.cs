@@ -252,7 +252,7 @@ public sealed class DepotGroupages(Base b)
             """
             select g.id as groupage_id, g.numero as groupage, ch.code as chauffeur, m.immatriculation as remorque, g.date_arrivee,
                    d.numero, o.code as do_code, coalesce(x.raison_sociale, d.destinataire_ponctuel->>'Nom') as des_nom,
-                   coalesce(x.ville, d.destinataire_ponctuel->>'Ville') as des_ville, d.quantite, d.poids_kg, d.ml, d.commentaires
+                   coalesce(x.ville, d.destinataire_ponctuel->>'Ville') as des_ville, d.quantite, d.poids_kg, d.ml, fg.texte_instructions(d.instructions_cochees, d.date_livraison, d.commentaires) as commentaires
               from fg.groupages g
               join fg.etapes e on e.groupage_id = g.id and e.nature = 'TRACTION'
               join fg.dossiers d on d.id = e.dossier_id

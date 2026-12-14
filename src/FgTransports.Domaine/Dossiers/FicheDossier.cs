@@ -47,7 +47,10 @@ public sealed class FicheDossier
     public long? LivraisonParId { get; set; }
     public bool Transbordement { get; set; }
     public long? QuaiTransbordementAgenceId { get; set; }
+    /// <summary>Texte libre des instructions (les cases cochées sont à part, cf. InstructionsCochees).</summary>
     public string? Commentaires { get; set; }
+    /// <summary>Codes des instructions rapides cochées (retour de test n°18).</summary>
+    public string[] InstructionsCochees { get; set; } = [];
 
     public decimal? Km { get; set; }
     public long? ProfilCo2Id { get; set; }

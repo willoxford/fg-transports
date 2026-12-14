@@ -55,7 +55,7 @@ public sealed class LignePlanning
 }
 
 public sealed record FiltrePlanning(IReadOnlyCollection<long> Plannings, DateTime? Date = null, bool DateExacte = false, string? CpOuVille = null,
-    string? Pays = null, long? SensId = null, bool SeulementAGrouper = false);
+    string? Pays = null, long? SensId = null);
 
 public sealed class TypePlanning
 {
@@ -89,12 +89,11 @@ public sealed class DepotPlannings(Base b)
                and (@cpVille::text is null or concat_ws(' ', exp_cp, exp_ville, des_cp, des_ville) ilike '%' || @cpVille || '%')
                and (@pays::text is null or @pays in (exp_pays, des_pays))
                and (@sens::bigint is null or exists (select 1 from fg.dossiers d where d.id = dossier_id and d.sens_id = @sens))
-               and (not @aGrouper or groupage_id is null)
              order by date_etape nulls first, numero
             """, new
             {
                 plannings = f.Plannings.ToArray(), date = f.Date?.Date, exacte = f.DateExacte, cpVille = f.CpOuVille,
-                pays = f.Pays, sens = f.SensId, aGrouper = f.SeulementAGrouper,
+                pays = f.Pays, sens = f.SensId,
             })).AsList());
 
     public Task<LignePlanning?> LigneAsync(long etapeId)

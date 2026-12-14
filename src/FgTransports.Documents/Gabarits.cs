@@ -38,7 +38,8 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Cadre(10, 45, 105, 30);
         t.Texte(11, 45.5, 100, 4, "2- Destinataire / Consignee", b);
         t.Texte(12, 49.5, 100, 22, Fmt.Adresse(d.Destinataire), s);
-        t.Texte(12, 70, 100, 4, $"V/REF : {d.RefEnlevement}", s);
+        // Retour de test n°22 : « V/REF » remplacé par la référence nommée (enlèvement à gauche, livraison à droite).
+        t.Texte(12, 70, 100, 4, string.IsNullOrWhiteSpace(d.RefEnlevement) ? null : $"Réf. enlèvement : {d.RefEnlevement}", s);
         t.Cadre(10, 75, 105, 18);
         t.Texte(11, 75.5, 100, 7, "3- Lieu prévu pour la livraison de la marchandise\n    Place of delivery of the goods (place, country)", b);
         t.Texte(12, 83, 100, 9, $"{d.Destinataire.Ville?.ToUpperInvariant()}\n{Fmt.Date(d.DateLivraison)}", s);
@@ -46,7 +47,6 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Texte(11, 93.5, 100, 7, "4- Lieu et date de prise en charge de la marchandise\n    Place and date of taking over the goods", b);
         t.Texte(12, 101, 100, 5, d.Expediteur.Ville?.ToUpperInvariant(), s);
         t.Texte(12, 106, 40, 5, Fmt.Date(d.DateEnlevement), Police.Mono(9, true));
-        t.Texte(55, 106, 58, 5, string.IsNullOrWhiteSpace(d.RefBl) ? null : $"BL : {d.RefBl}", s);
 
         // Transporteur (colonne droite)
         t.Cadre(115, 15, 85, 30);
@@ -65,7 +65,7 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         for (var i = 0; i < droite.Length; i++) { t.Texte(157, 51 + i * 8, 36, 8, droite[i], p); t.Cadre(195, 51.5 + i * 8, 3, 3); }
 
         // Références et marchandises
-        t.Texte(115, 106, 85, 5, $"V/REF : {d.RefEnlevement}", Police.Mono(8, true));
+        t.Texte(116, 106, 83, 5, string.IsNullOrWhiteSpace(d.RefBl) ? null : $"Réf. livraison : {d.RefBl}", Police.Mono(8, true));
         t.Cadre(10, 111, 190, 60);
         t.Texte(11, 111.5, 30, 6, "6- Marques et Nos\n    Mark and Nos", p);
         t.Texte(42, 111.5, 25, 6, "7- Nombre de colis\n    Nber of packages", p);
@@ -74,19 +74,26 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Texte(142, 111.5, 18, 6, "11- Poids brut\n    Gross weight", p);
         t.Texte(161, 111.5, 18, 6, "12- Cubage\n    Volume", p);
         t.Texte(180, 111.5, 20, 6, "Mètres linéaires\n    Linear meters", p);
+        t.Ligne(10, 118, 200, 118, 0.2);
         var detail = string.Join(" + ", d.Colis.Select(c => $"{c.Quantite.ToString("0.##", Fmt.Fr)} {c.Emballage}"));
         t.Texte(42, 119, 56, 10, detail, s);
         t.Texte(142, 119, 18, 5, Fmt.N(d.PoidsKg), s, Alignement.Droite);
         t.Texte(161, 119, 18, 5, Fmt.N(d.VolumeM3), s, Alignement.Droite);
         t.Texte(180, 119, 19, 5, Fmt.N(d.Ml), s, Alignement.Droite);
+        // Détail du colisage (retour de test n°22) : la nature de chaque ligne, sans répéter les quantités déjà
+        // imprimées en case 7 ; puis le détail ADR complet, centré et en rouge.
+        t.Ligne(10, 130, 200, 130, 0.2);
         t.Texte(10, 131, 190, 5, "DÉTAIL DU COLISAGE", Police.Sans(9, true), Alignement.Centre);
+        var natures = DetailColisage(d.Colis);
         var y = 137.0;
-        foreach (var c in d.Colis.Where(c => !string.IsNullOrWhiteSpace(c.Description)))
+        var basListe = d.Adr is null ? 160.0 : 154.0;
+        foreach (var n in natures)
         {
-            t.Texte(42, y, 150, 4, $"{c.Quantite.ToString("0.##", Fmt.Fr)} {c.Emballage} : {c.Description}", Police.Mono(7));
+            if (y + 4 > basListe) break;
+            t.Texte(12, y, 186, 4, n, Police.Mono(7.5), Alignement.Centre);
             y += 4;
         }
-        if (d.Adr is not null) t.Texte(12, 156, 186, 6, d.Adr.Texte, Police.Sans(8, true), couleur: "#B42318");
+        if (d.Adr is not null) t.Texte(12, 155, 186, 6, d.Adr.Texte, Police.Sans(8.5, true), Alignement.Centre, couleur: "#B42318");
 
         // Palettes Europe
         t.Cadre(10, 162, 190, 9, remplissage: "#E3E3E3");
@@ -102,11 +109,18 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
 
         // Réserves et instructions
         t.Cadre(10, 172, 105, 30);
-        t.Texte(11, 173, 100, 5, "Réserves de chargement :", Police.Sans(8, true, true));
+        t.Texte(11, 173, 100, 5, "Réserves de chargement supplémentaires :", Police.Sans(8, true, true));
         t.Texte(11, 188, 100, 5, "Réserves de déchargement :", Police.Sans(8, true, true));
         t.Cadre(115, 172, 85, 30);
         t.Texte(116, 172.5, 83, 7, "13- Instructions de l'expéditeur\n      Sender's instructions", p);
-        t.Texte(117, 180, 81, 21, d.Instructions, Police.Mono(8));
+        // Retour de test n°22 : l'ADR passe en premier, en rouge (UN + classe), avant les autres instructions.
+        var hautInstructions = 180.0;
+        if (d.Adr is not null)
+        {
+            t.Texte(117, 180, 81, 4, LigneAdr(d.Adr), Police.Sans(8, true), couleur: "#B42318");
+            hautInstructions = 184.5;
+        }
+        t.Texte(117, hautInstructions, 81, 201 - hautInstructions, d.Instructions, Police.Mono(8));
 
         // Heures
         t.Cadre(10, 203, 190, 9);
@@ -127,6 +141,19 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Texte(138, 230, 61, 4, "Le / On :", Police.Sans(7));
         t.Texte(138, 236, 61, 10, "Signature et nom lisible du\ndestinataire + tampon", Police.Sans(8, true), Alignement.Centre);
     }
+
+    /// <summary>Ligne ADR courte de la case 13 : « ADR : UN 1203 — classe 3 ».</summary>
+    public static string LigneAdr(AdrDoc a)
+        => "ADR : " + string.Join(" — ", new[]
+        {
+            string.IsNullOrWhiteSpace(a.Onu) ? null : $"UN {a.Onu.Trim()}",
+            string.IsNullOrWhiteSpace(a.Classe) ? null : $"classe {a.Classe.Trim()}",
+        }.Where(x => x is not null));
+
+    /// <summary>Détail du colisage : la nature de chaque ligne de marchandise, une fois chacune, dans l'ordre de saisie.</summary>
+    public static IReadOnlyList<string> DetailColisage(IEnumerable<LigneColisDoc> colis)
+        => colis.Select(c => c.Description?.Trim()).Where(x => !string.IsNullOrEmpty(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Select(x => x!).ToList();
 }
 
 /// <summary>Manifeste de groupage : A4 paysage, une ligne par dossier.</summary>

@@ -47,6 +47,8 @@ public static class Droits
     public const string ReglementsSaisir = "reglements.saisir";
     public const string StatistiquesConsulter = "statistiques.consulter";
     public const string StatistiquesMarges = "statistiques.marges";
+    /// <summary>Rapport des dossiers ADR (retour de test n°16) : ouvert aux exploitants.</summary>
+    public const string StatistiquesAdr = "statistiques.adr";
     public const string TarifsGerer = "tarifs.gerer";
 }
 

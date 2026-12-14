@@ -2,6 +2,7 @@ using FgTransports.Domaine.Dossiers;
 
 namespace FgTransports.Domaine.Tests;
 
+/// <summary>Instructions du dossier (1.32.0, retour de test n°18) : cases à part, texte libre à part.</summary>
 public class InstructionsRapidesTests
 {
     private static readonly InstructionRapide[] Cases =
@@ -15,54 +16,35 @@ public class InstructionsRapidesTests
     private static readonly DateTime Le15 = new(2026, 12, 15);
 
     [Fact]
-    public void Les_cases_cochees_viennent_d_abord_dans_l_ordre_puis_le_texte_libre()
+    public void Les_cases_cochees_viennent_d_abord_dans_l_ordre_des_cases_puis_le_texte_libre()
+        => Assert.Equal("LIVRAISON LE 15/12/2026\nTRANSPALETTE\nRDV 24H AVANT",
+            InstructionsRapides.TexteComplet(Cases, ["TP", "DATE_LIV"], Le15, " RDV 24H AVANT "));
+
+    [Fact]
+    public void La_ligne_de_date_suit_la_date_de_livraison_et_attend_qu_elle_soit_connue()
     {
-        var t = InstructionsRapides.Reconstruire("RDV 24H AVANT", Cases, new HashSet<string> { "TP", "DATE_LIV" }, Le15);
-        Assert.Equal(string.Join(Environment.NewLine, "LIVRAISON LE 15/12/2026", "TRANSPALETTE", "RDV 24H AVANT"), t);
+        Assert.Equal(["LIVRAISON LE 18/12/2026"], InstructionsRapides.LignesAuto(Cases, ["DATE_LIV"], new DateTime(2026, 12, 18)));
+        Assert.Empty(InstructionsRapides.LignesAuto(Cases, ["DATE_LIV"], null));
+        Assert.Null(InstructionsRapides.TexteComplet(Cases, ["DATE_LIV"], null, "  "));
     }
 
     [Fact]
-    public void Decocher_enleve_la_ligne_et_garde_le_reste()
+    public void Le_texte_libre_n_est_jamais_touche_par_les_cases()
     {
-        var t = InstructionsRapides.Reconstruire("LIVRAISON LE 15/12/2026\nHAYON\nAppeler M. Martin", Cases, new HashSet<string> { "DATE_LIV" }, Le15);
-        Assert.Equal(string.Join(Environment.NewLine, "LIVRAISON LE 15/12/2026", "Appeler M. Martin"), t);
+        // Cocher puis décocher ne change pas le texte libre : il est enregistré à part (plus de ligne en double).
+        Assert.Equal("CODE PORTAIL 1234", InstructionsRapides.TexteComplet(Cases, [], Le15, "CODE PORTAIL 1234"));
+        Assert.Equal("HAYON\nCODE PORTAIL 1234", InstructionsRapides.TexteComplet(Cases, ["hayon", "INCONNUE"], Le15, "CODE PORTAIL 1234"));
     }
 
     [Fact]
-    public void La_date_suit_la_date_de_livraison()
+    public void Un_ancien_dossier_est_separe_en_cases_et_texte_libre()
     {
-        var t = InstructionsRapides.Reconstruire("LIVRAISON LE 15/12/2026", Cases, new HashSet<string> { "DATE_LIV" }, new DateTime(2026, 12, 18));
-        Assert.Equal("LIVRAISON LE 18/12/2026", t);
-    }
-
-    [Fact]
-    public void Sans_date_de_livraison_la_ligne_attend()
-        => Assert.Equal("", InstructionsRapides.Reconstruire(null, Cases, new HashSet<string> { "DATE_LIV" }, null));
-
-    [Fact]
-    public void Les_cases_se_recochent_d_apres_le_texte()
-    {
-        var c = InstructionsRapides.Cochees("livraison le 02/01/2027\r\nhayon\nTRANSPALETTE MANUELLE", Cases);
-        Assert.Equal(new HashSet<string> { "DATE_LIV", "HAYON" }, c);
-    }
-
-    [Fact]
-    public void Saisie_a_la_main_avant_la_date_garde_la_case_date_cochee()
-    {
-        // Nouveau dossier : « Date de livraison » cochée mais pas encore de date, l'exploitant tape une ligne à lui.
-        var cochees = InstructionsRapides.CocheesApresSaisie("PORTEUR\nCONTACT M. X", Cases, new HashSet<string> { "DATE_LIV", "PORTEUR" }, null);
-        Assert.Equal(new[] { "DATE_LIV", "PORTEUR" }, cochees.Order());
-        // La date arrive ensuite : la ligne apparaît en tête.
-        var texte = InstructionsRapides.Reconstruire("PORTEUR\nCONTACT M. X", Cases, cochees, Le15);
-        Assert.StartsWith("LIVRAISON LE 15/12/2026", texte);
-    }
-
-    [Fact]
-    public void Saisie_a_la_main_apres_la_date_suit_le_texte()
-    {
-        // Date connue : si l'exploitant efface la ligne « LIVRAISON LE », la case se décoche.
-        var cochees = InstructionsRapides.CocheesApresSaisie("PORTEUR", Cases, new HashSet<string> { "DATE_LIV", "PORTEUR" }, Le15);
-        Assert.Equal(new[] { "PORTEUR" }, cochees);
+        var (cochees, libre) = InstructionsRapides.Separer("livraison le 02/01/2027\r\nhayon\nRDV 24H AVANT\n\nTRANSPALETTE MANUELLE\n", Cases);
+        Assert.Equal(new HashSet<string> { "DATE_LIV", "HAYON" }, cochees);
+        Assert.Equal(string.Join(Environment.NewLine, "RDV 24H AVANT", "", "TRANSPALETTE MANUELLE"), libre);
+        var (aucune, rien) = InstructionsRapides.Separer(null, Cases);
+        Assert.Empty(aucune);
+        Assert.Null(rien);
     }
 
     [Fact]
@@ -70,18 +52,12 @@ public class InstructionsRapidesTests
     {
         Assert.False(InstructionsRapides.Correspond(Cases[0], "LIVRAISON LE MATIN"));
         Assert.True(InstructionsRapides.Correspond(Cases[0], "LIVRAISON LE 03/01/2027"));
-        var t = InstructionsRapides.Reconstruire("LIVRAISON LE MATIN", Cases, new HashSet<string>(), null);
-        Assert.Equal("LIVRAISON LE MATIN", t);
+        var (cochees, libre) = InstructionsRapides.Separer("LIVRAISON LE MATIN", Cases);
+        Assert.Empty(cochees);
+        Assert.Equal("LIVRAISON LE MATIN", libre);
     }
 
     [Fact]
     public void Un_modele_fait_seulement_de_la_date_ne_reconnait_rien()
         => Assert.False(InstructionsRapides.Correspond(new InstructionRapide("D", "Date", "{date_livraison}", false), "15/12/2026"));
-
-    [Fact]
-    public void Les_lignes_vides_du_texte_libre_sont_gardees()
-    {
-        var t = InstructionsRapides.Reconstruire("RDV 24H AVANT\n\nCODE PORTAIL 1234", Cases, new HashSet<string> { "HAYON" }, Le15);
-        Assert.Equal(string.Join(Environment.NewLine, "HAYON", "RDV 24H AVANT", "", "CODE PORTAIL 1234"), t);
-    }
 }

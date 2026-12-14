@@ -23,6 +23,25 @@ public sealed class StatClient
 }
 
 /// <summary>Un dossier dans le détail d'un client.</summary>
+/// <summary>Une ligne du rapport ADR.</summary>
+public sealed class LigneRapportAdr
+{
+    public long Id { get; set; }
+    public string Numero { get; set; } = "";
+    public DateTime DateEnlevement { get; set; }
+    public DateTime? DateLivraison { get; set; }
+    public string DonneurOrdre { get; set; } = "";
+    public string Expediteur { get; set; } = "";
+    public string ExpediteurVille { get; set; } = "";
+    public string Destinataire { get; set; } = "";
+    public string DestinataireVille { get; set; } = "";
+    public string Onu { get; set; } = "";
+    public string Classe { get; set; } = "";
+    public string Groupe { get; set; } = "";
+    public string Quantite { get; set; } = "";
+    public string Designation { get; set; } = "";
+}
+
 public sealed class StatDossier
 {
     public long Id { get; set; }
@@ -68,6 +87,11 @@ public sealed class DepotStatistiques(Base b)
     /// <summary>L'utilisateur connecté voit-il les achats et les marges ?</summary>
     public Task<bool> VoitMargesAsync()
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<bool>("select fg.stats_voit_marges()"));
+
+    /// <summary>Rapport ADR : tous les dossiers ADR enlevés sur la période (pour le conseiller sécurité).</summary>
+    public Task<IReadOnlyList<LigneRapportAdr>> RapportAdrAsync(DateTime du, DateTime au, long? agenceId)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<LigneRapportAdr>)(await c.QueryAsync<LigneRapportAdr>(
+            "select * from fg.rapport_adr(@du::date, @au::date, @agence)", new { du = du.Date, au = au.Date, agence = agenceId })).AsList());
 
     public async Task<IReadOnlyList<StatClient>> ParClientAsync(FiltreStatistiques f)
     {

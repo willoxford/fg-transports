@@ -513,6 +513,25 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.32.0 (migration 0037 — retours de test n°14 à 26)
+- Instructions : `fg.dossiers.instructions_cochees text[]` (codes des instructions rapides cochées) ; le texte libre
+  (`commentaires`) n'est plus jamais réécrit par les cases. Texte imprimé = `fg.texte_instructions(cochees, date_livraison,
+  libre)` côté base (vues `v_etapes`, arrivages, impressions) et `InstructionsRapides.TexteComplet` côté logiciel (même
+  résultat, testé) : une ligne par case dans l'ordre des cases, la ligne « {date_livraison} » attend la date, puis le
+  texte libre. Les dossiers d'avant 1.32.0 sont séparés à l'ouverture (`InstructionsRapides.Separer`), enregistrés
+  seulement si l'utilisateur enregistre.
+- Impressions : `InstructionsAsync(d, avecAdr)` : la CMR dessine elle-même la ligne ADR en rouge en tête de la case 13
+  (`GabaritCmr.LigneAdr`) ; détail du colisage = natures des lignes (`GabaritCmr.DetailColisage`), ADR complet centré.
+  `DepotImpressions.EmailDonneurOrdreAsync` : destinataire proposé pour les mails d'un dossier.
+- Plannings : `v_planning` n'affiche plus les étapes groupées (`groupage_id is null`) ; filtre « Seulement les lignes à
+  grouper » et actions « Retirer de son groupage » / « Ouvrir le groupage » du planning retirés (le groupage et l'onglet
+  Groupages du dossier les gardent).
+- Rapport ADR : `fg.rapport_adr(du, au, agence)` (droit `statistiques.adr`, donné aux types qui ont `dossiers.modifier`
+  ou `statistiques.consulter`) ; onglet « Rapport ADR » des Statistiques, seul onglet visible sans `statistiques.consulter`.
+- Historique du dossier : le journal du dossier est lu sans condition côté logiciel (`fg.journal` est lisible par fg_app).
+- Écran : statut = bouton (menu des statuts manuels) ; Facturable dans le bandeau ; « Autres infos » dans Commande ;
+  pastille de statut des tableaux calée en haut ; cases de la fenêtre d'impression en colonnes modèle (un clic).
+
 ### Version 1.31.1
 - Manifeste : `ManifesteDoc` n'a plus de destinataire ; cadre « Destinataire » de l'en-tête retiré (Ludovic, 14/12/2026).
 

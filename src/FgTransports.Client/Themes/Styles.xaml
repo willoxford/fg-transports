@@ -9,10 +9,11 @@
     <c:CouleurVersTexte x:Key="CouleurVersTexte" />
     <c:CouleurVersPinceau x:Key="CouleurVersPinceau" />
 
-    <!-- Pastille de statut : couleur ET libellé (jamais la couleur seule) -->
+    <!-- Pastille de statut : couleur ET libellé (jamais la couleur seule).
+         Calée en haut comme le texte des autres colonnes (retour de test n°20 : lignes de plusieurs lignes de haut). -->
     <DataTemplate x:Key="PastilleStatut">
         <Border Background="{Binding StatutCouleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="9" Padding="8,1"
-                HorizontalAlignment="Left" VerticalAlignment="Center">
+                HorizontalAlignment="Left" VerticalAlignment="Top">
             <TextBlock Text="{Binding StatutLibelle}" FontSize="11.5" FontWeight="SemiBold"
                        Foreground="{Binding StatutCouleur, Converter={StaticResource CouleurVersTexte}}" />
         </Border>

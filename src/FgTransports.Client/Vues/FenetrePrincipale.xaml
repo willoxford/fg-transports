@@ -89,9 +89,11 @@
                 <MenuItem x:Name="MenuGrilles" Header="Grilles tarifaires…" Click="OuvrirGrilles_Click" />
             </MenuItem>
             <MenuItem x:Name="MenuStatistiques" Header="_Statistiques">
-                <MenuItem Header="CA et marge par client" Click="StatsClients_Click" />
-                <MenuItem Header="Activité par jour (lots, colis, poids, ml, CA)" Click="StatsJours_Click" />
-                <MenuItem Header="Comparaison année N / N-1" Click="StatsComparaison_Click" />
+                <MenuItem x:Name="MenuStatsClients" Header="CA et marge par client" Click="StatsClients_Click" />
+                <MenuItem x:Name="MenuStatsJours" Header="Activité par jour (lots, colis, poids, ml, CA)" Click="StatsJours_Click" />
+                <MenuItem x:Name="MenuStatsComparaison" Header="Comparaison année N / N-1" Click="StatsComparaison_Click" />
+                <Separator />
+                <MenuItem x:Name="MenuStatsAdr" Header="Rapport ADR (conseiller sécurité)" Click="StatsAdr_Click" />
             </MenuItem>
             <MenuItem x:Name="MenuParametres" Header="_Paramètres" />
             <MenuItem Header="Affic_hage">

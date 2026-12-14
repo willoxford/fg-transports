@@ -114,6 +114,29 @@
                     </c:GrilleTableur.Columns>
                 </c:GrilleTableur>
             </TabItem>
+            <!-- Retour de test n°16 : rapport des dossiers ADR pour le conseiller sécurité (ouvert aux exploitants). -->
+            <TabItem x:Name="OngletAdr" Header="Rapport ADR">
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource TexteDiscret}" Margin="0,6,0,0"
+                               Text="Tous les dossiers ADR enlevés sur la période (archivés compris). Double-clic : ouvrir le dossier. « Export Excel » pour l'envoyer au conseiller sécurité." />
+                    <c:GrilleTableur x:Name="GrilleAdr" NomDisposition="stats.adr" TitreExport="Rapport ADR" MouseDoubleClick="Adr_DoubleClick">
+                        <c:GrilleTableur.Columns>
+                            <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateEnlevement" Width="80" />
+                            <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="80" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Donneur d'ordre" Binding="{Binding DonneurOrdre}" SortMemberPath="DonneurOrdre" Width="150" />
+                            <DataGridTextColumn Header="Expéditeur" Binding="{Binding Expediteur}" SortMemberPath="Expediteur" Width="150" />
+                            <DataGridTextColumn Header="Ville exp." Binding="{Binding ExpediteurVille}" SortMemberPath="ExpediteurVille" Width="100" />
+                            <DataGridTextColumn Header="Destinataire" Binding="{Binding Destinataire}" SortMemberPath="Destinataire" Width="150" />
+                            <DataGridTextColumn Header="Ville dest." Binding="{Binding DestinataireVille}" SortMemberPath="DestinataireVille" Width="100" />
+                            <DataGridTextColumn Header="N° ONU" Binding="{Binding Onu}" SortMemberPath="Onu" Width="60" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Classe" Binding="{Binding Classe}" SortMemberPath="Classe" Width="50" />
+                            <DataGridTextColumn Header="Groupe" Binding="{Binding Groupe}" SortMemberPath="Groupe" Width="52" />
+                            <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite}" SortMemberPath="Quantite" Width="80" />
+                            <DataGridTextColumn Header="Désignation" Binding="{Binding Designation}" SortMemberPath="Designation" Width="*" MinWidth="160" />
+                        </c:GrilleTableur.Columns>
+                    </c:GrilleTableur>
+                </DockPanel>
+            </TabItem>
         </TabControl>
     </DockPanel>
 </UserControl>

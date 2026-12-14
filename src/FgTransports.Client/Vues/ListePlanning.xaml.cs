@@ -39,7 +39,7 @@ public partial class ListePlanning : UserControl
         Grille.TitreExport = "Planning " + type.Code;
         var modif = ctx.Droits.A(Droits.GroupagesModifier);
         MenuCreer.IsEnabled = ctx.Droits.A(Droits.GroupagesCreer);
-        MenuInserer.IsEnabled = MenuRetirer.IsEnabled = modif;
+        MenuInserer.IsEnabled = modif;
         MenuAffecter.IsEnabled = MenuDesaffecter.IsEnabled = modif || ctx.Droits.A(Droits.DossiersModifier);
         MenuStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
         Loaded += async (_, _) => { await Grille.ChargerDispositionAsync(); _statuts = await ctx.Dossiers.StatutsAsync(); };
@@ -81,8 +81,6 @@ public partial class ListePlanning : UserControl
     {
         if (_ctx is null) return;
         var sel = Selection;
-        MenuRetirer.IsEnabled = sel.Any(l => l.GroupageId is not null) && _ctx.Droits.A(Droits.GroupagesModifier);
-        MenuOuvrirGroupage.IsEnabled = sel.Count == 1 && sel[0].GroupageId is not null;
         MenuStatut.Items.Clear();
         foreach (var s in _statuts.Where(s => s.Manuel))
         {
@@ -141,14 +139,6 @@ public partial class ListePlanning : UserControl
             Notifications.Afficher($"{sel.Count} ligne(s) ajoutée(s) au groupage {g.Numero}.");
     }
 
-    private async void Retirer_Click(object sender, RoutedEventArgs e)
-    {
-        if (_ctx is null) return;
-        var sel = Selection.Where(l => l.GroupageId is not null).Select(l => l.EtapeId).ToList();
-        if (sel.Count == 0 || !Dialogues.Confirmer($"Retirer {sel.Count} ligne(s) de leur groupage ?")) return;
-        await Dialogues.EssayerAsync(() => _ctx.Groupages.RetirerAsync(sel));
-    }
-
     private async void Affecter_Click(object sender, RoutedEventArgs e)
     {
         if (_ctx is null || Selection.Count == 0) return;
@@ -177,11 +167,6 @@ public partial class ListePlanning : UserControl
     private void OuvrirDossier_Click(object sender, RoutedEventArgs e)
     {
         if (_ctx is not null && Grille.SelectedItem is LignePlanning l) FenetreDossier.Ouvrir(_ctx, l.DossierId, Window.GetWindow(this));
-    }
-
-    private void OuvrirGroupage_Click(object sender, RoutedEventArgs e)
-    {
-        if (_ctx is not null && Grille.SelectedItem is LignePlanning { GroupageId: { } g }) FenetreGroupage.Ouvrir(_ctx, g, Window.GetWindow(this));
     }
 
     private async void Modele_Click(object sender, RoutedEventArgs e) => await Grille.EnregistrerDispositionAsync();
