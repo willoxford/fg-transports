@@ -37,7 +37,43 @@ public sealed class DepotScansCmr(Base b)
                "select categorie_document_id from fg.statuts where marque_livre and actif and categorie_document_id is not null order by ordre, id limit 1"))
            ?? throw new ErreurMetier("Aucun statut « livré » n'est lié à un type de document (Paramètres > Statuts) : on ne sait pas comment ranger les CMR.");
 
+    /// <summary>
+    /// Retour de test n°38 : lots sortis de tous les plannings mais pas encore livrés, à partir du lendemain de la date
+    /// de livraison prévue (J+1), les plus anciens en haut. Affrètements compris, dossiers archivés exclus.
+    /// </summary>
+    public async Task<IReadOnlyList<LigneAttenteCmr>> AttenteCmrAsync()
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAttenteCmr>(
+            "select * from fg.v_attente_cmr order by date_livraison, numero"))).AsList();
+
     /// <summary>Joint la page (fichier PDF) au dossier comme CMR signée : le dossier passe livré et arrive dans « À facturer ».</summary>
-    public async Task<DocumentJoint> JoindreAsync(long dossierId, string fichierPdf)
-        => await new DepotDocuments(b).JoindreAsync("dossiers", dossierId, fichierPdf, await CategorieCmrAsync(), "CMR lue dans un scan");
+    public async Task<DocumentJoint> JoindreAsync(long dossierId, string fichierPdf, string commentaire = "CMR lue dans un scan")
+        => await new DepotDocuments(b).JoindreAsync("dossiers", dossierId, fichierPdf, await CategorieCmrAsync(), commentaire);
+}
+
+/// <summary>Un lot en attente de CMR (n°38) : rouge à partir de J+3 après la date de livraison.</summary>
+public sealed class LigneAttenteCmr
+{
+    /// <summary>Nombre de jours après la livraison prévue à partir duquel la ligne passe en rouge.</summary>
+    public const int JoursAlerte = 3;
+
+    public long DossierId { get; set; }
+    public string Numero { get; set; } = "";
+    public DateTime? DateEnlevement { get; set; }
+    public DateTime? DateLivraison { get; set; }
+    public int JoursAttente { get; set; }
+    public string? DoCode { get; set; }
+    public string? DoNom { get; set; }
+    public string? ExpNom { get; set; }
+    public string? ExpVille { get; set; }
+    public string? DesNom { get; set; }
+    public string? DesVille { get; set; }
+    public string? RefEnlevement { get; set; }
+    public string? RefLivraison { get; set; }
+    public decimal Quantite { get; set; }
+    public decimal? PoidsKg { get; set; }
+    public decimal Ml { get; set; }
+    public string? Service { get; set; }
+    public string? Groupages { get; set; }
+    public string? LivrePar { get; set; }
+    public bool EnRetard => JoursAttente >= JoursAlerte;
 }

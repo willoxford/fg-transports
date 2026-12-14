@@ -123,11 +123,12 @@ public class RetoursDeTest2Tests(BaseDeTest bdd)
     }
 
     [Fact]
-    public void Le_groupage_ne_montre_que_la_premiere_ligne_des_instructions()
+    public void Le_groupage_montre_les_instructions_sur_une_seule_ligne()
     {
-        Assert.Equal("LIVRAISON LE 15/01/2027", LignePlanning.PremiereLigne("\r\n  LIVRAISON LE 15/01/2027\r\nHAYON\nCode portail"));
-        Assert.Equal("", LignePlanning.PremiereLigne(null));
-        Assert.Equal("", LignePlanning.PremiereLigne(" \n "));
-        Assert.Equal("HAYON", new LignePlanning { Commentaires = "HAYON" }.InstructionsPremiereLigne);
+        // 1.33.0 (n°34) : toutes les instructions sur une ligne, séparées par « • ».
+        Assert.Equal("LIVRAISON LE 15/01/2027 • HAYON • Code portail", LignePlanning.SurUneLigne("\r\n  LIVRAISON LE 15/01/2027\r\nHAYON\n\nCode portail"));
+        Assert.Equal("", LignePlanning.SurUneLigne(null));
+        Assert.Equal("", LignePlanning.SurUneLigne(" \n "));
+        Assert.Equal("HAYON", new LignePlanning { Commentaires = "HAYON" }.InstructionsSurUneLigne);
     }
 }

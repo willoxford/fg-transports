@@ -1,0 +1,45 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreChoixLots"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Ajouter des lots au groupage" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1000" Height="560" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Tout cocher" Click="ToutCocher_Click" />
+                <Button Content="Tout décocher" Click="ToutDecocher_Click" Margin="0" />
+            </StackPanel>
+            <TextBlock x:Name="Explication" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" />
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <TextBlock x:Name="Compte" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{StaticResource TexteDiscret}" />
+            <Button Content="Ajouter les lots cochés" Tag="&#xE710;" Style="{StaticResource BoutonPrincipal}" Click="Valider_Click" />
+            <Button Content="Annuler" IsCancel="True" Margin="0" />
+        </StackPanel>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="choix-lots" TitreExport="Lots à grouper"
+                         MouseDoubleClick="Grille_MouseDoubleClick" PreviewKeyDown="Grille_PreviewKeyDown">
+            <c:GrilleTableur.Columns>
+                <DataGridTemplateColumn Header="" Width="34">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding Choisi, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" Click="Case_Click" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Étape" Binding="{Binding Ligne.NatureLibelle}" Width="75" IsReadOnly="True" />
+                <DataGridTextColumn Header="Dossier" Binding="{Binding Ligne.Numero}" Width="80" FontWeight="SemiBold" IsReadOnly="True" />
+                <DataGridTextColumn Header="Enlèvement" Binding="{Binding Ligne.DateEnlevement, StringFormat=dd/MM/yyyy}" Width="85" IsReadOnly="True" />
+                <DataGridTextColumn Header="Livraison" Binding="{Binding Ligne.DateLivraison, StringFormat=dd/MM/yyyy}" Width="85" IsReadOnly="True" />
+                <DataGridTextColumn Header="Client" Binding="{Binding Ligne.DoCode}" Width="90" IsReadOnly="True" />
+                <DataGridTextColumn Header="Expéditeur" Binding="{Binding Ligne.ExpNom}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="Exp. ville" Binding="{Binding Ligne.ExpVille}" Width="110" IsReadOnly="True" />
+                <DataGridTextColumn Header="Destinataire" Binding="{Binding Ligne.DesNom}" Width="150" IsReadOnly="True" />
+                <DataGridTextColumn Header="Dest. ville" Binding="{Binding Ligne.DesVille}" Width="110" IsReadOnly="True" />
+                <DataGridTextColumn Header="Qté" Binding="{Binding Ligne.Quantite, StringFormat=0.##}" Width="45" IsReadOnly="True" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Poids" Binding="{Binding Ligne.PoidsKg, StringFormat=N0}" Width="60" IsReadOnly="True" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="ml" Binding="{Binding Ligne.Ml, StringFormat=N2}" Width="55" IsReadOnly="True" ElementStyle="{StaticResource CelluleNombre}" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</Window>

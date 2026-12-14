@@ -160,6 +160,8 @@
                         <WrapPanel>
                             <CheckBox Content="Actif" IsChecked="{Binding Actif}" ToolTip="Un tiers inactif n'est plus proposé dans les dossiers." />
                             <CheckBox x:Name="CaseBloque" Content="Bloqué" IsChecked="{Binding Bloque}" ToolTip="Un tiers bloqué n'est plus proposé dans les nouveaux dossiers." />
+                            <CheckBox Content="Vérifié : pas un doublon" IsChecked="{Binding PasDoublon}" Margin="12,3,0,3"
+                                      ToolTip="Ce tiers n'est plus proposé par « Chercher les doublons » (ex. agences d'un même groupe, même SIREN)." />
                         </WrapPanel>
                         <TextBlock Text="Motif du blocage" Style="{StaticResource Libelle}" Margin="0,6,0,2" />
                         <TextBox Text="{Binding MotifBlocage, UpdateSourceTrigger=PropertyChanged}" />

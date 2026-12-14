@@ -37,7 +37,7 @@ public partial class ListeTiers : UserControl
         BoutonDupliquer.IsEnabled = ctx.Droits.A(Droits.TiersCreer);
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
         BoutonFusionner.Visibility = ctx.Droits.A(Droits.TiersFusionner) ? Visibility.Visible : Visibility.Collapsed;
-        MenuFusion.Visibility = BoutonFusionner.Visibility;
+        MenuFusion.Visibility = BoutonDoublons.Visibility = BoutonFusionner.Visibility;
         BoutonSupprimer.Visibility = ctx.Droits.A(Droits.TiersSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         MenuSupprimer.Visibility = BoutonSupprimer.Visibility;
 
@@ -206,6 +206,13 @@ public partial class ListeTiers : UserControl
         var selection = Grille.SelectedItems.OfType<TiersLigne>().ToList();
         var f = new FenetreFusion(_ctx, selection.ElementAtOrDefault(0), selection.ElementAtOrDefault(1)) { Owner = Window.GetWindow(this) };
         if (f.ShowDialog() == true) _ = ChargerAsync();
+    }
+
+    private void Doublons_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.TiersFusionner)) return;
+        new FenetreDoublonsTiers(_ctx) { Owner = Window.GetWindow(this) }.ShowDialog();
+        _ = ChargerAsync();
     }
 
     private async void Supprimer_Click(object sender, RoutedEventArgs e)

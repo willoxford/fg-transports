@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
 using FgTransports.Client.Services;
 using FgTransports.Donnees.Parametrage;
 
@@ -98,6 +99,9 @@ public partial class EditeurTable : UserControl, IEnregistrable
                             SelectedValueBinding = new Binding($"[{col.Nom}]"),
                         };
                         break;
+                    case TypeColonne.Couleur:
+                        c = ColonneCouleur(col.Nom);
+                        break;
                     default:
                         var t = new DataGridTextColumn { Binding = chemin };
                         if (col.Majuscules)
@@ -126,6 +130,50 @@ public partial class EditeurTable : UserControl, IEnregistrable
             }
             await ChargerAsync();
         });
+    }
+
+    /// <summary>
+    /// Retour de test n°48 : colonne couleur = pastille + code ; un clic ouvre la palette (le code reste modifiable).
+    /// </summary>
+    private DataGridTemplateColumn ColonneCouleur(string nom)
+    {
+        var bouton = new FrameworkElementFactory(typeof(Button));
+        bouton.SetValue(Button.TagProperty, nom);
+        bouton.SetValue(Button.HorizontalContentAlignmentProperty, HorizontalAlignment.Left);
+        bouton.SetValue(Button.PaddingProperty, new Thickness(4, 1, 4, 1));
+        bouton.SetValue(Button.MarginProperty, new Thickness(0));
+        bouton.SetValue(Button.MinWidthProperty, 0d);
+        bouton.SetValue(Button.ToolTipProperty, "Cliquez pour choisir la couleur");
+        bouton.AddHandler(Button.ClickEvent, new RoutedEventHandler(Couleur_Click));
+        var pile = new FrameworkElementFactory(typeof(StackPanel));
+        pile.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+        var pastille = new FrameworkElementFactory(typeof(Border));
+        pastille.SetValue(Border.WidthProperty, 16d);
+        pastille.SetValue(Border.HeightProperty, 16d);
+        pastille.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+        pastille.SetValue(Border.BorderBrushProperty, new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)));
+        pastille.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        pastille.SetValue(Border.MarginProperty, new Thickness(0, 0, 6, 0));
+        pastille.SetBinding(Border.BackgroundProperty, new Binding($"[{nom}]") { Converter = (IValueConverter)FindResource("CouleurVersPinceau") });
+        var texte = new FrameworkElementFactory(typeof(TextBlock));
+        texte.SetBinding(TextBlock.TextProperty, new Binding($"[{nom}]"));
+        texte.SetValue(TextBlock.VerticalAlignmentProperty, VerticalAlignment.Center);
+        pile.AppendChild(pastille);
+        pile.AppendChild(texte);
+        bouton.AppendChild(pile);
+        return new DataGridTemplateColumn { CellTemplate = new DataTemplate { VisualTree = bouton }, IsReadOnly = true };
+    }
+
+    private void Couleur_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string nom, DataContext: DataRowView ligne }) return;
+        var actuelle = ligne[nom] as string;
+        if (FenetreCouleur.Choisir(Window.GetWindow(this), actuelle) is { } choisie && choisie != actuelle)
+        {
+            ligne.BeginEdit();
+            ligne[nom] = choisie;
+            ligne.EndEdit();
+        }
     }
 
     private async Task ChargerAsync()

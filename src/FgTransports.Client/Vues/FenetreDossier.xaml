@@ -99,6 +99,7 @@
             <TabItem Header="Commande">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <Grid x:Name="ContenuCommande" Margin="6,8">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="16" />
@@ -141,11 +142,21 @@
                                         <TextBlock Text="Marchandise" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                                     </DockPanel>
                                     <DataGrid x:Name="GrilleMarchandises" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" MinHeight="70" MaxHeight="160"
-                                              CellEditEnding="Grille_CellEditEnding" PreviewKeyDown="GrilleMarchandises_PreviewKeyDown">
+                                              CellEditEnding="Grille_CellEditEnding" PreviewKeyDown="GrilleMarchandises_PreviewKeyDown"
+                                              PreparingCellForEdit="GrilleMarchandises_PreparingCellForEdit">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=0.##}" Width="80" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                                             <DataGridComboBoxColumn x:Name="ColonneEmballage" Header="Emballage" Width="230" SelectedValueBinding="{Binding EmballageId}"
-                                                                    SelectedValuePath="Id" DisplayMemberPath="Libelle" />
+                                                                    SelectedValuePath="Id" DisplayMemberPath="Libelle">
+                                                <!-- Retour de test n°29 : on tape les premières lettres (« PAL ») et la liste propose les emballages qui correspondent. -->
+                                                <DataGridComboBoxColumn.EditingElementStyle>
+                                                    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                                        <Setter Property="IsEditable" Value="True" />
+                                                        <Setter Property="IsTextSearchEnabled" Value="False" />
+                                                        <Setter Property="StaysOpenOnEdit" Value="True" />
+                                                    </Style>
+                                                </DataGridComboBoxColumn.EditingElementStyle>
+                                            </DataGridComboBoxColumn>
                                             <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="*" />
                                         </DataGrid.Columns>
                                     </DataGrid>
@@ -286,45 +297,44 @@
                                 </Grid>
                             </Border>
                         </StackPanel>
+                        <!-- Retour de test n°42 : la préfacturation en bas de la commande (plus d'onglet à part), en version compacte. -->
+                        <Border Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Carte}" Margin="0,12,0,0">
+                            <DockPanel x:Name="ContenuPrefact">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <TextBlock x:Name="TotauxPrefact" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <Button x:Name="BoutonAjouterPrefact" Content="Ajouter" Tag="&#xE710;" Click="AjouterPrefact_Click" ToolTip="Ajouter une ligne de préfacturation" />
+                                        <Button x:Name="BoutonRetirerPrefact" Content="Retirer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Margin="0" Click="RetirerPrefact_Click" ToolTip="Retirer la ligne sélectionnée" />
+                                    </StackPanel>
+                                    <TextBlock Text="Préfacturation" Style="{StaticResource TitreSection}" Margin="0" VerticalAlignment="Center"
+                                               ToolTip="Le prix de vente est celui de la commande du client. Les lignes par défaut viennent du donneur d'ordre. Pour un dossier affrété, saisissez le prix d'achat et le sous-traitant." />
+                                </DockPanel>
+                                <TextBlock x:Name="TextePrixGrille" DockPanel.Dock="Bottom" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
+                                <DataGrid x:Name="GrillePrefact" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" MinHeight="60" CellEditEnding="Grille_CellEditEnding" BeginningEdit="GrillePrefact_BeginningEdit">
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding EstHausseGasoil}" Value="True">
+                                                <Setter Property="FontStyle" Value="Italic" />
+                                                <Setter Property="ToolTip" Value="Ligne calculée par la hausse gasoil (onglet Hausse gasoil) : elle se met à jour toute seule." />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridComboBoxColumn x:Name="ColonneArticle" Header="Article" Width="230" SelectedValueBinding="{Binding ArticleId}" SelectedValuePath="Id" DisplayMemberPath="Affichage" />
+                                    <DataGridTextColumn Header="Libellé (si différent)" Binding="{Binding Libelle}" Width="*" />
+                                    <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.###}" Width="55" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                                    <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="100" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                                    <DataGridComboBoxColumn x:Name="ColonneTva" Header="TVA" Width="150" SelectedValueBinding="{Binding TauxTvaId}" SelectedValuePath="Id" DisplayMemberPath="Libelle" />
+                                    <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="95" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                                    <DataGridComboBoxColumn x:Name="ColonneSousTraitant" Header="Sous-traitant" Width="170" SelectedValueBinding="{Binding SousTraitantId}" SelectedValuePath="Id" DisplayMemberPath="Code" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            </DockPanel>
+                        </Border>
                     </Grid>
                 </ScrollViewer>
-            </TabItem>
-
-            <!-- ======================= Préfacturation ======================= -->
-            <TabItem Header="Préfacturation">
-                <DockPanel x:Name="ContenuPrefact" Margin="6,8">
-                    <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8" TextWrapping="Wrap"
-                               Text="Le prix de vente est celui de la commande du client. Les lignes par défaut viennent du donneur d'ordre. Pour un dossier affrété, saisissez le prix d'achat et le sous-traitant." />
-                    <TextBlock x:Name="TextePrixGrille" DockPanel.Dock="Bottom" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
-                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                        <TextBlock x:Name="TotauxPrefact" DockPanel.Dock="Right" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="BoutonAjouterPrefact" Content="Ajouter une ligne" Tag="&#xE710;" Click="AjouterPrefact_Click" />
-                            <Button x:Name="BoutonRetirerPrefact" Content="Retirer la ligne" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="RetirerPrefact_Click" />
-                        </StackPanel>
-                    </DockPanel>
-                    <DataGrid x:Name="GrillePrefact" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" CellEditEnding="Grille_CellEditEnding" BeginningEdit="GrillePrefact_BeginningEdit">
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding EstHausseGasoil}" Value="True">
-                                        <Setter Property="FontStyle" Value="Italic" />
-                                        <Setter Property="ToolTip" Value="Ligne calculée par la hausse gasoil (onglet Hausse gasoil) : elle se met à jour toute seule." />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
-                            <DataGridComboBoxColumn x:Name="ColonneArticle" Header="Article" Width="230" SelectedValueBinding="{Binding ArticleId}" SelectedValuePath="Id" DisplayMemberPath="Affichage" />
-                            <DataGridTextColumn Header="Libellé (si différent)" Binding="{Binding Libelle}" Width="*" />
-                            <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.###}" Width="55" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
-                            <DataGridTextColumn Header="Prix de vente" Binding="{Binding PrixVente, StringFormat=N2, TargetNullValue=''}" Width="100" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
-                            <DataGridComboBoxColumn x:Name="ColonneTva" Header="TVA" Width="150" SelectedValueBinding="{Binding TauxTvaId}" SelectedValuePath="Id" DisplayMemberPath="Libelle" />
-                            <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="95" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
-                            <DataGridComboBoxColumn x:Name="ColonneSousTraitant" Header="Sous-traitant" Width="170" SelectedValueBinding="{Binding SousTraitantId}" SelectedValuePath="Id" DisplayMemberPath="Code" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
             </TabItem>
 
             <!-- ======================= Groupages (retour de test n°13) ======================= -->

@@ -89,8 +89,10 @@
                     <StackPanel x:Name="BoutonsLots" DockPanel.Dock="Right" Orientation="Horizontal">
                         <TextBox x:Name="AjoutReference" Width="180" Tag="entree-libre" KeyDown="AjoutReference_KeyDown"
                                  ToolTip="Tapez un n° de dossier ou une référence d'enlèvement puis Entrée pour l'ajouter" />
-                        <Button Content="Ajouter" Tag="&#xE710;" Click="Ajouter_Click" />
-                        <Button Content="Retirer" Tag="&#xE738;" Click="Retirer_Click" />
+                        <Button Content="Ajouter" Tag="&#xE710;" Click="Ajouter_Click"
+                                ToolTip="Sans référence tapée : liste des commandes à grouper, à cocher" />
+                        <Button Content="Retirer" Tag="&#xE738;" Click="Retirer_Click"
+                                ToolTip="Retire les lignes sélectionnées (Ctrl+clic ou Maj+clic pour en prendre plusieurs)" />
                         <Button Content="↑" MinWidth="34" Click="Monter_Click" ToolTip="Monter (ou glisser-déposer la ligne)" />
                         <Button Content="↓" MinWidth="34" Click="Descendre_Click" ToolTip="Descendre" />
                     </StackPanel>
@@ -113,8 +115,8 @@
                         <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                         <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="55" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                         <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" Width="70" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
-                        <!-- Retour de test n°27 : seulement la première ligne des instructions (lignes de même hauteur) ; tout le texte en info-bulle. -->
-                        <DataGridTextColumn Header="Instructions" Binding="{Binding InstructionsPremiereLigne}" Width="*">
+                        <!-- Retours de test n°27 et 34 : instructions sur une seule ligne (séparées par « • »), tout le texte en info-bulle. -->
+                        <DataGridTextColumn Header="Instructions" Binding="{Binding InstructionsSurUneLigne}" Width="*">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="TextWrapping" Value="NoWrap" />

@@ -27,6 +27,8 @@
                 <Button x:Name="BoutonModifier" Content="Modifier" Tag="&#xE70F;" Click="Modifier_Click" ToolTip="Ouvrir la fiche (F2 ou double-clic)" />
                 <Button x:Name="BoutonDupliquer" Content="Dupliquer" Tag="&#xE8C8;" Click="Dupliquer_Click" ToolTip="Nouvelle fiche à partir de celle-ci (Ctrl+D)" />
                 <Button x:Name="BoutonExport" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                <Button x:Name="BoutonDoublons" Content="Chercher les doublons…" Tag="&#xE721;" Click="Doublons_Click"
+                        ToolTip="Propose les tiers qui se ressemblent (même TVA ou SIREN, ou 2 critères sur nom, lieu, code), à fusionner ou à marquer « pas un doublon »." />
                 <Button x:Name="BoutonFusionner" Content="Fusionner deux tiers…" Tag="&#xE71B;" Click="Fusionner_Click" />
                 <Button x:Name="BoutonSupprimer" Content="Supprimer" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />
             </StackPanel>

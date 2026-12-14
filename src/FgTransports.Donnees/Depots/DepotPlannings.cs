@@ -44,10 +44,11 @@ public sealed class LignePlanning
     public string? Commentaires { get; set; }
     /// <summary>Première ligne non vide des instructions : le groupage n'affiche qu'elle, pour des lignes de même hauteur
     /// (retour de test n°27). Le texte complet reste en info-bulle.</summary>
-    public string InstructionsPremiereLigne => PremiereLigne(Commentaires);
+    /// <summary>Retour de test n°34 : toutes les instructions sur une seule ligne, séparées par « • ».</summary>
+    public string InstructionsSurUneLigne => SurUneLigne(Commentaires);
+    public static string SurUneLigne(string? texte)
+        => string.Join(" • ", (texte ?? "").Split('\n').Select(l => l.Trim()).Where(l => l != ""));
 
-    public static string PremiereLigne(string? texte)
-        => texte?.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l != "") ?? "";
     public string? Service { get; set; }
     public string? Sens { get; set; }
     public int? OrdreEnlevement { get; set; }

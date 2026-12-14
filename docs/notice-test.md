@@ -605,3 +605,31 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    et Livrées 3, en gros.
 13. (1.32.2 et 1.32.3) Onglet Plannings : « Traction vers Bordeaux » et « Traction vers Lille » ; la colonne Étape est colorée
    (ramasse bleu, traction mauve, livraison vert, affrètement sable).
+
+33. RETOURS DE TEST N°28 À 43 ET 48 (version 1.33.0)
+1. Mettez un dossier dans un groupage, puis essayez de le supprimer depuis la liste : « Attention : lot insupprimable,
+   il est inséré dans un groupage. » Rien n'est supprimé.
+2. Fiche dossier, Marchandises : dans la case Emballage, tapez « PAL » : la liste ne propose que les emballages qui
+   correspondent ; Entrée prend le premier.
+3. 1 palette 80x80 : le métrage se calcule. Tapez 0,40 dans Métrage, enregistrez, rouvrez : 0,40 est resté. Changez la
+   quantité : le métrage se recalcule. Métrage à 0 ou poids vide : la case est rouge pâle.
+4. Nouveau dossier sans poids (ou sans sens, service, date de livraison…) › Enregistrer : le logiciel dit ce qui
+   manque et n'enregistre pas. Sans prix de vente, il demande seulement confirmation (« Enregistrer et nouveau »).
+5. Liste des dossiers : sélectionnez un ou plusieurs dossiers › clic droit › « Insérer dans un groupage » › choisissez
+   le groupage : les étapes de même nature y entrent.
+6. Fiche d'un groupage : chaque lot tient sur une ligne, toutes les instructions séparées par « • ». Laissez la case de
+   référence vide › « Ajouter » : la liste des commandes à grouper s'ouvre, cochez-en plusieurs › « Ajouter les lots
+   cochés ». Ctrl+clic sur plusieurs lignes › « Retirer ».
+7. À facturer : « Classer » › « Dernières livraisons d'abord » : la date de livraison la plus récente en haut.
+8. Nouvel onglet « En attente de CMR » : un dossier dont toutes les étapes sont groupées y apparaît le lendemain de sa
+   date de livraison, en rouge à 3 jours. Glissez un PDF sur sa ligne › Oui : il est joint comme CMR signée, le dossier
+   passe LIVRÉ et part dans À facturer. « Ranger les CMR scannées… » est aussi ici.
+9. Archivez un dossier : il n'est plus dans À facturer, les factures fournisseurs attendues, les palettes non apurées,
+   la hausse gasoil, les groupages, ni En attente de CMR ; on ne peut plus l'ajouter à un groupage. Il reste dans Dossiers
+   et les Statistiques.
+10. Tiers › « Chercher les doublons… » : les paires qui se ressemblent (même TVA ou SIREN en gras). « Fusionner… » ouvre
+   la fusion ; « Pas un doublon » ne les propose plus (case « Vérifié : pas un doublon » dans la fiche, onglet Infos et état).
+11. Fiche dossier : plus d'onglet Préfacturation ; les lignes sont en bas de l'onglet Commande.
+12. Instructions : votre texte tapé vient d'abord, puis les lignes des cases (CMR : la ligne ADR rouge reste en tête).
+   Les sens s'appellent « Livraison zone Sud (Bordeaux) » / « Livraison zone Nord (Lille) ».
+13. Paramètres › Statuts : cliquez la couleur : une palette s'ouvre avec l'aperçu ; le code reste modifiable.

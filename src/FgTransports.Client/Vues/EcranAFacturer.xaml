@@ -21,6 +21,12 @@
                             ToolTip="Lit le PDF du scanner et joint chaque CMR signée à son dossier (qui passe LIVRÉ)." />
                     <TextBlock DockPanel.Dock="Left" Text="Date de facture" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <DatePicker x:Name="DateFacture" DockPanel.Dock="Left" Width="125" />
+                    <TextBlock DockPanel.Dock="Left" Text="Classer" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="14,0,6,0" />
+                    <ComboBox x:Name="Classement" DockPanel.Dock="Left" Width="200" SelectedIndex="0" SelectionChanged="Classement_Changed"
+                              ToolTip="Par client (regroupé) ou les dernières livraisons d'abord (date de livraison, la plus récente en haut).">
+                        <ComboBoxItem Content="Par client" />
+                        <ComboBoxItem Content="Dernières livraisons d'abord" />
+                    </ComboBox>
                     <CheckBox x:Name="CmrJointes" DockPanel.Dock="Left" Content="Envoyer les CMR signées" VerticalAlignment="Center" Margin="14,0" IsChecked="{x:Null}" IsThreeState="True"
                               ToolTip="Grisée (par défaut) : selon la fiche de chaque client. Les CMR partent avec la facture ou dans un mail à part, comme réglé sur la fiche." />
                 </DockPanel>
@@ -55,6 +61,7 @@
                 <DataGridTextColumn Header="Anomalie" Binding="{Binding Anomalies}" SortMemberPath="Anomalies" Width="210" />
                 <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
                 <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" SortMemberPath="DateEnlevement" Width="85" />
+                <DataGridTextColumn Header="Livraison" Binding="{Binding DateLivraison, StringFormat=dd/MM/yyyy}" SortMemberPath="DateLivraisonClassement" Width="85" />
                 <DataGridTextColumn Header="Livré le" Binding="{Binding LivreLeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="LivreLe" Width="85" />
                 <DataGridTextColumn Header="Réf." Binding="{Binding RefEnlevement}" SortMemberPath="RefEnlevement" Width="100" />
                 <DataGridTextColumn Header="Départ" Binding="{Binding ExpVille}" SortMemberPath="ExpVille" Width="110" />

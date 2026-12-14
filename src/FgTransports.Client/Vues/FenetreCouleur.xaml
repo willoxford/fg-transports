@@ -1,0 +1,44 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreCouleur"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Choisir une couleur" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20">
+        <TextBlock Text="Cliquez une couleur (ou tapez un code #RRVVBB)." Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,10" />
+        <ItemsControl x:Name="Palette">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="10" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Width="30" Height="30" Margin="2" Padding="0" MinWidth="0" Tag="{Binding}" Click="Teinte_Click" ToolTip="{Binding}" Cursor="Hand">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Pastille" Background="{Binding Converter={StaticResource CouleurVersPinceau}}" CornerRadius="4"
+                                        BorderBrush="#33000000" BorderThickness="1" />
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Pastille" Property="BorderBrush" Value="#000000" />
+                                        <Setter TargetName="Pastille" Property="BorderThickness" Value="2" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="110" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <TextBlock Text="Code" Style="{StaticResource Libelle}" VerticalAlignment="Center" />
+            <TextBox x:Name="Code" Grid.Column="1" CharacterCasing="Upper" TextChanged="Code_TextChanged" />
+            <Border x:Name="Apercu" Grid.Column="2" Margin="12,0,0,0" CornerRadius="10" Padding="12,3" HorizontalAlignment="Left">
+                <TextBlock x:Name="ApercuTexte" Text="APERÇU" FontWeight="SemiBold" FontSize="11" />
+            </Border>
+        </Grid>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Valider" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Valider_Click" />
+            <Button Content="Annuler" IsCancel="True" Margin="0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

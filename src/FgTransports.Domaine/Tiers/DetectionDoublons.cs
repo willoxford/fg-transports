@@ -248,3 +248,94 @@ public static class ClassementDoublons
             .ThenBy(g => g.Garde.RaisonSociale, StringComparer.Ordinal)
             .ToList();
 }
+
+/// <summary>Deux tiers à proposer dans la recherche de doublons (retour de test n°41).</summary>
+public sealed record PaireDoublon(EmpreinteTiers A, EmpreinteTiers B, IReadOnlyList<string> Criteres, bool Immediat)
+{
+    public string Explication => string.Join(", ", Criteres);
+}
+
+/// <summary>
+/// Retour de test n°41 : bouton « Chercher les doublons » de la liste des tiers. Deux tiers sont proposés :
+/// tout de suite s'ils ont le même n° de TVA ou le même SIREN (ce ne sont pas forcément des doublons : plusieurs
+/// agences d'un même groupe partagent le même SIREN) ; sinon s'ils se ressemblent sur au moins 2 des 3 critères
+/// raison sociale proche, même lieu (même ville ou même code postal), code proche.
+/// Un tiers coché « Vérifié : pas un doublon » n'est plus proposé.
+/// </summary>
+public static class RechercheDoublonsTiers
+{
+    public const int CriteresMinimum = 2;
+
+    /// <summary>Deux codes sont proches s'ils commencent par les mêmes 4 caractères (ou se ressemblent nettement).</summary>
+    public static bool CodesProches(string? a, string? b)
+    {
+        var ca = Normalisation.Compacte(a);
+        var cb = Normalisation.Compacte(b);
+        if (ca.Length < 3 || cb.Length < 3) return false;
+        var n = Math.Min(4, Math.Min(ca.Length, cb.Length));
+        return ca[..n] == cb[..n];
+    }
+
+    /// <summary>Compare deux tiers ; null s'ils ne sont pas à proposer.</summary>
+    public static PaireDoublon? Comparer(EmpreinteTiers a, EmpreinteTiers b)
+    {
+        if (a.Id == b.Id) return null;
+        var criteres = new List<string>();
+        var sa = Siren(a);
+        if (sa.Length == 9 && sa == Siren(b)) criteres.Add("même SIREN");
+        var ta = Identifiants.NormaliserTva(a.Tva);
+        if (ta.Length >= 4 && ta == Identifiants.NormaliserTva(b.Tva)) criteres.Add("même n° de TVA");
+        var immediat = criteres.Count > 0;
+
+        var similaires = 0;
+        if (DetectionDoublons.RessemblanceNoms(a.RaisonSociale, b.RaisonSociale) >= DetectionDoublons.SeuilNomProche)
+        { similaires++; criteres.Add("raison sociale proche"); }
+        var villeA = Normalisation.Compacte(a.Ville);
+        var cpA = Normalisation.Compacte(a.CodePostal);
+        var memeVille = villeA.Length > 0 && villeA == Normalisation.Compacte(b.Ville);
+        var memeCp = cpA.Length > 0 && cpA == Normalisation.Compacte(b.CodePostal);
+        if (memeVille || memeCp)
+        {
+            similaires++;
+            criteres.Add(memeVille && memeCp ? "même ville et code postal" : memeVille ? "même ville" : "même code postal");
+        }
+        if (CodesProches(a.Code, b.Code)) { similaires++; criteres.Add("code proche"); }
+
+        return immediat || similaires >= CriteresMinimum ? new PaireDoublon(a, b, criteres, immediat) : null;
+    }
+
+    /// <summary>Toutes les paires à proposer, les plus sûres d'abord (TVA/SIREN, puis le plus de critères).</summary>
+    public static IReadOnlyList<PaireDoublon> Chercher(IReadOnlyList<EmpreinteTiers> tiers)
+    {
+        // On ne compare que les tiers qui partagent une clé (sinon des millions de comparaisons).
+        var cles = new Dictionary<string, List<int>>();
+        void Ajouter(string cle, int i) { if (!cles.TryGetValue(cle, out var l)) cles[cle] = l = []; l.Add(i); }
+        for (var i = 0; i < tiers.Count; i++)
+        {
+            var t = tiers[i];
+            var s = Siren(t); if (s.Length == 9) Ajouter("S" + s, i);
+            var v = Identifiants.NormaliserTva(t.Tva); if (v.Length >= 4) Ajouter("T" + v, i);
+            var ville = Normalisation.Compacte(t.Ville); if (ville.Length > 0) Ajouter("V" + ville, i);
+            var cp = Normalisation.Compacte(t.CodePostal); if (cp.Length > 0) Ajouter("P" + cp, i);
+            var code = Normalisation.Compacte(t.Code); if (code.Length >= 3) Ajouter("C" + code[..Math.Min(4, code.Length)], i);
+        }
+        var vues = new HashSet<(int, int)>();
+        var paires = new List<PaireDoublon>();
+        foreach (var groupe in cles.Values.Where(g => g.Count > 1))
+            for (var x = 0; x < groupe.Count; x++)
+            for (var y = x + 1; y < groupe.Count; y++)
+            {
+                var (i, j) = groupe[x] < groupe[y] ? (groupe[x], groupe[y]) : (groupe[y], groupe[x]);
+                if (!vues.Add((i, j))) continue;
+                if (Comparer(tiers[i], tiers[j]) is { } p) paires.Add(p);
+            }
+        return paires.OrderByDescending(p => p.Immediat).ThenByDescending(p => p.Criteres.Count)
+            .ThenBy(p => p.A.Code, StringComparer.Ordinal).ThenBy(p => p.B.Code, StringComparer.Ordinal).ToList();
+    }
+
+    private static string Siren(EmpreinteTiers t)
+    {
+        var s = Identifiants.NormaliserSiren(t.Siren);
+        return s.Length == 9 ? s : Identifiants.SirenDepuisTva(t.Tva);
+    }
+}

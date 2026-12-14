@@ -59,6 +59,7 @@
                     <MenuItem Header="Modifier" InputGestureText="F2" Click="Modifier_Click" />
                     <MenuItem Header="Dupliquer" InputGestureText="Ctrl+D" Click="Dupliquer_Click" />
                     <MenuItem x:Name="MenuStatut" Header="Changer le statut" />
+                    <MenuItem x:Name="MenuInserer" Header="Insérer dans un groupage" />
                     <MenuItem Header="Exporter vers Excel" Click="Export_Click" />
                     <Separator />
                     <MenuItem x:Name="MenuArchiver" Header="Archiver (retirer des plannings)…" Click="Archiver_Click" />

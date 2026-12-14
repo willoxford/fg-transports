@@ -28,6 +28,8 @@ public sealed class LigneAFacturer
     public string Anomalies { get; set; } = "";
     public bool EnAnomalie => Anomalies.Length > 0;
     public DateTime? LivreLeLocal => LivreLe?.ToLocalTime();
+    /// <summary>Date de livraison pour le classement « dernières livraisons d'abord » (n°37) : la date prévue du dossier.</summary>
+    public DateTime? DateLivraisonClassement => DateLivraison ?? LivreLeLocal?.Date;
     public string Groupe => TiersId is null ? "Sans donneur d'ordre" : $"{TiersCode} — {TiersNom}";
     /// <summary>Tri : anomalies en tête.</summary>
     public int Rang => EnAnomalie ? 0 : 1;

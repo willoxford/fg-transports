@@ -40,6 +40,7 @@ public partial class ListeDossiers : UserControl
         BoutonAjouter.IsEnabled = BoutonDupliquer.IsEnabled = ctx.Droits.A(Droits.DossiersCreer);
         BoutonStatut.IsEnabled = MenuStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
+        MenuInserer.Visibility = ctx.Droits.A(Droits.GroupagesModifier) ? Visibility.Visible : Visibility.Collapsed;
         BoutonArchiver.Visibility = MenuArchiver.Visibility = ctx.Droits.A(Droits.DossiersArchiver) ? Visibility.Visible : Visibility.Collapsed;
         BoutonSupprimer.Visibility = MenuSupprimer.Visibility = ctx.Droits.A(Droits.DossiersSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         ctx.AbonnerTable("dossiers", async ch => await AppliquerChangementsAsync(ch));
@@ -282,6 +283,49 @@ public partial class ListeDossiers : UserControl
             m.Click += async (_, _) => await PoserStatutAsync(statut);
             MenuStatut.Items.Add(m);
         }
+        _ = RemplirInsererAsync();
+    }
+
+    /// <summary>Retour de test n°31 : insérer les dossiers choisis dans un groupage ouvert, sans ouvrir chaque commande.</summary>
+    private async Task RemplirInsererAsync()
+    {
+        if (_ctx is null || MenuInserer.Visibility != Visibility.Visible) return;
+        MenuInserer.Items.Clear();
+        MenuInserer.Items.Add(new MenuItem { Header = "(chargement…)", IsEnabled = false });
+        try
+        {
+            var groupages = await _ctx.Groupages.DerniersOuvertsAsync();
+            MenuInserer.Items.Clear();
+            foreach (var g in groupages)
+            {
+                var groupage = g;
+                var m = new MenuItem { Header = g.ToString() };
+                m.Click += async (_, _) => await InsererAsync(groupage);
+                MenuInserer.Items.Add(m);
+            }
+            if (MenuInserer.Items.Count == 0) MenuInserer.Items.Add(new MenuItem { Header = "(aucun groupage ouvert)", IsEnabled = false });
+        }
+        catch { MenuInserer.Items.Clear(); }
+    }
+
+    private async Task InsererAsync(GroupageLigne g)
+    {
+        if (_ctx is null) return;
+        var ids = Grille.SelectedItems.OfType<DossierLigne>().Select(d => d.Id).ToList();
+        if (ids.Count == 0) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var etapes = await _ctx.Groupages.EtapesAGrouperDesDossiersAsync(ids, g.Nature);
+            if (etapes.Count == 0)
+            {
+                Notifications.Afficher($"Rien à insérer dans {g.Numero} : aucune étape « {g.Nature.ToLowerInvariant()} » encore à grouper dans ce(s) dossier(s).", true);
+                return;
+            }
+            await _ctx.Groupages.InsererAsync(g.Id, etapes.Select(x => x.EtapeId).ToList());
+            var dossiers = etapes.Select(x => x.DossierId).Distinct().Count();
+            Notifications.Afficher($"{dossiers} dossier(s) inséré(s) dans le groupage {g.Numero}" +
+                (dossiers < ids.Count ? $" ({ids.Count - dossiers} sans étape à grouper de ce type)." : "."));
+        });
     }
 
     private void Statut_Click(object sender, RoutedEventArgs e)

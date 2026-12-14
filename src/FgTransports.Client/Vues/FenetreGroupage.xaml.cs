@@ -187,7 +187,8 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     private async Task AjouterAsync()
     {
-        if (_ctx is null || string.IsNullOrWhiteSpace(AjoutReference.Text)) return;
+        if (_ctx is null) return;
+        if (string.IsNullOrWhiteSpace(AjoutReference.Text)) { await AjouterDepuisListeAsync(); return; }
         await Dialogues.EssayerAsync(async () =>
         {
             var etapes = await _ctx.Groupages.EtapesAGrouperAsync(AjoutReference.Text, _g.Nature);
@@ -196,6 +197,23 @@ public partial class FenetreGroupage : Window, IEnregistrable
             AjoutReference.Clear();
             await ChargerLotsAsync();
         });
+    }
+
+    /// <summary>Retour de test n°35 : sans référence tapée, « Ajouter » propose la liste des commandes à grouper, à cocher.</summary>
+    private async Task AjouterDepuisListeAsync()
+    {
+        if (_ctx is null) return;
+        IReadOnlyList<LignePlanning> lignes = [];
+        if (!await Dialogues.EssayerAsync(async () => lignes = await _ctx.Groupages.EtapesAGrouperAsync(_g.Nature))) return;
+        if (lignes.Count == 0) { Notifications.Afficher($"Aucune étape « {_g.Nature.ToLowerInvariant()} » à grouper en ce moment.", true); return; }
+        var choix = FenetreChoixLots.Choisir(this,
+            $"Commandes encore à grouper ({_g.Nature.ToLowerInvariant()}) : cochez celles à ajouter à ce groupage.", lignes);
+        if (choix.Count == 0) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Groupages.InsererAsync(_g.Id, choix)))
+        {
+            Notifications.Afficher($"{choix.Count} lot(s) ajouté(s) au groupage {_g.Numero}.");
+            await ChargerLotsAsync();
+        }
     }
 
     private async void Retirer_Click(object sender, RoutedEventArgs e)
@@ -223,7 +241,8 @@ public partial class FenetreGroupage : Window, IEnregistrable
     private void Grille_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _debutGlisser = e.GetPosition(Grille);
-        _glisse = (e.OriginalSource as FrameworkElement)?.DataContext as LignePlanning;
+        // Ctrl/Maj + clic = sélection de plusieurs lignes (n°35) : pas de glisser-déposer.
+        _glisse = Keyboard.Modifiers == ModifierKeys.None ? (e.OriginalSource as FrameworkElement)?.DataContext as LignePlanning : null;
     }
 
     private void Grille_PreviewMouseMove(object sender, MouseEventArgs e)

@@ -180,3 +180,11 @@ grant select on fg.v_attente_cmr to fg_app, fg_sauvegarde;
 -- ---------------------------------------------------------------------- n°41 : doublons de tiers
 -- Case de la fiche tiers : « Vérifié : pas un doublon » (le tiers n'est plus proposé dans la recherche de doublons).
 alter table fg.tiers add column pas_doublon boolean not null default false;
+
+-- Onglet « En attente de CMR » (n°38) : affiché en permanence pour les types de compte qui ont déjà « À facturer ».
+insert into fg.droits (code, libelle, ecran, ordre) values
+  ('onglet.attente_cmr', 'Onglet affiché en permanence : En attente de CMR', 'Onglets', 1035)
+on conflict (code) do nothing;
+insert into fg.types_compte_droits (type_compte_id, droit_code)
+select type_compte_id, 'onglet.attente_cmr' from fg.types_compte_droits where droit_code = 'onglet.a_facturer'
+on conflict do nothing;

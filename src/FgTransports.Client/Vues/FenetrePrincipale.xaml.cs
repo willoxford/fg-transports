@@ -32,6 +32,7 @@ public partial class FenetrePrincipale : Window
     private EcranPalettes? _palettes;
     private EcranGasoil? _gasoil;
     private EcranAFacturer? _aFacturer;
+    private EcranAttenteCmr? _attenteCmr;
     private EcranSuiviFactures? _suiviFactures;
     private EcranReglements? _reglements;
     private EcranFournisseurs? _fournisseurs;
@@ -89,12 +90,13 @@ public partial class FenetrePrincipale : Window
         if (ctx.Droits.A(Droits.FacturesConsulter))
         {
             OngletAFacturer.Content = _aFacturer = new EcranAFacturer(ctx);
+            OngletAttenteCmr.Content = _attenteCmr = new EcranAttenteCmr(ctx);
             OngletSuiviFactures.Content = _suiviFactures = new EcranSuiviFactures(ctx);
         }
         else
         {
-            OngletAFacturer.Visibility = OngletSuiviFactures.Visibility = Visibility.Collapsed;
-            MenuAFacturer.Visibility = MenuSuiviFactures.Visibility = Visibility.Collapsed;
+            OngletAFacturer.Visibility = OngletAttenteCmr.Visibility = OngletSuiviFactures.Visibility = Visibility.Collapsed;
+            MenuAFacturer.Visibility = MenuAttenteCmr.Visibility = MenuSuiviFactures.Visibility = Visibility.Collapsed;
         }
         if (ctx.Droits.A(Droits.FacturesConsulter) || ctx.Droits.A(Droits.ReglementsSaisir)) OngletReglements.Content = _reglements = new EcranReglements(ctx);
         else { OngletReglements.Visibility = Visibility.Collapsed; MenuReglements.Visibility = Visibility.Collapsed; }
@@ -257,6 +259,7 @@ public partial class FenetrePrincipale : Window
     private void OuvrirGasoil_Click(object sender, RoutedEventArgs e) { if (_gasoil is not null) Onglets.SelectedItem = OngletGasoil; }
     public void OuvrirAFacturer() { if (_aFacturer is not null) Onglets.SelectedItem = OngletAFacturer; }
     private void OuvrirAFacturer_Click(object sender, RoutedEventArgs e) => OuvrirAFacturer();
+    private void OuvrirAttenteCmr_Click(object sender, RoutedEventArgs e) { if (_attenteCmr is not null) Onglets.SelectedItem = OngletAttenteCmr; }
     private void OuvrirSuiviFactures_Click(object sender, RoutedEventArgs e) { if (_suiviFactures is not null) Onglets.SelectedItem = OngletSuiviFactures; }
     private void OuvrirFournisseurs_Click(object sender, RoutedEventArgs e) { if (_fournisseurs is not null) Onglets.SelectedItem = OngletFournisseurs; }
     private void OuvrirReglements_Click(object sender, RoutedEventArgs e) { if (_reglements is not null) Onglets.SelectedItem = OngletReglements; }
@@ -299,7 +302,7 @@ public partial class FenetrePrincipale : Window
         var codes = new Dictionary<TabItem, string>
         {
             [OngletDossiers] = "DOSSIERS", [OngletGroupages] = "GROUPAGES", [OngletPlannings] = "PLANNINGS",
-            [OngletAFacturer] = "A_FACTURER", [OngletSuiviFactures] = "SUIVI_FACTURES", [OngletFournisseurs] = "FOURNISSEURS",
+            [OngletAFacturer] = "A_FACTURER", [OngletAttenteCmr] = "ATTENTE_CMR", [OngletSuiviFactures] = "SUIVI_FACTURES", [OngletFournisseurs] = "FOURNISSEURS",
             [OngletReglements] = "REGLEMENTS", [OngletPalettes] = "PALETTES", [OngletGasoil] = "GASOIL",
             [OngletStatistiques] = "STATISTIQUES", [OngletTiers] = "TIERS", [OngletParametres] = "PARAMETRES", [OngletJournal] = "JOURNAL",
         };
@@ -375,6 +378,7 @@ public partial class FenetrePrincipale : Window
             case EcranGasoil ga: await ga.ActualiserAsync(); break;
             case EcranStatistiques st: await st.ActualiserAsync(); break;
             case EcranAFacturer af: await af.ActualiserAsync(); break;
+            case EcranAttenteCmr ac: await ac.ActualiserAsync(); break;
             case EcranSuiviFactures sf: await sf.ActualiserAsync(); break;
             case EcranReglements rg: await rg.ActualiserAsync(); break;
             case EcranFournisseurs fo: await fo.ActualiserAsync(); break;

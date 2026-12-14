@@ -39,14 +39,34 @@ public partial class EcranAFacturer : UserControl
     {
         if (_ctx is null) return;
         _lignes = await _ctx.Facturation.AFacturerAsync();
-        var vue = new ListCollectionView(_lignes.ToList());
-        vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAFacturer.Groupe)));
-        Grille.ItemsSource = vue;
-        MettreAJourResume();
+        AfficherLignes();
         var aEnvoyer = await _ctx.Facturation.NombreAEnvoyerAsync();
         BoutonAEnvoyer.Content = aEnvoyer > 0 ? $"Factures à envoyer ({aEnvoyer})" : "Factures à envoyer";
         BoutonAEnvoyer.FontWeight = aEnvoyer > 0 ? FontWeights.SemiBold : FontWeights.Normal;
     });
+
+    /// <summary>
+    /// Retour de test n°37 : par client (regroupé, comme avant) ou dernières livraisons d'abord (date de livraison
+    /// décroissante). Les dossiers en anomalie restent en tête dans les deux cas.
+    /// </summary>
+    private void AfficherLignes()
+    {
+        var vue = new ListCollectionView(_lignes.ToList());
+        if (Classement.SelectedIndex == 1)
+        {
+            vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.Rang), ListSortDirection.Ascending));
+            vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.DateLivraisonClassement), ListSortDirection.Descending));
+            vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.Numero), ListSortDirection.Descending));
+        }
+        else vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAFacturer.Groupe)));
+        Grille.ItemsSource = vue;
+        MettreAJourResume();
+    }
+
+    private void Classement_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_pret) AfficherLignes();
+    }
 
     private async void AEnvoyer_Click(object sender, RoutedEventArgs e)
     {

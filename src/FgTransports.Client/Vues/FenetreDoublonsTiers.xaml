@@ -1,0 +1,41 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreDoublonsTiers"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Doublons possibles" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1100" Height="600" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8"
+                   Text="Tiers qui se ressemblent : même n° de TVA ou SIREN (en haut, en gras ; pas forcément des doublons, ex. agences d'un même groupe), ou au moins 2 critères parmi raison sociale proche, même lieu, code proche. « Fusionner… » ouvre la fusion avec les deux tiers ; « Pas un doublon » coche la case sur les deux fiches : ils ne seront plus proposés." />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Fusionner…" Tag="&#xE71B;" Style="{StaticResource BoutonPrincipal}" Click="Fusionner_Click" />
+                <Button Content="Pas un doublon" Tag="&#xE73E;" Click="PasDoublon_Click" ToolTip="Coche « Vérifié : pas un doublon » sur les tiers des lignes sélectionnées" />
+                <Button Content="Fermer" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <TextBlock x:Name="Resume" VerticalAlignment="Center" FontWeight="SemiBold" />
+        </DockPanel>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="doublons-tiers" TitreExport="Doublons possibles" MouseDoubleClick="Grille_DoubleClick">
+            <c:GrilleTableur.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Immediat}" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </c:GrilleTableur.RowStyle>
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Code 1" Binding="{Binding A.Code}" Width="90" />
+                <DataGridTextColumn Header="Raison sociale 1" Binding="{Binding A.RaisonSociale}" Width="190" />
+                <DataGridTextColumn Header="CP 1" Binding="{Binding A.CodePostal}" Width="60" />
+                <DataGridTextColumn Header="Ville 1" Binding="{Binding A.Ville}" Width="110" />
+                <DataGridTextColumn Header="Code 2" Binding="{Binding B.Code}" Width="90" />
+                <DataGridTextColumn Header="Raison sociale 2" Binding="{Binding B.RaisonSociale}" Width="190" />
+                <DataGridTextColumn Header="CP 2" Binding="{Binding B.CodePostal}" Width="60" />
+                <DataGridTextColumn Header="Ville 2" Binding="{Binding B.Ville}" Width="110" />
+                <DataGridTextColumn Header="Ressemblance" Binding="{Binding Explication}" Width="*" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</Window>

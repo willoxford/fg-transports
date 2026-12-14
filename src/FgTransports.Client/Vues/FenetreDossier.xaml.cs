@@ -641,6 +641,37 @@ public partial class FenetreDossier : Window, IEnregistrable
     }
 
     /// <summary>
+    /// Retour de test n°29 : l'emballage se choisit comme un tiers. On tape « PAL » : la liste ne garde que les emballages
+    /// dont le code commence par ces lettres ou dont le libellé les contient ; Entrée ou Tab prend le premier proposé.
+    /// </summary>
+    private void GrilleMarchandises_PreparingCellForEdit(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (e.Column != ColonneEmballage || e.EditingElement is not ComboBox menu
+            || ColonneEmballage.ItemsSource is not IEnumerable<EmballageListe> emballages) return;
+        var vue = new System.Windows.Data.ListCollectionView(emballages.ToList());
+        var choisi = menu.SelectedValue;
+        menu.ItemsSource = vue;
+        menu.SelectedValue = choisi;
+        menu.ApplyTemplate();
+        if (menu.Template.FindName("PART_EditableTextBox", menu) is not TextBox saisie) return;
+        saisie.TextChanged += (_, _) =>
+        {
+            var texte = saisie.Text.Trim();
+            if (menu.SelectedItem is EmballageListe s && s.Libelle == saisie.Text) { vue.Filter = null; return; }
+            vue.Filter = texte == "" ? null : o => o is EmballageListe x
+                && (x.Code.StartsWith(texte, StringComparison.OrdinalIgnoreCase) || x.Libelle.Contains(texte, StringComparison.OrdinalIgnoreCase));
+            if (!menu.IsDropDownOpen && menu.IsKeyboardFocusWithin) menu.IsDropDownOpen = true;
+        };
+        menu.PreviewKeyDown += (_, k) =>
+        {
+            if (k.Key is not (Key.Enter or Key.Tab) || menu.SelectedItem is not null || vue.Count == 0) return;
+            var premier = vue.GetItemAt(0);
+            vue.Filter = null;
+            menu.SelectedItem = premier;
+        };
+    }
+
+    /// <summary>
     /// Essai automatique (Windows) : ouvre le menu déroulant des emballages de la première ligne de marchandises,
     /// attend que tout ce qui tourne tout seul soit passé plusieurs fois (indicateur de la fenêtre principale chaque
     /// seconde, proposition du prix de la grille), et vérifie que le menu est resté ouvert. Puis annule la saisie.

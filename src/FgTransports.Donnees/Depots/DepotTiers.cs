@@ -71,7 +71,7 @@ public sealed class DepotTiers(Base b)
         ("est_donneur_ordre", nameof(FicheTiers.EstDonneurOrdre)), ("est_sous_traitant", nameof(FicheTiers.EstSousTraitant)),
         ("est_chauffeur", nameof(FicheTiers.EstChauffeur)), ("est_correspondant", nameof(FicheTiers.EstCorrespondant)),
         ("est_agence", nameof(FicheTiers.EstAgence)),
-        ("actif", nameof(FicheTiers.Actif)), ("bloque", nameof(FicheTiers.Bloque)), ("motif_blocage", nameof(FicheTiers.MotifBlocage)),
+        ("actif", nameof(FicheTiers.Actif)), ("bloque", nameof(FicheTiers.Bloque)), ("pas_doublon", nameof(FicheTiers.PasDoublon)), ("motif_blocage", nameof(FicheTiers.MotifBlocage)),
         ("facturable_defaut", nameof(FicheTiers.FacturableDefaut)), ("service_defaut_id", nameof(FicheTiers.ServiceDefautId)), ("langue", nameof(FicheTiers.Langue)),
         ("ref_facture_obligatoire", nameof(FicheTiers.RefFactureObligatoire)), ("ref_facture_libelle", nameof(FicheTiers.RefFactureLibelle)),
         ("hayon_defaut", nameof(FicheTiers.HayonDefaut)), ("palettes_europe_defaut", nameof(FicheTiers.PalettesEuropeDefaut)),
@@ -191,6 +191,27 @@ public sealed class DepotTiers(Base b)
             new { t.Id, siren, tva = Identifiants.NormaliserTva(t.TvaIntra), adresse1 = t.Adresse1, cp = t.CodePostal, ville = t.Ville, nom = t.RaisonSociale }));
         return DetectionDoublons.Rechercher(t.Empreinte(), candidats);
     }
+
+    /// <summary>
+    /// Retour de test n°41 : doublons possibles parmi les tiers actifs (non fusionnés), sauf ceux cochés
+    /// « Vérifié : pas un doublon ».
+    /// </summary>
+    public async Task<IReadOnlyList<PaireDoublon>> ChercherDoublonsAsync()
+    {
+        var tiers = (await b.AvecConnexionAsync(c => c.QueryAsync<EmpreinteTiers>(
+            """
+            select id, code, raison_sociale as raisonsociale, adresse1, code_postal as codepostal, ville, pays_code as payscode,
+                   siren, tva_intra as tva
+              from fg.tiers
+             where actif and fusionne_dans_id is null and not pas_doublon
+            """))).AsList();
+        return await Task.Run(() => RechercheDoublonsTiers.Chercher(tiers));
+    }
+
+    /// <summary>Coche « Vérifié : pas un doublon » sur ces tiers.</summary>
+    public Task MarquerPasDoublonAsync(IReadOnlyCollection<long> ids)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync(
+            "update fg.tiers set pas_doublon = true where id = any(@ids) and not pas_doublon", new { ids = ids.ToArray() }));
 
     /// <summary>
     /// Recherche pour le choix d'un tiers dans un dossier : code exact d'abord, puis début de code, puis nom ou ville.

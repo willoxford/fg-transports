@@ -7,7 +7,7 @@ namespace FgTransports.Donnees.Tests;
 public class OngletsTests(BaseDeTest bdd)
 {
     private static readonly string[] Tous =
-        ["DOSSIERS", "GROUPAGES", "PLANNINGS", "A_FACTURER", "SUIVI_FACTURES", "REGLEMENTS", "FOURNISSEURS", "PALETTES",
+        ["DOSSIERS", "GROUPAGES", "PLANNINGS", "A_FACTURER", "ATTENTE_CMR", "SUIVI_FACTURES", "REGLEMENTS", "FOURNISSEURS", "PALETTES",
          "GASOIL", "STATISTIQUES", "TIERS", "PARAMETRES", "JOURNAL"];
 
     [Fact]
@@ -20,6 +20,7 @@ public class OngletsTests(BaseDeTest bdd)
         var d = compta.Session.Droits;
         Assert.True(OngletsPermanents.Affiche("DOSSIERS", d.A));
         Assert.True(OngletsPermanents.Affiche("A_FACTURER", d.A));
+        Assert.True(OngletsPermanents.Affiche("ATTENTE_CMR", d.A));   // 1.33.0 : à côté de « À facturer »
         Assert.False(OngletsPermanents.Affiche("GROUPAGES", d.A));
         Assert.False(OngletsPermanents.Affiche("PARAMETRES", d.A));
 

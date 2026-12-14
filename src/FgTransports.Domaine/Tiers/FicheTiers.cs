@@ -45,6 +45,8 @@ public sealed class FicheTiers
 
     public bool Actif { get; set; } = true;
     public bool Bloque { get; set; }
+    /// <summary>Retour de test n°41 : vérifié, ce n'est pas un doublon (plus proposé dans la recherche de doublons).</summary>
+    public bool PasDoublon { get; set; }
     public string? MotifBlocage { get; set; }
 
     public long? ServiceDefautId { get; set; }

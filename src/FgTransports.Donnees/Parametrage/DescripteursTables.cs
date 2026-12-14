@@ -1,6 +1,7 @@
 namespace FgTransports.Donnees.Parametrage;
 
-public enum TypeColonne { Texte, TexteLong, Entier, Decimal, Booleen, Reference }
+/// <summary>Couleur : « #RRVVBB », choisie dans une palette (retour de test n°48) ou tapée.</summary>
+public enum TypeColonne { Texte, TexteLong, Entier, Decimal, Booleen, Reference, Couleur }
 
 /// <summary>Une colonne éditable d'une table de paramétrage.</summary>
 public sealed record DescripteurColonne(
@@ -122,7 +123,7 @@ public static class DescripteursTables
         [
             new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 140),
-            new("couleur", "Couleur (#RRVVBB)", Obligatoire: true, Largeur: 120, Aide: "Exemple : #F6D04D (jaune), #5CB85C (vert), #3B82F6 (bleu)"),
+            new("couleur", "Couleur", TypeColonne.Couleur, Obligatoire: true, Largeur: 120, Aide: "Cliquez pour choisir dans la palette (ou taper un code #RRVVBB)"),
             new("categorie_document_id", "Posé quand on joint", TypeColonne.Reference, TableReference: "categories_documents", ColonneReference: "libelle", Largeur: 190),
             new("manuel", "Choix à la main", TypeColonne.Booleen, Largeur: 110),
             new("marque_livre", "Dossier livré", TypeColonne.Booleen, Largeur: 100, Aide: "Un dossier n'est facturé que s'il est passé par un statut « livré »"),
@@ -229,7 +230,7 @@ public static class DescripteursTables
         [
             new("code", "Code", Obligatoire: true, Largeur: 100, Aide: "Fixe : ne pas modifier"),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
-            new("couleur", "Couleur (#RRVVBB)", Obligatoire: true, Largeur: 120, Aide: "Exemple : #F59E0B (orange), #16A34A (vert), #DC2626 (rouge)"),
+            new("couleur", "Couleur", TypeColonne.Couleur, Obligatoire: true, Largeur: 120, Aide: "Cliquez pour choisir dans la palette (ou taper un code #RRVVBB)"),
             Ordre,
         ], "ordre", "Libellé et couleur de chaque état dans le tableau « Facturation fournisseur ». Les états eux-mêmes sont fixes (ils portent les règles).",
         AjoutPermis: false, SuppressionPermise: false),

@@ -190,13 +190,28 @@ public sealed class DepotGroupages(Base b)
             """, new { remorques })).AsList());
 
     /// <summary>Étapes pas encore groupées d'un dossier (par n° ou référence d'enlèvement), du type du groupage.</summary>
+    private const string SqlAGrouper = """
+        select * from fg.v_planning
+         where groupage_id is null
+           and (nature = @n or (@n = 'DISTRIBUTION' and nature in ('RAMASSE', 'LIVRAISON')))
+        """;
+
     public Task<IReadOnlyList<LignePlanning>> EtapesAGrouperAsync(string texte, string natureGroupage)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<LignePlanning>)(await c.QueryAsync<LignePlanning>(
-            """
-            select * from fg.v_planning
-             where groupage_id is null and (numero = @t or ref_enlevement ilike @t)
-               and (nature = @n or (@n = 'DISTRIBUTION' and nature in ('RAMASSE', 'LIVRAISON')))
-            """, new { t = texte.Trim(), n = natureGroupage })).AsList());
+            SqlAGrouper + " and (numero = @t or ref_enlevement ilike @t)", new { t = texte.Trim(), n = natureGroupage })).AsList());
+
+    /// <summary>
+    /// Retour de test n°35 : toutes les étapes encore à grouper pour la nature du groupage (celles du planning
+    /// correspondant), à cocher dans une liste. Les dossiers archivés n'y sont pas (n°40).
+    /// </summary>
+    public Task<IReadOnlyList<LignePlanning>> EtapesAGrouperAsync(string natureGroupage)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<LignePlanning>)(await c.QueryAsync<LignePlanning>(
+            SqlAGrouper + " order by date_enlevement nulls last, numero", new { n = natureGroupage })).AsList());
+
+    /// <summary>Retour de test n°31 : étapes à grouper des dossiers choisis dans la liste des dossiers.</summary>
+    public Task<IReadOnlyList<LignePlanning>> EtapesAGrouperDesDossiersAsync(IReadOnlyCollection<long> dossiers, string natureGroupage)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<LignePlanning>)(await c.QueryAsync<LignePlanning>(
+            SqlAGrouper + " and dossier_id = any(@d) order by numero", new { d = dossiers.ToArray(), n = natureGroupage })).AsList());
 
     /// <summary>Crée un groupage et y met les étapes choisies. Le chauffeur s'inscrit dans « Enlèvement / Livraison par ».</summary>
     public async Task<FicheGroupage> CreerAsync(FicheGroupage g, IReadOnlyCollection<long> etapes)

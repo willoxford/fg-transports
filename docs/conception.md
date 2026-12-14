@@ -513,6 +513,45 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.33.0 (migration 0039 — retours de test n°28 à 43 et 48)
+- **Suppression (n°28).** Déclencheur `fg.dossier_suppression_groupe` : un dossier dont une étape est dans un groupage
+  ne se supprime pas (« lot insupprimable »). L'écran le vérifie avant (`DepotDossiers.EstGroupeAsync`).
+- **Métrage (n°30).** `CalculsDossier.MetrageApresLignes` (calcul quand une quantité ou un emballage change, sinon le
+  métrage déjà là est gardé), `MetrageTape` (le métrage tapé reste, `ml_force` si différent du calcul) et
+  `EmpreinteLignes` (quantité × emballage de chaque ligne) : la fiche ne recalcule que si l'empreinte change, jamais à
+  l'ouverture. Métrage à 0 et poids vide : fond rouge pâle `#FDECEC`.
+- **Obligatoires (n°32).** `DossierIncomplet.Obligatoires` (sens, service, donneur d'ordre, expéditeur, destinataire,
+  une ligne quantité + emballage, poids, métrage, dates d'enlèvement et de livraison) bloque `FenetreDossier.EnregistrerAsync`
+  (sauf dossier verrouillé par une facture) ; `AVerifier` (prix de vente) reste une question.
+- **Sens (n°33).** Libellés « Livraison zone Sud / Nord » (seulement s'ils n'avaient pas été changés).
+- **Groupage (n°31, 34, 35).** `LignePlanning.InstructionsSurUneLigne` (lignes jointes par « • ») remplace
+  `InstructionsPremiereLigne`. `DepotGroupages.EtapesAGrouperAsync(nature)` alimente `FenetreChoixLots` (liste à cocher) ;
+  `EtapesAGrouperDesDossiersAsync` sert au clic droit « Insérer dans un groupage » de la liste des dossiers.
+  Ctrl/Maj + clic dans le tableau du groupage ne déclenche plus le glisser-déposer.
+- **À facturer (n°37).** Sélecteur « Par client » (regroupé) / « Dernières livraisons d'abord »
+  (`LigneAFacturer.DateLivraisonClassement` décroissante, anomalies toujours en tête).
+- **En attente de CMR (n°38, 39).** Vue `fg.v_attente_cmr` : dossiers non livrés, date de livraison passée (J+1),
+  ayant des étapes mais plus aucune dans `v_planning`, non archivés ; `jours_attente`. Écran `EcranAttenteCmr` (onglet à
+  côté de « À facturer », droit d'onglet `onglet.attente_cmr` donné aux types qui ont « À facturer ») : rouge à
+  `LigneAttenteCmr.JoursAlerte` = 3 jours, « Ranger les CMR scannées… », fichier glissé sur une ligne →
+  `DepotScansCmr.JoindreAsync` (catégorie « CMR signée », le statut LIVRÉ suit).
+- **Archivage (n°36, 40).** Les dossiers archivés (`fg.dossiers_archives`) sont exclus de `v_etapes` (groupages,
+  manifeste), `v_a_facturer`, `v_achats_attendus`, `v_palettes_non_apurees`, `gasoil_dossiers_concernes`,
+  `v_attente_cmr` et des totaux des groupages ; déclencheur `fg.etape_groupage_archive` : pas d'ajout dans un groupage.
+  Restent dans Dossiers, Statistiques, rapport ADR et soldes palettes par client.
+- **Doublons de tiers (n°41).** `fg.tiers.pas_doublon` (case « Vérifié : pas un doublon »).
+  `RechercheDoublonsTiers` : paire proposée si même SIREN ou TVA (`Immediat`), sinon au moins 2 critères parmi nom proche
+  (`DetectionDoublons.RessemblanceNoms` ≥ 0,6), même lieu (ville ou code postal, un seul critère), code proche
+  (4 premiers caractères). Comparaisons limitées aux tiers qui partagent une clé. Écran `FenetreDoublonsTiers` →
+  `FenetreFusion` ou « Pas un doublon ».
+- **Préfacturation (n°42).** Carte compacte en bas de l'onglet Commande ; l'onglet Préfacturation n'existe plus.
+- **Instructions (n°43).** `fg.texte_instructions` et `InstructionsRapides.TexteComplet` : texte tapé d'abord, puis les
+  cases ; sur la CMR la ligne ADR reste en tête.
+- **Emballage (n°29).** La cellule Emballage est une liste modifiable filtrée pendant la frappe (code qui commence par,
+  libellé qui contient) ; Entrée/Tab prend la première proposition.
+- **Couleurs (n°48).** `TypeColonne.Couleur` dans l'éditeur des paramètres : pastille + code, un clic ouvre
+  `FenetreCouleur` (palette, aperçu lisible, code tapé normalisé par `Couleurs.Normaliser`).
+
 ### Version 1.32.3
 - Plannings : `NatureCouleur` (ligne de planning, `DepotPlannings`) colore la case Étape de `ListePlanning` (retour n°47).
 
