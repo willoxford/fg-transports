@@ -158,6 +158,8 @@ public partial class FenetreScanCmr : Window
         Notifications.Afficher($"{faites} CMR rangée(s) dans leur dossier.");
     }
 
+    private void Grille_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => Voir_Click(sender, e);
+
     private void Voir_Click(object sender, RoutedEventArgs e)
     {
         if (Grille.SelectedItem is PageCmr p) Impression.Ouvrir(p.CheminPage);

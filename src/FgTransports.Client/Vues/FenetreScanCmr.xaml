@@ -17,7 +17,7 @@
             <TextBlock x:Name="Resume" VerticalAlignment="Center" Margin="12,0" FontWeight="SemiBold" TextWrapping="Wrap" />
         </DockPanel>
         <c:GrilleTableur x:Name="Grille" NomDisposition="factures.scans_cmr" TitreExport="CMR scannées" SelectionMode="Extended"
-                         CellEditEnding="Grille_CellEditEnding" MouseDoubleClick="Voir_Click">
+                         CellEditEnding="Grille_CellEditEnding" MouseDoubleClick="Grille_DoubleClick">
             <c:GrilleTableur.Columns>
                 <DataGridTextColumn Header="Fichier" Binding="{Binding Fichier}" IsReadOnly="True" Width="150" />
                 <DataGridTextColumn Header="Page" Binding="{Binding Page}" IsReadOnly="True" Width="50" ElementStyle="{StaticResource CelluleNombre}" />
