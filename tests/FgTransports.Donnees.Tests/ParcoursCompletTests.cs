@@ -284,12 +284,12 @@ public class ParcoursCompletTests(BaseDeTest bdd, ITestOutputHelper sortie)
             var lettre = await fact.LettreRelanceAsync(r, dans90);
             Assert.NotEmpty(lettre.Factures);
             Assert.True(lettre.Total > 0);
-            await fact.NoterSuiviAsync(r.Factures.Select(f => f.Id).ToList(), $"RELANCE{r.Niveau}", dans90);
+            await fact.NoterRecouvrementAsync(r.Factures.Select(f => f.Id).ToList(), r.Etape.Id, dans90);
         }
         var apres = (await fact.RelancesAsync(dans90)).Where(r => clients.Contains(r.TiersId))
-            .SelectMany(r => r.Factures.Select(f => (f.Id, r.Niveau))).ToList();
+            .SelectMany(r => r.Factures.Select(f => (f.Id, r.Etape.Ordre))).ToList();
         foreach (var r in relances)
-            Assert.DoesNotContain(apres, x => r.Factures.Any(f => f.Id == x.Id) && x.Niveau <= r.Niveau);   // pas relancé deux fois au même niveau
+            Assert.DoesNotContain(apres, x => r.Factures.Any(f => f.Id == x.Id) && x.Ordre <= r.Etape.Ordre);   // pas relancé deux fois au même niveau
         Noter($"Relances à J+90 : {relances.Count} lettre(s) pour {relancees.Count} facture(s), payée exclue, pas de doublon après envoi");
 
         // ------------------------------------------------------------ 9. statistiques et export comptable

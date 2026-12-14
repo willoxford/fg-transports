@@ -43,7 +43,17 @@ public partial class EcranAFacturer : UserControl
         vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAFacturer.Groupe)));
         Grille.ItemsSource = vue;
         MettreAJourResume();
+        var aEnvoyer = await _ctx.Facturation.NombreAEnvoyerAsync();
+        BoutonAEnvoyer.Content = aEnvoyer > 0 ? $"Factures à envoyer ({aEnvoyer})" : "Factures à envoyer";
+        BoutonAEnvoyer.FontWeight = aEnvoyer > 0 ? FontWeights.SemiBold : FontWeights.Normal;
     });
+
+    private async void AEnvoyer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        new FenetreFacturesAEnvoyer(_ctx) { Owner = Window.GetWindow(this) }.ShowDialog();
+        await ActualiserAsync();
+    }
 
     private List<LigneAFacturer> Selection => Grille.SelectedItems.OfType<LigneAFacturer>().ToList();
 
@@ -54,9 +64,6 @@ public partial class EcranAFacturer : UserControl
         Resume.Text = $"{_lignes.Count} dossier(s) à facturer pour {_lignes.Sum(l => l.TotalVente):N2} € HT"
                       + (anomalies > 0 ? $" — dont {anomalies} en anomalie" : "")
                       + (sel.Count > 0 ? $"   ·   Sélection : {sel.Count} dossier(s), {sel.Select(l => l.TiersId).Distinct().Count()} client(s), {sel.Sum(l => l.TotalVente):N2} € HT" : "");
-        // La case « CMR jointes » suit la fiche du client quand un seul client est sélectionné.
-        var clients = sel.Where(l => l.TiersId is not null).GroupBy(l => l.TiersId).ToList();
-        if (clients.Count == 1) CmrJointes.IsChecked = clients[0].First().CmrJointesFactureDefaut;
     }
 
     private void Grille_SelectionChanged(object sender, SelectionChangedEventArgs e) => MettreAJourResume();
@@ -105,12 +112,13 @@ public partial class EcranAFacturer : UserControl
         var total = clients.Sum(g => g.Sum(l => l.TotalVente));
         if (!Dialogues.Confirmer($"Générer {clients.Count} facture(s) datée(s) du {date:dd/MM/yyyy} pour {total:N2} € HT ?\n\n"
                                  + "Une facture émise ne peut plus être modifiée : une erreur se corrige par un avoir.")) return;
-        var cmr = CmrJointes.IsChecked == true;
+        // Case grisée : chaque client selon sa fiche ; cochée ou décochée : pour toute la sélection.
+        var forcer = CmrJointes.IsChecked;
         var emises = new List<long>();
         var erreurs = new List<string>();
         foreach (var g in clients)
         {
-            try { emises.Add(await _ctx.Facturation.EmettreAsync(g.Key, g.Select(l => l.DossierId).ToList(), date, cmr)); }
+            try { emises.Add(await _ctx.Facturation.EmettreAsync(g.Key, g.Select(l => l.DossierId).ToList(), date, forcer ?? g.First().CmrJointesFactureDefaut)); }
             catch (Exception ex) { erreurs.Add($"{g.First().TiersCode} : {ex.Message}"); }
         }
         await ActualiserAsync();
@@ -118,14 +126,15 @@ public partial class EcranAFacturer : UserControl
             Dialogues.Erreur($"{emises.Count} facture(s) émise(s). Non émises :\n\n" + string.Join("\n", erreurs));
         if (emises.Count == 0) return;
         Notifications.Afficher($"{emises.Count} facture(s) émise(s).");
-        if (!Dialogues.Confirmer($"{emises.Count} facture(s) émise(s).\n\nPréparer maintenant les mails dans Outlook (un brouillon par client, avec la facture{(cmr ? " et les CMR signées" : "")}) ?\n\n"
-                                 + "Vous pourrez aussi le faire plus tard depuis « Suivi des factures »."))
+        if (!Dialogues.Confirmer($"{emises.Count} facture(s) émise(s).\n\nPréparer maintenant les mails dans Outlook (un brouillon par client, avec la facture et, selon le client, les CMR signées) ?\n\n"
+                                 + "Vous pourrez aussi le faire plus tard avec le bouton « Factures à envoyer »."))
             return;
         await Dialogues.EssayerAsync(async () =>
         {
             var factures = (await _ctx.Facturation.SuiviAsync(date, date)).Where(f => emises.Contains(f.Id)).ToList();
             var n = await EnvoiFactures.PreparerMailsAsync(_ctx, factures);
             Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
+            await ActualiserAsync();
         });
     }
 

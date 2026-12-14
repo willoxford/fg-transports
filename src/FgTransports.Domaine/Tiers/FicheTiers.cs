@@ -56,6 +56,8 @@ public sealed class FicheTiers
     public bool PalettesEuropeDefaut { get; set; }
     public bool AdrDefaut { get; set; }
     public bool CmrJointesFactureDefaut { get; set; } = true;
+    /// <summary>Les CMR partent dans un mail à part, à l'adresse de contact (sinon avec la facture, à l'adresse de facturation).</summary>
+    public bool CmrMailSepare { get; set; }
 
     public int DelaiPaiementJours { get; set; } = 0;   // 0 = paiement à réception de facture
     /// <summary>Régime de TVA : vide = déduit du pays et du n° de TVA ; sinon FRANCE, UE ou HORS_UE.</summary>

@@ -17,7 +17,7 @@
             <c:GrilleTableur.Columns>
                 <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" FontWeight="SemiBold" />
                 <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="200" />
-                <DataGridTextColumn Header="Relance" Binding="{Binding Niveau}" SortMemberPath="Niveau" Width="60" FontWeight="Bold" />
+                <DataGridTextColumn Header="Étape" Binding="{Binding EtapeLibelle}" SortMemberPath="EtapeLibelle" Width="120" FontWeight="Bold" />
                 <DataGridTextColumn Header="Factures" Binding="{Binding Liste}" Width="*" />
                 <DataGridTextColumn Header="Reste dû" Binding="{Binding Total, StringFormat=N2}" SortMemberPath="Total" Width="90" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="E-mail" Binding="{Binding Email}" Width="180" />

@@ -30,7 +30,7 @@ public class MiseEnPageTests
         var c = new ClientFactureDoc("ATLAN33MER", new AdresseDoc("ATLANTIQUE FRET", ["12 avenue de l'Europe"], "33700", "Mérignac", "FR"), null, null, null);
         var factures = Enumerable.Range(1, nombre).Select(i => new LigneRelanceDoc($"2600{i:0000}", new(2026, 10, 1), new(2026, 10, 31), 100, 100)).ToList();
         var t = new TraceurEnregistreur();
-        new GabaritRelance(new RelanceDoc(2, c, new(2026, 12, 10), "Texte", factures, "Conditions", Societe, "FR76 0000", null)).Dessiner(t);
+        new GabaritRelance(new RelanceDoc("Relance 2", "Relance n° 2", c, new(2026, 12, 10), "Texte", factures, "Conditions", Societe, "FR76 0000", null)).Dessiner(t);
 
         var textes = t.Pages.SelectMany(p => p).Select(x => x.Texte).ToList();
         foreach (var f in factures) Assert.Contains(f.Numero, textes);

@@ -204,7 +204,11 @@
                             <CheckBox Content="Hayon" IsChecked="{Binding HayonDefaut}" />
                             <CheckBox Content="Palettes Europe consignées" IsChecked="{Binding PalettesEuropeDefaut}" />
                             <CheckBox Content="Marchandises dangereuses (ADR)" IsChecked="{Binding AdrDefaut}" />
-                            <CheckBox Content="CMR signées jointes à la facture" IsChecked="{Binding CmrJointesFactureDefaut}" />
+                            <CheckBox x:Name="CaseCmr" Content="CMR signées envoyées avec la facture" IsChecked="{Binding CmrJointesFactureDefaut}"
+                                      ToolTip="La facture part toujours à l'e-mail de facturation (à défaut, à l'e-mail du contact)." />
+                            <CheckBox Content="CMR dans un mail à part, à l'e-mail du contact" IsChecked="{Binding CmrMailSepare}"
+                                      IsEnabled="{Binding IsChecked, ElementName=CaseCmr}"
+                                      ToolTip="Pour les clients qui veulent recevoir les CMR à une autre adresse que la facture." />
                         </WrapPanel>
                         <TextBlock Grid.Row="2" Text="Langue" Style="{StaticResource Libelle}" />
                         <ComboBox Grid.Row="2" Grid.Column="1" Width="140" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding Langue}">

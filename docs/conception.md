@@ -513,6 +513,27 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.29.0 (migration 0034 — CMR scannées, envoi facture / CMR, recouvrement)
+- **Lecture des scans** : projet `FgTransports.Scans` (PDFtoImage/PDFium pour le rendu à 200 dpi, ZXing.Net pour les
+  codes-barres, PdfPig pour le texte du haut de page, PDFsharp pour extraire chaque page). Règle de rapprochement dans
+  `Domaine/Dossiers/RapprochementCmr` : code-barres, puis numéro en haut de page, puis reconnaissance de caractères
+  Windows (`Windows.Media.Ocr`, d'où la cible `net8.0-windows10.0.19041.0` du client). Seuls les numéros qui existent en
+  base sont retenus ; un seul → rangée, plusieurs → ambiguë, aucun → à la main. `DepotScansCmr.JoindreAsync` joint la
+  page avec la catégorie du statut `marque_livre` : le dossier passe LIVRÉ par la règle existante.
+- **Envoi** : `fg.tiers.cmr_mail_separe`. `PlanEnvoi.Calculer` : facture → e-mail de facturation (à défaut contact) ;
+  CMR → même mail, ou mail à part à l'e-mail du contact. Paramètres `facture.objet_mail_cmr`, `facture.texte_mail_cmr`.
+  `v_factures_suivi` gagne en fin de vue `etapes` (JSON id → date), `email_facturation`, `email_contact`,
+  `cmr_mail_separe`. Fenêtre « Factures à envoyer » (`envoyee_le is null`).
+- **Recouvrement** : table `fg.etapes_recouvrement` (code, libellé, ordre, jours nullable, objet et texte de la lettre,
+  actif), éditable dans Paramètres ; `fg.factures_recouvrement` (facture, étape, date), écrite seulement par
+  `fg.noter_recouvrement` / `fg.retirer_recouvrement` (droit `factures.suivre`, journalisées). 0034 reprend
+  `relance1_le…relance4_le` et les paramètres `relance.jours` / `relance.texte1..4` (supprimés ensuite) ; les anciennes
+  colonnes restent en base, inutilisées. `Recouvrement.Due` : l'étape active qui suit la plus avancée faite, si elle a un
+  délai atteint ; une étape sans délai (huissier) ne se note qu'à la main. Suivi : une colonne par étape active.
+- **Alerte du matin** : `fg.types_compte.alerte_recouvrement` (Compta, Secrétariat, Direction cochés), paramètre
+  `recouvrement.alerte_heure`. Le client vérifie chaque minute ; montrée une fois par jour et par personne (préférence
+  `alerte.recouvrement`).
+
 ### Version 1.28.0 (migration 0033 — traction après la ramasse)
 - `fg.v_planning` : une étape TRACTION n'est montrée que si la RAMASSE du dossier est groupée (ou s'il n'y a pas de
   ramasse faite par nous : on truck ; enlèvement sous-traité en transbordement, cas déjà filtré). La LIVRAISON attend

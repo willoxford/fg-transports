@@ -148,8 +148,8 @@ public sealed class GabaritFacture(FactureDoc d) : IGabarit
 /// <summary>Une facture qui reste due, citée dans une lettre de relance.</summary>
 public sealed record LigneRelanceDoc(string Numero, DateTime Date, DateTime Echeance, decimal Ttc, decimal Reste);
 
-/// <summary>Lettre de relance (1 à 4 ; la 4 est la mise en demeure).</summary>
-public sealed record RelanceDoc(int Niveau, ClientFactureDoc Client, DateTime Date, string Texte, IReadOnlyList<LigneRelanceDoc> Factures,
+/// <summary>Lettre d'une étape de recouvrement (relance, mise en demeure…) : nom et objet réglés dans les paramètres.</summary>
+public sealed record RelanceDoc(string Etape, string? Objet, ClientFactureDoc Client, DateTime Date, string Texte, IReadOnlyList<LigneRelanceDoc> Factures,
     string? Conditions, SocieteDoc Societe, string? Iban, string? Bic)
 {
     public decimal Total => Factures.Sum(f => f.Reste);
@@ -157,7 +157,7 @@ public sealed record RelanceDoc(int Niveau, ClientFactureDoc Client, DateTime Da
 
 public sealed class GabaritRelance(RelanceDoc d) : IGabarit
 {
-    public string Titre => $"Relance {d.Niveau} {d.Client.Code} {d.Date:yyyy-MM-dd}";
+    public string Titre => $"{d.Etape} {d.Client.Code} {d.Date:yyyy-MM-dd}";
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
     public void Dessiner(ITraceur t)
@@ -169,7 +169,7 @@ public sealed class GabaritRelance(RelanceDoc d) : IGabarit
         t.Texte(15, 36, 90, 20, $"{s.NomComplet}\n{s.Adresse1}\n{s.CodePostal} {s.Ville}\nTél. : {s.Telephone}\n{s.Email}", Police.Sans(8.5));
         t.Texte(115, 50, 85, 32, Fmt.Adresse(d.Client.Adresse), Police.Sans(10.5));
         t.Texte(115, 86, 85, 5, $"{s.Ville}, le {d.Date.ToString("d MMMM yyyy", Fr)}", Police.Sans(9.5));
-        var objet = d.Niveau >= 4 ? "Objet : MISE EN DEMEURE DE PAYER" : $"Objet : relance n° {d.Niveau} — factures impayées";
+        var objet = "Objet : " + (string.IsNullOrWhiteSpace(d.Objet) ? d.Etape : d.Objet);
         t.Texte(15, 100, 180, 6, objet, Police.Sans(11, true));
         t.Texte(15, 106, 180, 4, $"Votre compte client : {d.Client.Code}", Police.Sans(8.5, false, true));
         t.Texte(15, 116, 180, 6, "Madame, Monsieur,", Police.Sans(10));

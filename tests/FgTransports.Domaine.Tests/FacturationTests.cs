@@ -35,46 +35,75 @@ public class FacturationTests
         Assert.Equal(0.13m, RegleFacturation.Tva([(0.625m, 20m)])[0].Montant);
     }
 
-    [Theory]
-    [InlineData("7;15;30;45", new[] { 7, 15, 30, 45 })]
-    [InlineData("10, 20, 40, 60", new[] { 10, 20, 40, 60 })]
-    [InlineData("n'importe quoi", new[] { 7, 15, 30, 45 })]
-    [InlineData(null, new[] { 7, 15, 30, 45 })]
-    public void Delais_de_relance_parametrables(string? p, int[] attendu) => Assert.Equal(attendu, RegleFacturation.DelaisRelances(p));
+    private static readonly EtapeRecouvrement[] Etapes =
+    [
+        new(1, "RELANCE1", "Relance 1", 10, 7, "Relance n° 1", "Texte 1", true),
+        new(2, "RELANCE2", "Relance 2", 20, 15, "Relance n° 2", "Texte 2", true),
+        new(3, "RELANCE3", "Relance 3", 30, 30, "Relance n° 3", "Texte 3", false),     // désactivée : sautée
+        new(4, "MISE_EN_DEMEURE", "Mise en demeure", 40, 45, "Mise en demeure", "Texte 4", true),
+        new(5, "HUISSIER", "Huissier", 50, null, null, null, true),                   // sans délai : notée à la main
+    ];
 
     [Fact]
-    public void Relances_a_plus_7_15_30_45_jours_apres_l_echeance()
+    public void Etapes_de_recouvrement_dans_l_ordre_regle_apres_l_echeance()
     {
         var ech = new DateTime(2026, 11, 1);
-        int[] d = [7, 15, 30, 45];
-        DateTime?[] aucune = [null, null, null, null];
-        Assert.Equal(0, RegleFacturation.RelanceDue(ech, 100, aucune, d, ech.AddDays(6)));
-        Assert.Equal(1, RegleFacturation.RelanceDue(ech, 100, aucune, d, ech.AddDays(7)));
-        Assert.Equal(1, RegleFacturation.RelanceDue(ech, 100, aucune, d, ech.AddDays(20)));   // en retard : on fait d'abord la 1
-        DateTime?[] une = [ech.AddDays(7), null, null, null];
-        Assert.Equal(0, RegleFacturation.RelanceDue(ech, 100, une, d, ech.AddDays(14)));
-        Assert.Equal(2, RegleFacturation.RelanceDue(ech, 100, une, d, ech.AddDays(15)));
-        DateTime?[] trois = [ech, ech, ech, null];
-        Assert.Equal(4, RegleFacturation.RelanceDue(ech, 100, trois, d, ech.AddDays(45)));
-        DateTime?[] quatre = [ech, ech, ech, ech];
-        Assert.Equal(0, RegleFacturation.RelanceDue(ech, 100, quatre, d, ech.AddDays(400)));
-        Assert.Equal(0, RegleFacturation.RelanceDue(ech, 0, aucune, d, ech.AddDays(400)));    // réglée : jamais relancée
+        var o = Recouvrement.Ordonner(Etapes.Reverse());
+        Assert.Equal(["RELANCE1", "RELANCE2", "MISE_EN_DEMEURE", "HUISSIER"], o.Select(e => e.Code));
+        var aucune = new Dictionary<long, DateTime>();
+        Assert.Null(Recouvrement.Due(ech, 100, o, aucune, ech.AddDays(6)));
+        Assert.Equal("RELANCE1", Recouvrement.Due(ech, 100, o, aucune, ech.AddDays(7))?.Code);
+        Assert.Equal("RELANCE1", Recouvrement.Due(ech, 100, o, aucune, ech.AddDays(60))?.Code);   // en retard : d'abord la 1
+        var une = new Dictionary<long, DateTime> { [1] = ech.AddDays(7) };
+        Assert.Null(Recouvrement.Due(ech, 100, o, une, ech.AddDays(14)));
+        Assert.Equal("RELANCE2", Recouvrement.Due(ech, 100, o, une, ech.AddDays(15))?.Code);
+        var deux = new Dictionary<long, DateTime> { [1] = ech, [2] = ech };
+        Assert.Equal("MISE_EN_DEMEURE", Recouvrement.Due(ech, 100, o, deux, ech.AddDays(45))?.Code);   // la 3 désactivée est sautée
+        var demeure = new Dictionary<long, DateTime> { [1] = ech, [2] = ech, [4] = ech };
+        Assert.Null(Recouvrement.Due(ech, 100, o, demeure, ech.AddDays(400)));        // huissier : jamais proposé tout seul
+        Assert.Equal("Mise en demeure", Recouvrement.Derniere(o, demeure)?.Libelle);
+        Assert.Null(Recouvrement.Due(ech, 0, o, aucune, ech.AddDays(400)));           // réglée : jamais relancée
+        var sautee = new Dictionary<long, DateTime> { [4] = ech };                     // étape notée à la main sans les précédentes
+        Assert.Null(Recouvrement.Due(ech, 100, o, sautee, ech.AddDays(400)));
+    }
+
+    [Theory]
+    [InlineData("08:00", 8, 0)]
+    [InlineData("7h30", 7, 30)]
+    [InlineData(" 9:05 ", 9, 5)]
+    [InlineData("", -1, 0)]
+    [InlineData("25:00", -1, 0)]
+    [InlineData("matin", -1, 0)]
+    public void Heure_de_l_alerte_du_matin(string p, int h, int m)
+        => Assert.Equal(h < 0 ? null : new TimeSpan(h, m, 0), Recouvrement.HeureAlerte(p));
+
+    [Fact]
+    public void Alerte_du_matin_une_fois_par_jour_apres_l_heure()
+    {
+        var huit = new TimeSpan(8, 0, 0);
+        var jour = new DateTime(2026, 12, 14);
+        Assert.False(Recouvrement.AlerteAMontrer(huit, jour.AddHours(7.9), null));
+        Assert.True(Recouvrement.AlerteAMontrer(huit, jour.AddHours(8), null));
+        Assert.False(Recouvrement.AlerteAMontrer(huit, jour.AddHours(15), jour.AddHours(9)));
+        Assert.True(Recouvrement.AlerteAMontrer(huit, jour.AddDays(1).AddHours(9), jour.AddHours(9)));
+        Assert.False(Recouvrement.AlerteAMontrer(null, jour.AddHours(9), null));
     }
 
     [Fact]
     public void Etat_et_couleur_du_suivi()
     {
         var auj = new DateTime(2026, 12, 8);
-        Assert.Equal("À échoir", RegleFacturation.Etat(false, 100, 100, auj, 0, auj).Etat);
-        Assert.Equal("Échue", RegleFacturation.Etat(false, 100, 100, auj.AddDays(-1), 0, auj).Etat);
-        Assert.Equal("Relance 2", RegleFacturation.Etat(false, 100, 100, auj.AddDays(-20), 2, auj).Etat);
-        Assert.Equal("Mise en demeure", RegleFacturation.Etat(false, 100, 100, auj.AddDays(-60), 4, auj).Etat);
-        Assert.Equal("Réglée en partie", RegleFacturation.Etat(false, 100, 40, auj, 0, auj).Etat);
-        Assert.Equal("Réglée", RegleFacturation.Etat(false, 100, 0, auj, 3, auj).Etat);
-        Assert.Equal("Avoir", RegleFacturation.Etat(true, -100, -100, auj, 0, auj).Etat);
-        Assert.Equal("Annulée par avoir", RegleFacturation.Etat(false, 100, 0, auj, 0, auj, avoirs: -100).Etat);
-        Assert.Equal("Avoir à rembourser", RegleFacturation.Etat(false, 100, -40, auj, 0, auj, avoirs: -40).Etat);
-        Assert.Equal("Échue", RegleFacturation.Etat(false, 100, 60, auj.AddDays(-1), 0, auj, avoirs: -40).Etat);   // avoir partiel : pas un règlement
+        Assert.Equal("À échoir", RegleFacturation.Etat(false, 100, 100, auj, null, auj).Etat);
+        Assert.Equal("Échue", RegleFacturation.Etat(false, 100, 100, auj.AddDays(-1), null, auj).Etat);
+        Assert.Equal(("Relance 2", "#DC2626"), RegleFacturation.Etat(false, 100, 100, auj.AddDays(-20), "Relance 2", auj));
+        Assert.Equal(("Huissier", "#7F1D1D"), RegleFacturation.Etat(false, 100, 100, auj.AddDays(-90), "Huissier", auj, etapeFinale: true));
+        Assert.Equal("Partielle — Relance 1", RegleFacturation.Etat(false, 100, 40, auj, "Relance 1", auj).Etat);
+        Assert.Equal("Réglée en partie", RegleFacturation.Etat(false, 100, 40, auj, null, auj).Etat);
+        Assert.Equal("Réglée", RegleFacturation.Etat(false, 100, 0, auj, "Relance 3", auj).Etat);
+        Assert.Equal("Avoir", RegleFacturation.Etat(true, -100, -100, auj, null, auj).Etat);
+        Assert.Equal("Annulée par avoir", RegleFacturation.Etat(false, 100, 0, auj, null, auj, avoirs: -100).Etat);
+        Assert.Equal("Avoir à rembourser", RegleFacturation.Etat(false, 100, -40, auj, null, auj, avoirs: -40).Etat);
+        Assert.Equal("Échue", RegleFacturation.Etat(false, 100, 60, auj.AddDays(-1), null, auj, avoirs: -40).Etat);   // avoir partiel : pas un règlement
     }
 
     [Fact]
@@ -162,9 +191,9 @@ public class FacturationTests
     public void Lettre_de_relance_et_mise_en_demeure()
     {
         var c = new ClientFactureDoc("ATLAN33MER", new AdresseDoc("ATLANTIQUE FRET", ["12 avenue de l'Europe"], "33700", "Mérignac", "FR"), null, null, null);
-        for (var n = 1; n <= 4; n++)
+        foreach (var (etape, objet) in new[] { ("Relance 1", "Relance n° 1 — factures impayées"), ("Mise en demeure", "MISE EN DEMEURE DE PAYER"), ("Huissier", null) })
         {
-            var r = new RelanceDoc(n, c, new DateTime(2026, 12, 8), "Texte de relance", [new("26000001", new(2026, 10, 1), new(2026, 10, 1), 360, 360)],
+            var r = new RelanceDoc(etape, objet, c, new DateTime(2026, 12, 8), "Texte de relance", [new("26000001", new(2026, 10, 1), new(2026, 10, 1), 360, 360)],
                 "Conditions", Societe(), null, null);
             Assert.True(PdfTraceur.Produire(new GabaritRelance(r)).Length > 1000);
         }
@@ -179,5 +208,15 @@ public class FacturationTests
         Assert.Equal("Paiement à l'échéance indiquée. Pas d'escompte.", RegleFacturation.Conditions(texte, null, null));
         Assert.Equal("Texte libre", RegleFacturation.Conditions("Texte libre", new DateTime(2026, 12, 11), new DateTime(2027, 1, 31)));
         Assert.Null(RegleFacturation.Conditions(null, null, null));
+    }
+
+    [Fact]
+    public void Facture_a_l_adresse_de_facturation_CMR_avec_ou_a_part_au_contact()
+    {
+        Assert.Equal(new PlanEnvoi("compta@x.fr", "compta@x.fr", false), PlanEnvoi.Calculer("compta@x.fr", "contact@x.fr", false));
+        Assert.Equal(new PlanEnvoi("compta@x.fr", "contact@x.fr", true), PlanEnvoi.Calculer("compta@x.fr", "contact@x.fr", true));
+        Assert.Equal(new PlanEnvoi("contact@x.fr", "contact@x.fr", false), PlanEnvoi.Calculer(" ", "contact@x.fr", false));   // pas d'adresse de facturation
+        Assert.Equal(new PlanEnvoi("compta@x.fr", "compta@x.fr", true), PlanEnvoi.Calculer("compta@x.fr", null, true));      // pas de contact : même adresse
+        Assert.Equal(new PlanEnvoi(null, null, false), PlanEnvoi.Calculer(null, "", false));
     }
 }

@@ -75,7 +75,7 @@ public sealed class DepotTiers(Base b)
         ("facturable_defaut", nameof(FicheTiers.FacturableDefaut)), ("service_defaut_id", nameof(FicheTiers.ServiceDefautId)), ("langue", nameof(FicheTiers.Langue)),
         ("ref_facture_obligatoire", nameof(FicheTiers.RefFactureObligatoire)), ("ref_facture_libelle", nameof(FicheTiers.RefFactureLibelle)),
         ("hayon_defaut", nameof(FicheTiers.HayonDefaut)), ("palettes_europe_defaut", nameof(FicheTiers.PalettesEuropeDefaut)),
-        ("adr_defaut", nameof(FicheTiers.AdrDefaut)), ("cmr_jointes_facture_defaut", nameof(FicheTiers.CmrJointesFactureDefaut)),
+        ("adr_defaut", nameof(FicheTiers.AdrDefaut)), ("cmr_jointes_facture_defaut", nameof(FicheTiers.CmrJointesFactureDefaut)), ("cmr_mail_separe", nameof(FicheTiers.CmrMailSepare)),
         ("delai_paiement_jours", nameof(FicheTiers.DelaiPaiementJours)), ("fin_de_mois", nameof(FicheTiers.FinDeMois)), ("regime_tva", nameof(FicheTiers.RegimeTva)),
         ("mode_reglement_id", nameof(FicheTiers.ModeReglementId)),
         ("compte_general_client", nameof(FicheTiers.CompteGeneralClient)), ("compte_auxiliaire_client", nameof(FicheTiers.CompteAuxiliaireClient)),

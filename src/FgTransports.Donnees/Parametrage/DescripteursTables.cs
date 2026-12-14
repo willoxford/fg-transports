@@ -85,6 +85,8 @@ public static class DescripteursTables
         [
             new("nom", "Nom", Obligatoire: true, Largeur: 200),
             new("est_admin", "Administrateur (tous les droits)", TypeColonne.Booleen, Largeur: 200),
+            new("alerte_recouvrement", "Alerte recouvrement du matin", TypeColonne.Booleen, Largeur: 190,
+                Aide: "Chaque matin, à l'heure du paramètre « recouvrement.alerte_heure », ces comptes voient les relances à faire"),
             Ordre, Actif,
         ], "ordre, nom", "Les droits de chaque type de compte se règlent dans « Droits par type de compte »."),
 
@@ -209,6 +211,17 @@ public static class DescripteursTables
             new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
             Ordre, Actif,
         ], "ordre, code"),
+
+        new("etapes_recouvrement", "Étapes de recouvrement", "Facturation", Param,
+        [
+            new("code", "Code", Obligatoire: true, Largeur: 140, Majuscules: true),
+            new("libelle", "Étape", Obligatoire: true, Largeur: 150, Aide: "Nom de la colonne dans le suivi des factures"),
+            new("jours", "Jours après l'échéance", TypeColonne.Entier, Largeur: 150, Aide: "Vide : étape notée à la main, jamais proposée toute seule (huissier…)"),
+            new("objet_lettre", "Objet de la lettre", Largeur: 220),
+            new("texte", "Texte de la lettre", TypeColonne.TexteLong, Largeur: 360, Aide: "Vide : pas de lettre pour cette étape"),
+            Ordre, Actif,
+        ], "ordre, id", "Procédure de recouvrement des factures impayées, dans l'ordre : chaque étape devient une colonne du suivi des factures. "
+                        + "Une étape est proposée quand la précédente est faite et que son délai après l'échéance est atteint."),
 
         new("etats_factures_fournisseurs", "États des factures sous-traitants", "Facturation", Param,
         [

@@ -7,8 +7,8 @@ using FgTransports.Donnees.Depots;
 namespace FgTransports.Client.Vues;
 
 /// <summary>
-/// Relances proposées à la date du jour (échéance + 7, 15, 30, 45 jours, paramétrable), une ligne par client et par niveau :
-/// lettre PDF (la 4ᵉ est une mise en demeure), impression ou brouillon Outlook avec la lettre et les factures.
+/// Étapes de recouvrement à faire aujourd'hui (réglées dans Paramètres › Étapes de recouvrement), une ligne par client et par étape :
+/// lettre PDF, impression ou brouillon Outlook avec la lettre et les factures.
 /// </summary>
 public partial class FenetreRelances : Window
 {
@@ -26,11 +26,12 @@ public partial class FenetreRelances : Window
     private async Task ChargerAsync() => await Dialogues.EssayerAsync(async () =>
     {
         if (_ctx is null) return;
-        var jours = RegleFacturation.DelaisRelances(await new DepotImpressions(_ctx.Base).ParametreAsync("relance.jours", "7;15;30;45"));
+        var etapes = Recouvrement.Ordonner(await _ctx.Facturation.EtapesRecouvrementAsync());
         var liste = await _ctx.Facturation.RelancesAsync(DateTime.Today);
         Grille.ItemsSource = liste;
-        Explication.Text = $"{liste.Count} relance(s) à faire aujourd'hui. Une facture non réglée est relancée {string.Join(", ", jours.Select(j => $"+{j}"))} jours après son échéance "
-                           + "(réglage « relance.jours » dans Paramètres). Une relance est notée faite quand vous préparez le mail ou imprimez la lettre.";
+        Explication.Text = $"{liste.Count} relance(s) à faire aujourd'hui. Procédure : "
+                           + string.Join(" › ", etapes.Select(e => e.Jours is int j ? $"{e.Libelle} (+{j} j)" : $"{e.Libelle} (à la main)"))
+                           + " — réglable dans Paramètres › Étapes de recouvrement. Une étape est notée faite quand vous préparez le mail ou imprimez la lettre.";
     });
 
     private List<RelanceProposee> Selection()
@@ -41,12 +42,14 @@ public partial class FenetreRelances : Window
     }
 
     private async Task NoterAsync(RelanceProposee r)
-        => await _ctx!.Facturation.NoterSuiviAsync(r.Factures.Select(f => f.Id).ToList(), $"RELANCE{r.Niveau}");
+        => await _ctx!.Facturation.NoterRecouvrementAsync(r.Factures.Select(f => f.Id).ToList(), r.Etape.Id);
 
     private async void Visualiser_Click(object sender, RoutedEventArgs e)
     {
         if (_ctx is null) return;
-        foreach (var r in Selection())
+        var sel = Selection();
+        if (sel.Any(r => !r.Etape.AvecLettre)) Dialogues.Info("Certaines étapes choisies n'ont pas de lettre (texte vide dans les paramètres).");
+        foreach (var r in sel.Where(r => r.Etape.AvecLettre))
             await Dialogues.EssayerAsync(async () => Impression.Apercu(new GabaritRelance(await _ctx.Facturation.LettreRelanceAsync(r, DateTime.Today))));
     }
 
@@ -55,7 +58,8 @@ public partial class FenetreRelances : Window
         if (_ctx is null) return;
         var sel = Selection();
         var n = 0;
-        foreach (var r in sel)
+        if (sel.Any(r => !r.Etape.AvecLettre)) Dialogues.Info("Certaines étapes choisies n'ont pas de lettre : notez-les avec « Noter comme faite ».");
+        foreach (var r in sel.Where(r => r.Etape.AvecLettre))
             await Dialogues.EssayerAsync(async () =>
             {
                 if (Impression.Imprimer(new GabaritRelance(await _ctx.Facturation.LettreRelanceAsync(r, DateTime.Today)), null) is not null)
@@ -76,11 +80,13 @@ public partial class FenetreRelances : Window
             var objet = await imp.ParametreAsync("relance.objet_mail", "Relance : facture(s) impayée(s)");
             foreach (var r in sel)
             {
-                var lettre = Impression.EnregistrerPdf(new GabaritRelance(await _ctx.Facturation.LettreRelanceAsync(r, DateTime.Today)));
-                var pieces = new List<string> { lettre };
+                var pieces = new List<string>();
+                if (r.Etape.AvecLettre)
+                    pieces.Add(Impression.EnregistrerPdf(new GabaritRelance(await _ctx.Facturation.LettreRelanceAsync(r, DateTime.Today))));
                 foreach (var f in r.Factures) pieces.Add(await EnvoiFactures.PdfAsync(_ctx, f.Id, f.Numero, f.EstAvoir));
-                var texte = (await imp.ParametreAsync($"relance.texte{r.Niveau}")) + "\n\nVous trouverez ci-joint notre courrier et les factures concernées.\n\nCordialement,";
-                Impression.BrouillonOutlook(r.Email, $"{objet} — {r.Liste}", "Bonjour,\n\n" + texte, pieces);
+                var texte = (r.Etape.Texte ?? "") + "\n\nVous trouverez ci-joint "
+                            + (r.Etape.AvecLettre ? "notre courrier et les factures concernées" : "les factures concernées") + ".\n\nCordialement,";
+                Impression.BrouillonOutlook(r.Email, $"{objet} — {r.Etape.Libelle} — {r.Liste}", "Bonjour,\n\n" + texte, pieces);
                 await NoterAsync(r);
                 n++;
             }

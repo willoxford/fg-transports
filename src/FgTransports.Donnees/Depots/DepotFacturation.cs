@@ -64,9 +64,36 @@ public sealed class LigneSuiviFacture
     /// <summary>Total (négatif) des avoirs faits sur cette facture.</summary>
     public decimal Avoirs { get; set; }
     public bool EstAvoir => Nature == "AVOIR";
-    public int Relances => new[] { Relance1Le, Relance2Le, Relance3Le, Relance4Le }.TakeWhile(r => r is not null).Count();
-    public string Etat => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today, Avoirs).Etat;
-    public string Couleur => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, Relances, DateTime.Today, Avoirs).Couleur;
+    /// <summary>Étapes de recouvrement faites (identifiant de l'étape → date), lues en JSON dans la vue.</summary>
+    public string Etapes
+    {
+        get => _etapesJson;
+        set
+        {
+            _etapesJson = value ?? "{}";
+            var lu = string.IsNullOrWhiteSpace(_etapesJson) ? null : JsonSerializer.Deserialize<Dictionary<string, DateTime>>(_etapesJson);
+            EtapesFaites = (lu ?? []).ToDictionary(kv => long.Parse(kv.Key), kv => kv.Value);
+            DatesEtapes = (lu ?? []).ToDictionary(kv => kv.Key, kv => (DateTime?)kv.Value);
+        }
+    }
+    private string _etapesJson = "{}";
+    public IReadOnlyDictionary<long, DateTime> EtapesFaites { get; private set; } = new Dictionary<long, DateTime>();
+    /// <summary>Pour les colonnes du suivi : une colonne par étape (clé = identifiant de l'étape).</summary>
+    public Dictionary<string, DateTime?> DatesEtapes { get; private set; } = [];
+    /// <summary>Procédure en vigueur (étapes actives dans l'ordre), posée au chargement.</summary>
+    public IReadOnlyList<EtapeRecouvrement> Procedure { get; set; } = [];
+    public EtapeRecouvrement? DerniereEtape => Recouvrement.Derniere(Procedure, EtapesFaites);
+    public string? EmailFacturation { get; set; }
+    public string? EmailContact { get; set; }
+    public bool CmrMailSepare { get; set; }
+    /// <summary>Où partent la facture et les CMR (fiche du client).</summary>
+    public PlanEnvoi Envoi => PlanEnvoi.Calculer(EmailFacturation ?? Email, EmailContact, CmrMailSepare);
+    public string EnvoiCmr => !CmrJointes ? "Non" : Envoi.CmrAPart ? $"À part : {Envoi.AdresseCmr ?? "(pas d'adresse)"}" : "Avec la facture";
+    private (string Etat, string Couleur) EtatCouleur
+        => RegleFacturation.Etat(EstAvoir, TotalTtc, Reste, DateEcheance, DerniereEtape?.Libelle, DateTime.Today, Avoirs,
+                                 DerniereEtape is { } d && Procedure.Count > 0 && Procedure[^1] == d);
+    public string Etat => EtatCouleur.Etat;
+    public string Couleur => EtatCouleur.Couleur;
     public string EcheanceTexte => DateEcheance <= DateFacture ? "À réception" : DateEcheance.ToString("dd/MM/yyyy");
     public DateTime? EnvoyeeLeLocal => EnvoyeeLe?.ToLocalTime();
 }
@@ -89,9 +116,10 @@ public sealed class LigneReglement
     public string Type => Sens == "REMBOURSEMENT" ? "Remboursement" : "Encaissement";
 }
 
-/// <summary>Relance proposée : un client, un niveau (1 à 4), ses factures concernées.</summary>
-public sealed record RelanceProposee(long TiersId, string TiersCode, string? TiersNom, string? Email, int Niveau, IReadOnlyList<LigneSuiviFacture> Factures)
+/// <summary>Relance proposée : un client, une étape de recouvrement, ses factures concernées.</summary>
+public sealed record RelanceProposee(long TiersId, string TiersCode, string? TiersNom, string? Email, EtapeRecouvrement Etape, IReadOnlyList<LigneSuiviFacture> Factures)
 {
+    public string EtapeLibelle => Etape.Libelle;
     public decimal Total => Factures.Sum(f => f.Reste);
     public string Liste => string.Join(", ", Factures.Select(f => f.Numero));
 }
@@ -300,41 +328,81 @@ public sealed class DepotFacturation(Base b)
     // ------------------------------------------------------------------ suivi et relances
 
     public async Task<IReadOnlyList<LigneSuiviFacture>> SuiviAsync(DateTime? du = null, DateTime? au = null, long? tiersId = null, bool seulementNonReglees = false)
-        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneSuiviFacture>(
+    {
+        var procedure = Recouvrement.Ordonner(await EtapesRecouvrementAsync());
+        var lignes = (await b.AvecConnexionAsync(c => c.QueryAsync<LigneSuiviFacture>(
             """
             select * from fg.v_factures_suivi
             where (@du::date is null or date_facture >= @du::date) and (@au::date is null or date_facture <= @au::date)
               and (@tiersId::bigint is null or tiers_id = @tiersId) and (not @seulementNonReglees or reste <> 0)
             order by date_facture desc, numero desc
             """, new { du, au, tiersId, seulementNonReglees }))).AsList();
+        foreach (var l in lignes) l.Procedure = procedure;
+        return lignes;
+    }
+
+    /// <summary>Factures et avoirs émis mais pas encore envoyés au client.</summary>
+    public async Task<IReadOnlyList<LigneSuiviFacture>> AEnvoyerAsync()
+    {
+        var procedure = Recouvrement.Ordonner(await EtapesRecouvrementAsync());
+        var lignes = (await b.AvecConnexionAsync(c => c.QueryAsync<LigneSuiviFacture>(
+            "select * from fg.v_factures_suivi where envoyee_le is null order by tiers_code, numero"))).AsList();
+        foreach (var l in lignes) l.Procedure = procedure;
+        return lignes;
+    }
+
+    /// <summary>Nombre de factures émises pas encore envoyées.</summary>
+    public Task<int> NombreAEnvoyerAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select count(*) from fg.factures where envoyee_le is null"));
 
     public Task NoterSuiviAsync(IReadOnlyCollection<long> factures, string quoi, DateTime? quand = null)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.noter_suivi_facture(@factures, @quoi, coalesce(@quand, now()))",
             new { factures = factures.ToArray(), quoi, quand = quand is { } q ? new DateTimeOffset(q) : (DateTimeOffset?)null }));
 
-    /// <summary>Relances à faire à la date donnée, regroupées par client et par niveau.</summary>
+    /// <summary>Toutes les étapes de recouvrement (actives ou non), dans l'ordre réglé.</summary>
+    public async Task<IReadOnlyList<EtapeRecouvrement>> EtapesRecouvrementAsync()
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<(long, string, string, int, int?, string?, string?, bool)>(
+                "select id, code, libelle, ordre, jours, objet_lettre, texte, actif from fg.etapes_recouvrement order by ordre, id")))
+            .Select(e => new EtapeRecouvrement(e.Item1, e.Item2, e.Item3, e.Item4, e.Item5, e.Item6, e.Item7, e.Item8)).ToList();
+
+    /// <summary>Note une étape de recouvrement comme faite (à la date donnée) sur des factures.</summary>
+    public Task NoterRecouvrementAsync(IReadOnlyCollection<long> factures, long etapeId, DateTime? le = null)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.noter_recouvrement(@factures, @etapeId, @le::date)",
+            new { factures = factures.ToArray(), etapeId, le = (le ?? DateTime.Today).Date }));
+
+    /// <summary>Retire une étape notée par erreur.</summary>
+    public Task RetirerRecouvrementAsync(IReadOnlyCollection<long> factures, long etapeId)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.retirer_recouvrement(@factures, @etapeId)",
+            new { factures = factures.ToArray(), etapeId }));
+
+    /// <summary>Étapes à faire à la date donnée, regroupées par client et par étape.</summary>
     public async Task<IReadOnlyList<RelanceProposee>> RelancesAsync(DateTime aujourdhui)
     {
-        var delais = RegleFacturation.DelaisRelances(await new DepotImpressions(b).ParametreAsync("relance.jours", "7;15;30;45"));
         var ouvertes = (await SuiviAsync(seulementNonReglees: true)).Where(f => !f.EstAvoir && f.Reste > 0);
         return ouvertes
-            .Select(f => (f, n: RegleFacturation.RelanceDue(f.DateEcheance, f.Reste, [f.Relance1Le, f.Relance2Le, f.Relance3Le, f.Relance4Le], delais, aujourdhui)))
-            .Where(x => x.n > 0)
-            .GroupBy(x => (x.f.TiersId, x.n))
-            .Select(g => new RelanceProposee(g.Key.TiersId, g.First().f.TiersCode, g.First().f.TiersNom, g.First().f.Email, g.Key.n,
-                g.Select(x => x.f).OrderBy(f => f.DateFacture).ToList()))
-            .OrderBy(r => r.TiersCode).ThenBy(r => r.Niveau).ToList();
+            .Select(f => (f, e: Recouvrement.Due(f.DateEcheance, f.Reste, f.Procedure, f.EtapesFaites, aujourdhui)))
+            .Where(x => x.e is not null)
+            .GroupBy(x => (x.f.TiersId, x.e!.Id))
+            .Select(g => new RelanceProposee(g.Key.TiersId, g.First().f.TiersCode, g.First().f.TiersNom, g.First().f.EmailFacturation ?? g.First().f.Email,
+                g.First().e!, g.Select(x => x.f).OrderBy(f => f.DateFacture).ToList()))
+            .OrderBy(r => r.TiersCode).ThenBy(r => r.Etape.Ordre).ToList();
+    }
+
+    /// <summary>Alerte du matin : la personne connectée la reçoit-elle, et à quelle heure ?</summary>
+    public async Task<TimeSpan?> HeureAlerteRecouvrementAsync()
+    {
+        var pourMoi = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<bool>("select fg.alerte_recouvrement_pour_moi()"));
+        return pourMoi ? Recouvrement.HeureAlerte(await new DepotImpressions(b).ParametreAsync("recouvrement.alerte_heure", "08:00")) : null;
     }
 
     public async Task<RelanceDoc> LettreRelanceAsync(RelanceProposee r, DateTime date)
     {
         var t = await new DepotTiers(b).LireAsync(r.TiersId) ?? throw new ErreurMetier("Client introuvable.");
-        var imp = new DepotImpressions(b);
         var (soc, iban, bic) = await SocieteAsync();
-        return new RelanceDoc(r.Niveau, new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, null), date,
-            await imp.ParametreAsync($"relance.texte{r.Niveau}"),
+        return new RelanceDoc(r.Etape.Libelle, r.Etape.ObjetLettre, new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, null), date,
+            r.Etape.Texte ?? "",
             r.Factures.Select(f => new LigneRelanceDoc(f.Numero, f.DateFacture, f.DateEcheance, f.TotalTtc, f.Reste)).ToList(),
-            RegleFacturation.Conditions(await imp.ParametreAsync("facture.conditions"), null, null), soc, iban, bic);
+            RegleFacturation.Conditions(await new DepotImpressions(b).ParametreAsync("facture.conditions"), null, null), soc, iban, bic);
     }
 
     // ------------------------------------------------------------------ règlements

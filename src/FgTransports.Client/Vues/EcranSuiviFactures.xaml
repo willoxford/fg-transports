@@ -21,6 +21,8 @@
                     <Button x:Name="BoutonEnvoyee" Content="Marquer envoyée" Tag="&#xE73E;" Click="MarquerEnvoyee_Click" />
                     <Button x:Name="BoutonAvoir" Content="Faire un avoir…" Tag="&#xE7A7;" Margin="6,0" Click="Avoir_Click" />
                     <Button x:Name="BoutonRelances" Content="Relances…" Tag="&#xEA8F;" Click="Relances_Click" />
+                    <Button x:Name="BoutonEtape" Content="Noter une étape…" Tag="&#xE70F;" Margin="6,0,0,0" Click="Etape_Click"
+                            ToolTip="Noter (ou retirer) une étape de recouvrement sur les factures choisies : appel, huissier…" />
                     <Button x:Name="BoutonExport" Content="Export comptable EBP…" Tag="&#xE8B5;" Margin="6,0" Click="ExportEbp_Click" />
                     <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
                 </WrapPanel>
@@ -50,7 +52,6 @@
                 <DataGridTextColumn Header="Réglé" Binding="{Binding Regle, StringFormat=N2}" SortMemberPath="Regle" Width="80" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Reste dû" Binding="{Binding Reste, StringFormat=N2}" SortMemberPath="Reste" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Envoyée le" Binding="{Binding EnvoyeeLeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="EnvoyeeLe" Width="80" />
-                <DataGridTextColumn Header="Relances" Binding="{Binding Relances}" SortMemberPath="Relances" Width="62" />
                 <DataGridTextColumn Header="Exportée" Binding="{Binding ExporteeLe, StringFormat=dd/MM/yyyy}" SortMemberPath="ExporteeLe" Width="80" />
                 <DataGridTextColumn Header="TVA" Binding="{Binding RegimeTva}" SortMemberPath="RegimeTva" Width="65" />
                 <DataGridTextColumn Header="Origine" Binding="{Binding FactureOrigine}" SortMemberPath="FactureOrigine" Width="80" />

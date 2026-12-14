@@ -181,7 +181,7 @@ public static class EssaiAutomatique
             if (relances.Count > 0)
             {
                 var lettre = Impression.EnregistrerPdf(new Documents.GabaritRelance(await ctx.Facturation.LettreRelanceAsync(relances[0], DateTime.Today)));
-                Etape($"Lettre de relance {relances[0].Niveau} pour {relances[0].TiersCode} : PDF {new FileInfo(lettre).Length / 1024} Ko");
+                Etape($"Lettre « {relances[0].Etape.Libelle} » pour {relances[0].TiersCode} : PDF {new FileInfo(lettre).Length / 1024} Ko");
             }
             new FenetreRelances(ctx) { Owner = fenetre }.Show();
             await Task.Delay(1500);

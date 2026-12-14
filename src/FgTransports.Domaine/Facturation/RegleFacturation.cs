@@ -49,36 +49,18 @@ public static class RegleFacturation
             .Select(g => (g.Key, g.Sum(x => x.MontantHt), Math.Round(g.Sum(x => x.MontantHt) * g.Key / 100m, 2, MidpointRounding.AwayFromZero)))
             .ToList();
 
-    /// <summary>Délais des relances 1 à 4 après l'échéance (paramètre « 7;15;30;45 »).</summary>
-    public static int[] DelaisRelances(string? parametre)
-    {
-        var d = (parametre ?? "").Split(';', ',', ' ').Select(x => int.TryParse(x.Trim(), out var n) ? n : -1).Where(n => n >= 0).Take(4).ToArray();
-        return d.Length == 4 ? d : [7, 15, 30, 45];
-    }
-
-    /// <summary>
-    /// Relance à faire aujourd'hui pour une facture (0 = aucune) : la suivante après la dernière faite,
-    /// si son délai depuis l'échéance est atteint et qu'il reste quelque chose à payer.
-    /// </summary>
-    public static int RelanceDue(DateTime echeance, decimal reste, DateTime?[] relancesFaites, int[] delais, DateTime aujourdhui)
-    {
-        if (reste <= 0) return 0;
-        var faites = relancesFaites.TakeWhile(r => r is not null).Count();
-        if (faites >= 4) return 0;
-        return aujourdhui.Date >= echeance.Date.AddDays(delais[faites]) ? faites + 1 : 0;
-    }
-
     /// <summary>État d'une facture dans le suivi, et sa couleur.</summary>
     /// <param name="avoirs">Total (négatif) des avoirs faits sur la facture : ils viennent en déduction de ce qui est dû.</param>
-    public static (string Etat, string Couleur) Etat(bool avoir, decimal ttc, decimal reste, DateTime echeance, int relances, DateTime aujourdhui,
-        decimal avoirs = 0)
+    /// <param name="etape">Libellé de la dernière étape de recouvrement faite (relance 1, huissier…), ou rien.</param>
+    /// <param name="etapeFinale">Vrai si c'est la dernière étape de la procédure.</param>
+    public static (string Etat, string Couleur) Etat(bool avoir, decimal ttc, decimal reste, DateTime echeance, string? etape, DateTime aujourdhui,
+        decimal avoirs = 0, bool etapeFinale = false)
     {
         if (avoir) return ("Avoir", "#6B7280");
         if (reste < 0) return ("Avoir à rembourser", "#6B7280");
         if (reste == 0) return (avoirs != 0 && ttc + avoirs == 0 ? "Annulée par avoir" : "Réglée", "#16A34A");
-        if (reste != ttc + avoirs) return (relances > 0 ? $"Partielle — relance {relances}" : "Réglée en partie", "#F59E0B");
-        if (relances >= 4) return ("Mise en demeure", "#7F1D1D");
-        if (relances > 0) return ($"Relance {relances}", "#DC2626");
+        if (reste != ttc + avoirs) return (etape is not null ? $"Partielle — {etape}" : "Réglée en partie", "#F59E0B");
+        if (etape is not null) return (etape, etapeFinale ? "#7F1D1D" : "#DC2626");
         if (aujourdhui.Date > echeance.Date) return ("Échue", "#EA580C");
         return ("À échoir", "#3B82F6");
     }

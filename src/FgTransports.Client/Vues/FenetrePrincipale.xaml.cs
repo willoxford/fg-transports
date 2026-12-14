@@ -188,6 +188,8 @@ public partial class FenetrePrincipale : Window
             ctx.AbonnerTable("sauvegardes", ch => { _ = VerifierSauvegardesAsync(); });
             Loaded += async (_, _) => await VerifierSauvegardesAsync();
         }
+        // Alerte du matin du recouvrement (types de compte cochés dans les paramètres).
+        ContentRendered += async (_, _) => await AlerteRecouvrement.DemarrerAsync(ctx, this);
         _suiviModifications.Tick += (_, _) => AfficherModificationsEnCours();
         _suiviModifications.Start();
         ActualiserClaude();

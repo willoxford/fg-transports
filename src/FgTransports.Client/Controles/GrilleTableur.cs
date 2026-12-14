@@ -242,8 +242,16 @@ public class GrilleTableur : DataGrid
                 courant = drv.Row.Table.Columns.Contains(nom) ? drv[nom] : null;
                 continue;
             }
-            var p = courant.GetType().GetProperty(morceau, BindingFlags.Public | BindingFlags.Instance);
+            // « DatesEtapes[12] » : une entrée d'un dictionnaire (colonnes ajoutées selon le paramétrage).
+            var crochet = morceau.IndexOf('[');
+            var nomPropriete = crochet > 0 ? morceau[..crochet] : morceau;
+            var p = courant.GetType().GetProperty(nomPropriete, BindingFlags.Public | BindingFlags.Instance);
             courant = p?.GetValue(courant);
+            if (crochet > 0 && courant is System.Collections.IDictionary dico)
+            {
+                var cle = morceau[(crochet + 1)..].TrimEnd(']');
+                courant = dico.Contains(cle) ? dico[cle] : null;
+            }
         }
         return courant;
     }

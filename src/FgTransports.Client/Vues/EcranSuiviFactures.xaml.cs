@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using FgTransports.Client.Services;
+using FgTransports.Domaine.Facturation;
 using FgTransports.Domaine.Securite;
 using FgTransports.Donnees.Depots;
 using Microsoft.Win32;
@@ -27,15 +28,29 @@ public partial class EcranSuiviFactures : UserControl
         _ctx = ctx;
         Grille.Contexte = ctx;
         Du.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-3);
-        BoutonMail.IsEnabled = BoutonEnvoyee.IsEnabled = BoutonRelances.IsEnabled = ctx.Droits.A(Droits.FacturesSuivre);
+        BoutonMail.IsEnabled = BoutonEnvoyee.IsEnabled = BoutonRelances.IsEnabled = BoutonEtape.IsEnabled = ctx.Droits.A(Droits.FacturesSuivre);
         BoutonAvoir.IsEnabled = ctx.Droits.A(Droits.FacturesAvoir);
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.FacturesExporter);
-        foreach (var t in new[] { "factures", "reglements_affectations" })
+        foreach (var t in new[] { "factures", "reglements_affectations", "factures_recouvrement" })
             ctx.AbonnerTable(t, ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
         IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
-        Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
+        Loaded += async (_, _) => { if (_pret) return; await ColonnesEtapesAsync(); await ActualiserAsync(); _pret = true; };
     }
 
+    /// <summary>Une colonne par étape de recouvrement active (relance 1, mise en demeure, huissier…), dans l'ordre réglé.</summary>
+    private async Task ColonnesEtapesAsync() => await Dialogues.EssayerAsync(async () =>
+    {
+        if (_ctx is null) return;
+        var avant = Grille.Columns.FirstOrDefault(c => (c.SortMemberPath ?? "") == "ExporteeLe");
+        var position = avant is null ? Grille.Columns.Count : Grille.Columns.IndexOf(avant);
+        foreach (var e in Recouvrement.Ordonner(await _ctx.Facturation.EtapesRecouvrementAsync()))
+            Grille.Columns.Insert(position++, new DataGridTextColumn
+            {
+                Header = e.Libelle, Width = new DataGridLength(Math.Max(78, e.Libelle.Length * 7.5)), CanUserSort = false,
+                Binding = new System.Windows.Data.Binding($"DatesEtapes[{e.Id}]") { StringFormat = "dd/MM/yyyy" },
+            });
+        await Grille.ChargerDispositionAsync();
+    });
     public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
     {
         if (_ctx is null) return;
@@ -119,6 +134,14 @@ public partial class EcranSuiviFactures : UserControl
         if (_ctx is null) return;
         new FenetreRelances(_ctx) { Owner = Window.GetWindow(this) }.ShowDialog();
         _ = ActualiserAsync();
+    }
+
+    private async void Etape_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var sel = Selection.Where(f => !f.EstAvoir).ToList();
+        if (sel.Count == 0) { Dialogues.Info("Choisissez la ou les factures concernées."); return; }
+        if (new FenetreEtapeRecouvrement(_ctx, sel) { Owner = Window.GetWindow(this) }.ShowDialog() == true) await ActualiserAsync();
     }
 
     private async void ExportEbp_Click(object sender, RoutedEventArgs e)

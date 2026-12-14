@@ -264,6 +264,18 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 - ✅ Les factures arrivent dans EBP par **import d'un fichier exporté de Winfret**. Le nouveau logiciel devra produire **le même format**.
 - ❓ Récupérer un **exemple de fichier d'export** (et savoir où, dans Winfret, la comptable le génère).
 
+
+### Flux de facturation (Ludovic, 14/12/2026)
+- Le dernier groupage est la livraison. Quand le dossier sort des plannings, il passe « à facturer ».
+- Les secrétaires scannent toutes les CMR ; le logiciel doit les lire (code-barres ou numéro 106… en haut) et les ranger
+  dans le bon dossier. Avec CMR → LIVRÉ ; sans CMR → reste OTCLIENT, et reste dans les plannings. Les dossiers sont en
+  106xxxxxx, un jour en 107.
+- Envoi par mail de la facture + CMR, ou de la facture seule. Certains clients veulent les CMR à une autre adresse :
+  adresses réglées sur chaque tiers (contact, facturation).
+- Une fois envoyée, la facture va dans le suivi des factures : colonnes relance 1, 2, 3, huissier… ; ordre des étapes
+  inconnu pour l'instant, donc réglable dans l'admin.
+- Alerte chaque matin, heure réglable, pour les comptes Compta, Secrétariat et Direction (types réglables dans l'admin).
+
 ## 16. Ce qu'il regarde (pilotage)
 
 - ✅ **Métrages, lots, CA.** (Cf. repères de rentabilité en CA par jour ouvré.)

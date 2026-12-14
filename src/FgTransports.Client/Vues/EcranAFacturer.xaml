@@ -12,6 +12,8 @@
                                 ToolTip="Sélectionne tous les dossiers livrés jusqu'à la date de facture, sauf ceux en anomalie : une facture par client." />
                         <Button Content="Aperçu" Tag="&#xE890;" Margin="0,0,18,0" Click="Apercu_Click" />
                         <Button x:Name="BoutonGenerer" Content="Générer les factures" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="0" Click="Generer_Click" />
+                        <Button x:Name="BoutonAEnvoyer" Content="Factures à envoyer" Tag="&#xE715;" Margin="6,0,0,0" Click="AEnvoyer_Click"
+                                ToolTip="Factures émises pas encore envoyées au client : facture + CMR selon la fiche du client." />
                     </StackPanel>
                     <Button DockPanel.Dock="Left" Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" />
                     <Button DockPanel.Dock="Left" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
@@ -19,8 +21,8 @@
                             ToolTip="Lit le PDF du scanner et joint chaque CMR signée à son dossier (qui passe LIVRÉ)." />
                     <TextBlock DockPanel.Dock="Left" Text="Date de facture" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <DatePicker x:Name="DateFacture" DockPanel.Dock="Left" Width="125" />
-                    <CheckBox x:Name="CmrJointes" DockPanel.Dock="Left" Content="Joindre les CMR signées au mail" VerticalAlignment="Center" Margin="14,0" IsChecked="True"
-                              ToolTip="Coché par défaut si la fiche du client le demande. Les CMR sont jointes au mail, pas imprimées sur la facture." />
+                    <CheckBox x:Name="CmrJointes" DockPanel.Dock="Left" Content="Envoyer les CMR signées" VerticalAlignment="Center" Margin="14,0" IsChecked="{x:Null}" IsThreeState="True"
+                              ToolTip="Grisée (par défaut) : selon la fiche de chaque client. Les CMR partent avec la facture ou dans un mail à part, comme réglé sur la fiche." />
                 </DockPanel>
                 <TextBlock x:Name="Resume" Margin="0,8,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock Foreground="{StaticResource TexteDiscret}" Margin="0,2,0,0" TextWrapping="Wrap"

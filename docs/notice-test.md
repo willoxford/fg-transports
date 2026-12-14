@@ -533,3 +533,19 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 3. Groupez sa ramasse : il apparaît dans Traction destination Lille.
 4. Groupez sa traction : il apparaît dans Distribution Lille (livraison).
 5. Nouveau dossier STOCK OUT : il arrive directement en livraison.
+
+29. CMR SCANNÉES, ENVOI DES FACTURES, RECOUVREMENT (version 1.29.0)
+1. Imprimez la CMR d'un dossier livré à faire (ou d'un dossier OTCLIENT), scannez-la en PDF.
+2. À facturer › « Ranger les CMR scannées… » › « Choisir le scan… » : la page est reconnue, la colonne Dossier montre
+   son numéro. Une page non reconnue : tapez le numéro du dossier dans la colonne Dossier.
+3. « Ranger les CMR reconnues » : le dossier passe LIVRÉ et arrive dans À facturer, la CMR est dans ses documents.
+4. Fiche d'un client, onglet facturation : mettez un e-mail de facturation et un e-mail de contact différents,
+   cochez « CMR dans un mail à part, à l'e-mail du contact ».
+5. Générez sa facture. Le bouton « Factures à envoyer (1) » apparaît. Ouvrez-le : les deux adresses sont affichées.
+   « Préparer les mails » : deux brouillons Outlook (la facture, puis les CMR).
+6. Paramètres › Étapes de recouvrement : Relance 1, 2, 3, Mise en demeure, Huissier. Changez un délai ou un texte.
+7. Suivi des factures : une colonne par étape. Choisissez une facture › « Noter une étape… » › Huissier : l'état
+   passe « Huissier » en rouge foncé. « Retirer l'étape » pour revenir en arrière.
+8. Paramètres › Types de compte : « Alerte recouvrement du matin » est cochée pour Compta, Secrétariat, Direction.
+   Paramètres divers › « recouvrement.alerte_heure » : mettez l'heure qu'il est. Connectez-vous avec un compte Compta :
+   l'alerte s'affiche (s'il y a des relances à faire), une seule fois dans la journée.
