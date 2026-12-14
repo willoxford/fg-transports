@@ -268,6 +268,10 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 
 ## 17. Reprise et bascule
 
+**Principe (Ludovic, 14/12/2026).** Les imports Winfret ne doivent pas modifier le système de base : la reprise se plie
+au système, jamais l'inverse. La priorité est de faire comme Winfret ; les améliorations viendront seulement quand Ludovic
+dira qu'on y est arrivé.
+
 - ✅ Contrat Winfret annuel (a priori). Date de bascule : plus tard.
 - 💭 Numérotation à poursuivre après les derniers n° Winfret (106…, 115…, factures).
 - 💭 Lot 0 : analyser la base Winfret en lecture seule ; ne jamais saisir de vrais dossiers dans les deux logiciels à la fois ; période de test avec import de Winfret.

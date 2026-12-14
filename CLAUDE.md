@@ -20,6 +20,8 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 4. Temps réel entre les deux agences. Aucune sauvegarde ne bloque les utilisateurs. Aucun écrasement silencieux.
 5. Montants en décimal exact. Une facture émise ne se modifie jamais.
 6. La base Winfret n'est **jamais** modifiée. On la lit en lecture seule, avec un compte en lecture seule, jamais avec le compte administrateur. Aucun identifiant, mot de passe ou adresse de serveur dans le dépôt.
+7. **Les imports ne changent pas le système.** La reprise Winfret s'adapte au système, jamais l'inverse : ce qu'on voit dans les données importées ne doit pas modifier les règles, les écrans ni le raisonnement sur FG Transports.
+8. **D'abord faire comme Winfret.** Le but actuel est de reproduire Winfret à l'identique ou presque. Aucune amélioration ni changement de fonctionnement avant que Ludovic dise explicitement qu'on est arrivé au niveau de Winfret.
 
 ## Phase de test (en cours)
 - **Ne rien installer sur le serveur de l'entreprise pour l'instant.** Tout tourne en local sur le PC Windows de Ludovic (voir §3 bis du cahier des charges).
