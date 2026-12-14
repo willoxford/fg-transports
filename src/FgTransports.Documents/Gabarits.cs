@@ -144,9 +144,7 @@ public sealed class GabaritManifeste(ManifesteDoc d) : IGabarit
             t.Texte(15, 10, 110, 14, d.Chauffeur ?? "", Police.Sans(22));
             t.Texte(125, 11, 95, 6, $"Manifeste groupage n° {d.Numero}", Police.Sans(10, true));
             t.CodeBarres(232, 10, 50, 7, d.Numero);
-            t.Cadre(125, 19, 85, 5, remplissage: "#D9D9D9", trait: null);
-            t.Texte(127, 19.5, 80, 4, "Destinataire", Police.Sans(8, true));
-            t.Texte(127, 26, 85, 24, Fmt.Adresse(d.Destinataire), Police.Sans(8));
+            // Pas de cadre « Destinataire » : le groupage n'a plus de destinataire (Ludovic, 14/12/2026).
             t.Cadre(215, 19, 70, 5, remplissage: "#D9D9D9", trait: null);
             t.Texte(217, 19.5, 66, 4, "Détails du chargement", Police.Sans(8, true));
             string[] lib = ["ETD :", "ETA :", "Nb colis :", "Poids :", "Mètres linéaires :", "Semi :"];

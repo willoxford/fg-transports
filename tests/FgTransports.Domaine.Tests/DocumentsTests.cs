@@ -33,7 +33,7 @@ public class DocumentsTests
         var cmr = new CmrDoc("10676340", "BEADE TRANSPORT", Adr("BEADE TRANSPORT", "47450", "Colayrac-Saint-Cirq"), Adr("PB DEVELOPPEMENT", "62730", "Marck"),
             new DateTime(2026, 12, 1), new DateTime(2026, 12, 3), "261103849", "NR105107", [new LigneColisDoc(1, "PAL.", "Vins en cartons")], 1, 520, null, 1.2m,
             "03/12 - HAY", true, new PalettesEuropeDoc(1, null, 1, null), new AdrDoc("1203", "3", "II", "ESSENCE", "20 L"), Societe);
-        var manifeste = new ManifesteDoc("11578069", "CHRIS33CAZ", "TRACTION", Adr("MAZZARIOL 59", "59810", "LESQUIN"), DateTime.Now, DateTime.Now.AddHours(9),
+        var manifeste = new ManifesteDoc("11578069", "CHRIS33CAZ", "TRACTION", DateTime.Now, DateTime.Now.AddHours(9),
             28, 19487, 16.4m, "SR-001-AA",
             Enumerable.Range(0, 12).Select(i => new LigneManifesteDoc("BEADE TRANSPORT", $"1067634{i}", Adr("BEADE", "47450", "COLAYRAC"), Adr("PB DEV", "62730", "MARCK"),
                 "1 PAL.\n520 kg / 0,00 m3 / 1,20 ml", "03/12 - HAY")).ToList(), Societe);

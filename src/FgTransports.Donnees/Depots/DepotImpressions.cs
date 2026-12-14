@@ -210,7 +210,7 @@ public sealed class DepotImpressions(Base b)
         }
         var chauffeur = await Tiers(g.ChauffeurId);
         var semi = g.RemorqueId is { } r ? await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select immatriculation from fg.vehicules where id = @r", new { r })) : null;
-        return new ManifesteDoc(g.Numero, chauffeur?.Code, g.Nature, Adresse(await Tiers(g.DestinataireId), null), g.DateDepart, g.DateArrivee,
+        return new ManifesteDoc(g.Numero, chauffeur?.Code, g.Nature, g.DateDepart, g.DateArrivee,
             colis, poids, ml, semi, lignes, await SocieteAsync());
     }
 

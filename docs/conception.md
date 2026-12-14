@@ -513,6 +513,9 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.31.1
+- Manifeste : `ManifesteDoc` n'a plus de destinataire ; cadre « Destinataire » de l'en-tête retiré (Ludovic, 14/12/2026).
+
 ### Version 1.31.0 (migration 0036 — retours de test n°3 à 13)
 - Fiche dossier : `AlertesDossier` n'est plus affiché en bandeau pendant la saisie ; les points à vérifier partent dans
   la notification (non bloquante, qui s'efface seule) après un enregistrement réussi.

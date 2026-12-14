@@ -38,7 +38,7 @@ public sealed record CmrDoc(
 public sealed record LigneManifesteDoc(string Client, string Dossier, AdresseDoc Expediteur, AdresseDoc Destinataire,
     string Detail, string? Instructions);
 
-public sealed record ManifesteDoc(string Numero, string? Chauffeur, string Nature, AdresseDoc Destinataire, DateTime? Etd, DateTime? Eta,
+public sealed record ManifesteDoc(string Numero, string? Chauffeur, string Nature, DateTime? Etd, DateTime? Eta,
     decimal Colis, decimal Poids, decimal Ml, string? Semi, IReadOnlyList<LigneManifesteDoc> Lignes, SocieteDoc Societe);
 
 public sealed record EtiquetteDoc(string Dossier, string? CodeDestinataire, string? Departement, AdresseDoc Expediteur, string? RefBl,

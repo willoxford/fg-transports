@@ -574,3 +574,5 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 8. Paramètres › Plannings : colonne « Sens des groupages » (déjà remplie quand le planning n'a qu'un sens).
    Créez un groupage depuis ce planning : le sens est mis, départ aujourd'hui, arrivée demain, sans heure, et plus
    d'Expéditeur ni de Destinataire.
+9. (1.31.1) Imprimez le manifeste d'un groupage : plus de cadre « Destinataire » en haut ; le tableau garde le
+   destinataire de chaque dossier.
