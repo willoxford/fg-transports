@@ -1143,7 +1143,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     public bool PeutFermer()
     {
         if (_ctx is null || !IsLoaded || !Modifie) return true;
-        Dialogues.Erreur($"« {Title} » a des modifications non enregistrées. Enregistrez-le ou fermez-le avant de quitter.");
+        Dialogues.Erreur($"« {Title} » a des modifications non enregistrées. Enregistrez-le ou annulez-le avant de quitter.");
         return false;
     }
 

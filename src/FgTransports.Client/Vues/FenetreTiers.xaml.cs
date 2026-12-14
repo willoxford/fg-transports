@@ -569,7 +569,7 @@ public partial class FenetreTiers : Window, IEnregistrable
     public bool PeutFermer()
     {
         if (!Modifiee) return true;
-        Dialogues.Erreur($"La fiche « {TitreFiche.Text} » a des modifications non enregistrées. Enregistrez-la ou fermez-la avant de quitter.");
+        Dialogues.Erreur($"La fiche « {TitreFiche.Text} » a des modifications non enregistrées. Enregistrez-la ou annulez-la avant de quitter.");
         return false;
     }
 

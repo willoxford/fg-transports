@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:FgTransports.Client.Services"
         xmlns:c="clr-namespace:FgTransports.Client.Controles"
-        Title="Dossier" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Title="Dossier" Style="{StaticResource FenetreFg}" s:FermetureParBoutons.Active="True" Icon="/Ressources/fg.ico"
         Width="1180" Height="880" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterOwner"
         s:Clavier.EntreeCommeTab="True"
         AllowDrop="True" PreviewDragOver="Fenetre_PreviewDragOver" PreviewDrop="Fenetre_PreviewDrop">
@@ -71,7 +71,8 @@
                     <Button x:Name="BoutonEnregistrer" Content="Enregistrer et fermer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                     <Button x:Name="BoutonEnregistrerNouveau" Content="Enregistrer et nouveau" Tag="&#xE710;" Click="EnregistrerNouveau_Click"
                             ToolTip="Enregistre ce dossier, le ferme et en ouvre un nouveau pour le même donneur d'ordre (Ctrl+Maj+N)" />
-                    <Button Content="Fermer (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0" />
+                    <Button Content="Annuler (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0"
+                            ToolTip="Ferme sans enregistrer (demande confirmation s'il y a des modifications)" />
                 </StackPanel>
             </DockPanel>
         </Border>

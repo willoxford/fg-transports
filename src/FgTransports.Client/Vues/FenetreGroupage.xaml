@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:FgTransports.Client.Services"
         xmlns:c="clr-namespace:FgTransports.Client.Controles"
-        Title="Groupage" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Title="Groupage" Style="{StaticResource FenetreFg}" s:FermetureParBoutons.Active="True" Icon="/Ressources/fg.ico"
         Width="1150" Height="820" MinWidth="880" MinHeight="560" WindowStartupLocation="CenterOwner"
         s:Clavier.EntreeCommeTab="True">
     <Window.Resources>
@@ -23,7 +23,8 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Impressions…" Tag="&#xE749;" Click="Impressions_Click" ToolTip="Manifeste, CMR, étiquettes (Ctrl+P)" />
                     <Button x:Name="BoutonEnregistrer" Content="Enregistrer et fermer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
-                    <Button Content="Fermer (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0" />
+                    <Button Content="Annuler (Échap)" Tag="&#xE711;" Click="Fermer_Click" Margin="0"
+                            ToolTip="Ferme sans enregistrer (demande confirmation s'il y a des modifications)" />
                 </StackPanel>
             </DockPanel>
         </Border>
