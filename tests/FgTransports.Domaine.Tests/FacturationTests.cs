@@ -48,7 +48,7 @@ public class FacturationTests
     public void Etapes_de_recouvrement_dans_l_ordre_regle_apres_l_echeance()
     {
         var ech = new DateTime(2026, 11, 1);
-        var o = Recouvrement.Ordonner(Etapes.Reverse());
+        var o = Recouvrement.Ordonner(Enumerable.Reverse(Etapes));
         Assert.Equal(["RELANCE1", "RELANCE2", "MISE_EN_DEMEURE", "HUISSIER"], o.Select(e => e.Code));
         var aucune = new Dictionary<long, DateTime>();
         Assert.Null(Recouvrement.Due(ech, 100, o, aucune, ech.AddDays(6)));
