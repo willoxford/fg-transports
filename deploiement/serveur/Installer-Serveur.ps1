@@ -23,6 +23,10 @@ Get-ChildItem $kit -Recurse | Unblock-File
 $version = (Get-Content (Join-Path $kit "VERSION.txt")).Trim()
 
 Write-Host "=== Installation du serveur FG Transports $version ===" -ForegroundColor Cyan
+if (-not $SansPartageReseau -and (-not $PostesAdministration -or -not $ComptesPublication)) {
+    # Décision du 14/12/2026 : le gérant publie les mises à jour depuis son PC.
+    Write-Warning "Sans -PostesAdministration (adresse du PC du gérant) et -ComptesPublication (son compte Windows), les mises à jour ne pourront être publiées que depuis le serveur. Relancez le script avec ces deux paramètres pour qu'il puisse les publier depuis son PC."
+}
 $pgBin = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\pg_dump.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $pgBin) {
     throw "PostgreSQL n'est pas installé. Installez PostgreSQL 16 (https://www.postgresql.org/download/windows/), puis relancez ce script."

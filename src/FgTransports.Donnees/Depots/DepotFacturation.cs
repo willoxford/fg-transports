@@ -88,6 +88,8 @@ public sealed class LigneSuiviFacture
     public string? EmailFacturation { get; set; }
     public string? EmailContact { get; set; }
     public bool CmrMailSepare { get; set; }
+    /// <summary>Dossiers débloqués après cette facture (avoir et refacturation à faire).</summary>
+    public string? DossiersDebloques { get; set; }
     /// <summary>Où partent la facture et les CMR (fiche du client).</summary>
     public PlanEnvoi Envoi => PlanEnvoi.Calculer(EmailFacturation ?? Email, EmailContact, CmrMailSepare);
     public string EnvoiCmr => !CmrJointes ? "Non" : Envoi.CmrAPart ? $"À part : {Envoi.AdresseCmr ?? "(pas d'adresse)"}" : "Avec la facture";

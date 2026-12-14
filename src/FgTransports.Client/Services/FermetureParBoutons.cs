@@ -6,8 +6,9 @@ namespace FgTransports.Client.Services;
 
 /// <summary>
 /// Fenêtres de saisie (dossier, groupage, tiers…) : on ne les ferme que par leurs boutons
-/// « Enregistrer » ou « Annuler ». La croix rouge de la barre de titre est grisée, et Alt+F4
-/// ou « Fermer la fenêtre » depuis la barre des tâches sont ignorés.
+/// « Enregistrer » ou « Annuler ». La croix de la barre de titre n'apparaît plus (décision de Ludovic du 14/12/2026 :
+/// les boutons réduire / agrandir disparaissent avec elle), et Alt+F4 ou « Fermer la fenêtre » depuis la barre des
+/// tâches sont ignorés. On agrandit encore par un double-clic sur la barre de titre.
 /// La fermeture demandée par le programme (bouton, fermeture du logiciel) reste possible.
 /// </summary>
 public static class FermetureParBoutons
@@ -21,6 +22,10 @@ public static class FermetureParBoutons
 
     [DllImport("user32.dll")] private static extern IntPtr GetSystemMenu(IntPtr hwnd, bool revert);
     [DllImport("user32.dll")] private static extern bool EnableMenuItem(IntPtr menu, uint item, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] private static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr valeur);
+    private const int GwlStyle = -16;
+    private const long WsSysMenu = 0x00080000;
 
     public static readonly DependencyProperty ActiveProperty = DependencyProperty.RegisterAttached(
         "Active", typeof(bool), typeof(FermetureParBoutons), new PropertyMetadata(false, Change));
@@ -40,6 +45,9 @@ public static class FermetureParBoutons
         var hwnd = new WindowInteropHelper(w).Handle;
         if (hwnd == IntPtr.Zero) return;
         Griser(hwnd);
+        // Sans menu système, Windows ne dessine plus la croix (ni réduire / agrandir).
+        var style = GetWindowLongPtr(hwnd, GwlStyle).ToInt64();
+        SetWindowLongPtr(hwnd, GwlStyle, new IntPtr(style & ~WsSysMenu));
         HwndSource.FromHwnd(hwnd)?.AddHook((IntPtr h, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
         {
             if (msg == WmSysCommand && (wParam.ToInt64() & 0xFFF0) == ScClose)

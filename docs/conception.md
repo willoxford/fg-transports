@@ -518,6 +518,19 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.36.0 (migration 0042 — réponses de Ludovic à l'audit n°4, 14/12/2026)
+- `fg.v_a_facturer` : nouvelle anomalie « Taux de TVA manquant » (client au régime FRANCE, ligne de préfacturation non
+  nulle dont ni la ligne ni l'article n'ont de taux) ; `emettre_facture` refuse déjà les dossiers en anomalie.
+- Déclencheurs `b_valeurs` sur `dossiers` (`fg.dossier_valeurs_coherentes`) et `dossiers_marchandises` : date de
+  livraison avant l'enlèvement refusée (à la création ou quand une date change) ; quantité, poids, ml, volume, palettes
+  négatifs refusés quand ils changent (les dossiers anciens restent modifiables ailleurs). Ignorés pendant la reprise.
+- `fg.v_factures_suivi.dossiers_debloques` : numéros des dossiers débloqués après facturation (colonne du suivi) ;
+  `FenetreDossier` rappelle de faire l'avoir après l'enregistrement d'un dossier débloqué déjà facturé.
+- `FermetureParBoutons` retire `WS_SYSMENU` : la croix et les boutons réduire/agrandir disparaissent des fiches dossier,
+  groupage et tiers.
+- `Installer-Serveur.ps1` prévient si `-PostesAdministration`/`-ComptesPublication` manquent (publication depuis le PC
+  du gérant).
+
 ### Version 1.35.0 (migration 0041 — audit de nuit n°4)
 - **Cadenas sur toute modification** (demande de Ludovic, 14/12 : « on cadenasse les modifications quand une personne
   est sur une modification en cours, qu'importe la modification »). `fg.controle_verrou_fiche` teste désormais

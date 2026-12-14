@@ -98,7 +98,7 @@ public class RetoursDeTest3Tests(BaseDeTest bdd)
     {
         await using var e = await bdd.ConnecterAsync("exploit");
         var depot = new DepotDossiers(e);
-        var d = await Dossier(e, x => x.DateLivraison = DateTime.Today.AddDays(-1));
+        var d = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-1); x.DateLivraison = DateTime.Today.AddDays(-1); });
 
         // Pas encore archivé : en attente de CMR une fois sorti des plannings, et à facturer une fois livré.
         await GrouperToutAsync(e, d.Id);
@@ -133,9 +133,9 @@ public class RetoursDeTest3Tests(BaseDeTest bdd)
         await using var e = await bdd.ConnecterAsync("exploit");
         var cmr = new DepotScansCmr(e);
         var aujourdhui = await Dossier(e, x => x.DateLivraison = DateTime.Today);
-        var hier = await Dossier(e, x => x.DateLivraison = DateTime.Today.AddDays(-1));
-        var ancien = await Dossier(e, x => x.DateLivraison = DateTime.Today.AddDays(-3));
-        var encorePlanifie = await Dossier(e, x => x.DateLivraison = DateTime.Today.AddDays(-5));
+        var hier = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-1); x.DateLivraison = DateTime.Today.AddDays(-1); });
+        var ancien = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-3); x.DateLivraison = DateTime.Today.AddDays(-3); });
+        var encorePlanifie = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-5); x.DateLivraison = DateTime.Today.AddDays(-5); });
         foreach (var d in new[] { aujourdhui, hier, ancien }) await GrouperToutAsync(e, d.Id);
 
         var lignes = await cmr.AttenteCmrAsync();

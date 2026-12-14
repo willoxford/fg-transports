@@ -669,3 +669,15 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
 12. Nouveau fichier « Passer au serveur » dans le dossier de test : NE PAS l'utiliser tant que le serveur n'est pas
    installé. Il sert le jour du passage (un seul réglage : le chemin du partage du serveur) ; il propose ensuite
    « Revenir à la base de test ». Tant qu'on ne l'a pas utilisé, rien ne change.
+
+36. RÉPONSES AUX QUESTIONS DE L'AUDIT N°4 (version 1.36.0)
+1. Ouvrez un dossier, un groupage, une fiche tiers : il n'y a plus de croix en haut à droite (ni réduire/agrandir).
+   On ferme par « Enregistrer » ou « Annuler (Échap) ». Double-clic sur la barre du haut : la fenêtre s'agrandit.
+2. Paramètres › Articles : videz le taux de TVA d'un article, mettez-le sur un dossier livré d'un client français :
+   À facturer affiche « Taux de TVA manquant » et la facture est refusée. Remettez le taux : le dossier redevient
+   facturable.
+3. Dossier : mettez une date de livraison avant la date d'enlèvement › Enregistrer : refusé, avec le message.
+4. Dossier : mettez un poids, une quantité ou des mètres négatifs › Enregistrer : refusé. Une remise négative en
+   préfacturation reste possible.
+5. Débloquez un dossier facturé, modifiez-le, enregistrez : un message rappelle de faire l'avoir puis de refacturer.
+   Suivi des factures : la colonne « Débloqués (avoir à faire) » montre son numéro sur la ligne de sa facture.

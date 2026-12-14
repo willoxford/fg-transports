@@ -142,4 +142,50 @@ public class AuditNuit4Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         var ex = await Assert.ThrowsAnyAsync<Exception>(() => new DepotGasoil(e).ModifierPourcentageAsync(h, pct, v - 1));
         Assert.Contains("collègue", ex.Message);
     }
+
+    // ------------------------------------------------------------------ réponses de Ludovic (1.36.0, migration 0042)
+
+    [Fact]
+    public async Task Article_sans_taux_de_TVA_bloque_la_facture()
+    {
+        await using var e = await bdd.ConnecterAsync("admin");
+        var client = await Tiers(e, "AN4T" + Hasard()[..4]);
+        var d = await Livre(e, client, 50);
+        var code = "T" + Hasard()[..5];
+        Executer("insert into fg.articles (code, libelle) values (@code, @code)", new { code });
+        Executer("""
+            insert into fg.dossiers_prefacturation (dossier_id, ordre, article_id, libelle, quantite, prix_vente)
+            select @id, 9, id, 'Sans TVA', 1, 10 from fg.articles where code = @code
+            """, new { id = d.Id, code });
+        Assert.Contains("Taux de TVA manquant", Valeur<string>("select anomalies from fg.v_a_facturer where dossier_id = @id", new { id = d.Id }));
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => new DepotFacturation(e).EmettreAsync(client, [d.Id], DateTime.Today, false));
+        Assert.Contains("Taux de TVA manquant", ex.Message);
+    }
+
+    [Fact]
+    public async Task Livraison_avant_enlevement_et_valeurs_negatives_refusees()
+    {
+        await using var e = await bdd.ConnecterAsync("admin");
+        var d = await Livre(e, await Tiers(e, "AN4N" + Hasard()[..4]), 50);
+        var ex = Assert.ThrowsAny<Exception>(() => Executer(
+            "update fg.dossiers set date_livraison = date_enlevement - 2 where id = @id", new { id = d.Id }));
+        Assert.Contains("avant la date d'enlèvement", ex.Message);
+        ex = Assert.ThrowsAny<Exception>(() => Executer("update fg.dossiers set poids_kg = -1 where id = @id", new { id = d.Id }));
+        Assert.Contains("négatifs", ex.Message);
+        // Un dossier ancien reste modifiable tant qu'on ne touche pas à ces valeurs.
+        Executer("update fg.dossiers set commentaires = 'ok' where id = @id", new { id = d.Id });
+    }
+
+    [Fact]
+    public async Task Dossier_debloque_signale_dans_le_suivi_des_factures()
+    {
+        await using var e = await bdd.ConnecterAsync("admin");
+        var client = await Tiers(e, "AN4U" + Hasard()[..4]);
+        var d = await Livre(e, client, 80);
+        var facture = await new DepotFacturation(e).EmettreAsync(client, [d.Id], DateTime.Today, false);
+        Assert.Null(Valeur<string?>("select dossiers_debloques from fg.v_factures_suivi where id = @facture", new { facture }));
+        var fiche = (await new DepotDossiers(e).LireAsync(d.Id))!;
+        await new DepotDossiers(e).DebloquerAsync(fiche);
+        Assert.Equal(fiche.Numero, Valeur<string?>("select dossiers_debloques from fg.v_factures_suivi where id = @facture", new { facture }));
+    }
 }

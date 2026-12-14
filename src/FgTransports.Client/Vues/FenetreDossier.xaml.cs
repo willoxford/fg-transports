@@ -1064,6 +1064,9 @@ public partial class FenetreDossier : Window, IEnregistrable
             await AfficherAsync();
             PrendreInstantane();
             Notifications.Afficher($"Dossier {_d.Numero} enregistré." + (aVerifier.Count == 0 ? "" : "  —  À vérifier : " + string.Join(" • ", aVerifier)), aVerifier.Count > 0);
+            // Décision de Ludovic (14/12/2026) : un dossier facturé puis débloqué et modifié appelle l'avoir et la refacturation.
+            if (!_d.Verrouille && _d.FactureLe is not null)
+                Dialogues.Info($"Le dossier {_d.Numero} a déjà été facturé puis débloqué.\n\nPensez à faire l'avoir sur sa facture (Suivi des factures), puis à le refacturer : tant que ce n'est pas fait, la facture ne correspond plus au dossier.");
             _apres?.Invoke(_d.Id);
             return true;
         }

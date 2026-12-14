@@ -29,9 +29,15 @@ Quatre relectures indépendantes (cohérence, travail à plusieurs, paramétrage
 - Écran d'administration « fiches ouvertes / forcer la libération ».
 - Menus en double (Nouveau dossier, Nouveau tiers) : laissés comme Winfret.
 
-## Questions pour Ludovic
-1. La facturation doit-elle elle aussi attendre qu'un dossier soit fermé (aujourd'hui non, décision du 11/12) ?
-2. Le jour du passage au serveur, qui publie les mises à jour : vous (il faudra le mot de passe d'administration de la
-   base du serveur) ou le prestataire ?
-3. Croix grisée (on voit encore la croix, elle ne fait rien) : cela vous va, ou faut-il qu'elle disparaisse
-   complètement (on perd alors aussi les boutons réduire/agrandir de ces fenêtres) ?
+## Questions pour Ludovic — réponses du 14/12/2026 (appliquées en 1.36.0)
+1. Facturation d'un dossier ouvert : **on facture quand même** (exception du 11/12 conservée).
+2. Publication des mises à jour après le passage au serveur : **Ludovic, depuis son PC** (`-PostesAdministration` et
+   `-ComptesPublication` à donner à l'installation du serveur ; le script prévient s'ils manquent).
+3. Croix des fiches dossier, groupage, tiers : **elle disparaît** (réduire/agrandir aussi ; double-clic sur la barre de
+   titre pour agrandir).
+4. Imprimantes : **par personne** (déjà le cas).
+5. Article sans taux de TVA (client France) : **bloquer et prévenir** — anomalie « Taux de TVA manquant » dans À facturer.
+6. Date de livraison avant l'enlèvement : **refusée**.
+7. Dossier débloqué après facturation : **rappel de faire l'avoir**, et colonne « Débloqués (avoir à faire) » dans le
+   suivi des factures.
+8. Quantités, poids, mètres, volumes, palettes négatifs : **interdits** (les remises de préfacturation restent permises).
