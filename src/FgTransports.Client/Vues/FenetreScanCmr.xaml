@@ -1,0 +1,32 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreScanCmr"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Ranger les CMR scannées" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1040" Height="620" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8"
+                   Text="Choisissez le PDF du scanner (toutes les CMR à la suite, une par page). Chaque page est lue : code-barres de la CMR, sinon numéro de dossier écrit en haut. « Ranger » joint chaque page à son dossier comme CMR signée : le dossier passe LIVRÉ et arrive dans « À facturer ». Une page non reconnue : tapez son numéro de dossier dans la colonne « Dossier »." />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Voir la page" Tag="&#xE890;" Click="Voir_Click" />
+                <Button x:Name="BoutonRanger" Content="Ranger les CMR reconnues" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="6,0" Click="Ranger_Click" IsEnabled="False" />
+                <Button Content="Fermer" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <Button DockPanel.Dock="Left" Content="Choisir le scan…" Tag="&#xE8E5;" Click="Choisir_Click" />
+            <TextBlock x:Name="Resume" VerticalAlignment="Center" Margin="12,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </DockPanel>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="factures.scans_cmr" TitreExport="CMR scannées" SelectionMode="Extended"
+                         CellEditEnding="Grille_CellEditEnding" MouseDoubleClick="Voir_Click">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Fichier" Binding="{Binding Fichier}" IsReadOnly="True" Width="150" />
+                <DataGridTextColumn Header="Page" Binding="{Binding Page}" IsReadOnly="True" Width="50" ElementStyle="{StaticResource CelluleNombre}" />
+                <DataGridTextColumn Header="Dossier" Binding="{Binding Numero, UpdateSourceTrigger=LostFocus}" Width="100" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Client" Binding="{Binding Client}" IsReadOnly="True" Width="100" />
+                <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" IsReadOnly="True" Width="100" />
+                <DataGridTextColumn Header="État" Binding="{Binding Etat}" IsReadOnly="True" Width="110" FontWeight="SemiBold" />
+                <DataGridTextColumn Header="Détail" Binding="{Binding Detail}" IsReadOnly="True" Width="*" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</Window>

@@ -14,7 +14,9 @@
                         <Button x:Name="BoutonGenerer" Content="Générer les factures" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="0" Click="Generer_Click" />
                     </StackPanel>
                     <Button DockPanel.Dock="Left" Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" />
-                    <Button DockPanel.Dock="Left" Content="Export Excel" Tag="&#xE9F9;" Margin="0,0,14,0" Click="Export_Click" />
+                    <Button DockPanel.Dock="Left" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
+                    <Button DockPanel.Dock="Left" Content="Ranger les CMR scannées…" Tag="&#xE8A5;" Margin="0,0,14,0" Click="ScanCmr_Click"
+                            ToolTip="Lit le PDF du scanner et joint chaque CMR signée à son dossier (qui passe LIVRÉ)." />
                     <TextBlock DockPanel.Dock="Left" Text="Date de facture" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <DatePicker x:Name="DateFacture" DockPanel.Dock="Left" Width="125" />
                     <CheckBox x:Name="CmrJointes" DockPanel.Dock="Left" Content="Joindre les CMR signées au mail" VerticalAlignment="Center" Margin="14,0" IsChecked="True"

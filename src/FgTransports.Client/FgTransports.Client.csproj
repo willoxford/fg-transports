@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>FgTransports.Client</RootNamespace>
     <AssemblyName>FgTransports.Client</AssemblyName>
@@ -18,6 +18,7 @@
     <ProjectReference Include="..\FgTransports.Donnees\FgTransports.Donnees.csproj" />
     <ProjectReference Include="..\FgTransports.Documents\FgTransports.Documents.csproj" />
     <ProjectReference Include="..\FgTransports.Reprise\FgTransports.Reprise.csproj" />
+    <ProjectReference Include="..\FgTransports.Scans\FgTransports.Scans.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Ressources\fg.ico" />

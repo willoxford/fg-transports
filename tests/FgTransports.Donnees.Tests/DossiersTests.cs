@@ -259,4 +259,36 @@ public class DossiersTests(BaseDeTest bdd)
             await sa.ExecuteAsync("update fg.dossiers set verrouille = true where id = @Id", d);
         await Assert.ThrowsAsync<DroitManquantException>(() => e.AvecConnexionAsync(c => c.ExecuteAsync("update fg.dossiers set verrouille = false where id = @Id", d)));
     }
+
+    [Fact]
+    public async Task CMR_lue_dans_un_scan_rangee_dans_le_bon_dossier_qui_passe_livre()
+    {
+        var dossierDocs = Path.Combine(Path.GetTempPath(), "fgdocs_" + Guid.NewGuid().ToString("N"));
+        await using (var sa = new NpgsqlConnection(bdd.ChaineAdmin))
+            await sa.ExecuteAsync("update fg.parametres set valeur = @dossierDocs where cle = 'documents.dossier'", new { dossierDocs });
+        var fichier = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
+        await File.WriteAllTextAsync(fichier, "%PDF");
+        try
+        {
+            await using var e = await bdd.ConnecterAsync("exploit");
+            var depot = new DepotDossiers(e);
+            var d = await depot.NouveauAsync();
+            d.DonneurOrdreId = await Tiers(e, "SCANC33BOR");
+            await depot.CreerAsync(d);
+            var scans = new DepotScansCmr(e);
+            Assert.Equal([d.Numero], await scans.ExistantsAsync([d.Numero, "99999999999"]));
+            var avant = (await scans.DossiersAsync([d.Numero]))[d.Numero];
+            Assert.False(avant.DejaUneCmr);
+
+            await scans.JoindreAsync(d.Id, fichier);
+            Assert.Equal("LIVRÉ", (await depot.LireLigneAsync(d.Id))!.StatutLibelle);
+            Assert.NotNull((await depot.LireAsync(d.Id))!.LivreLe);
+            Assert.True((await scans.DossiersAsync([d.Numero]))[d.Numero].DejaUneCmr);
+        }
+        finally
+        {
+            File.Delete(fichier);
+            if (Directory.Exists(dossierDocs)) Directory.Delete(dossierDocs, true);
+        }
+    }
 }

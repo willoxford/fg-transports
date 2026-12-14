@@ -1,0 +1,110 @@
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
+using SkiaSharp;
+using ZXing;
+using ZXing.Common;
+
+namespace FgTransports.Scans;
+
+/// <summary>Ce qu'on lit sur une page : codes-barres (n'importe où) et texte du haut de la page (si le PDF en contient).</summary>
+public sealed record PageLue(int Index, IReadOnlyList<string> CodesBarres, string TexteHaut);
+
+/// <summary>
+/// Lecture d'un PDF de CMR scannées, entièrement sur le PC (aucun envoi sur internet) : nombre de pages, codes-barres et
+/// texte de chaque page, extraction d'une page en PDF à part, image du haut de page pour la lecture de caractères.
+/// </summary>
+#pragma warning disable CA1416 // PDFium et SkiaSharp sont fournis pour Windows (et Linux pour les tests)
+public static class LectureScans
+{
+    /// <summary>Part du haut de la page où l'on cherche le numéro écrit (le code-barres, lui, est cherché partout).</summary>
+    public const double PartHaute = 0.35;
+
+    private static readonly BarcodeReaderGeneric Lecteur = new()
+    {
+        AutoRotate = true,
+        Options = new DecodingOptions
+        {
+            TryHarder = true, TryInverted = true,
+            PossibleFormats = [BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.EAN_13, BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX],
+        },
+    };
+
+    public static int NombrePages(byte[] pdf) => PDFtoImage.Conversion.GetPageCount(pdf);
+
+    public static PageLue Lire(byte[] pdf, int index)
+    {
+        var codes = new List<string>();
+        using (var image = Image(pdf, index, 200))
+        {
+            var source = new RGBLuminanceSource(image.Bytes, image.Width, image.Height, RGBLuminanceSource.BitmapFormat.BGRA32);
+            lock (Lecteur)
+                if (Lecteur.DecodeMultiple(source) is { } r) codes.AddRange(r.Select(x => x.Text));
+        }
+        return new PageLue(index, codes.Distinct().ToList(), TexteHaut(pdf, index));
+    }
+
+    /// <summary>Texte du haut de la page, quand le scanner a ajouté une couche de texte (PDF « cherchable »).</summary>
+    public static string TexteHaut(byte[] pdf, int index)
+    {
+        try
+        {
+            using var doc = UglyToad.PdfPig.PdfDocument.Open(pdf);
+            var page = doc.GetPage(index + 1);
+            var limite = page.Height * (1 - PartHaute);
+            return string.Join(' ', page.GetWords().Where(w => w.BoundingBox.Bottom >= limite).Select(w => w.Text));
+        }
+        catch { return ""; }
+    }
+
+    /// <summary>Image PNG du haut de la page, pour la lecture de caractères (OCR) faite par Windows.</summary>
+    public static byte[] ImageHautPng(byte[] pdf, int index, int dpi = 300)
+    {
+        using var image = Image(pdf, index, dpi);
+        using var haut = new SKBitmap(image.Width, (int)(image.Height * PartHaute));
+        image.ExtractSubset(haut, new SKRectI(0, 0, image.Width, haut.Height));
+        using var copie = SKImage.FromBitmap(haut);
+        using var data = copie.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    /// <summary>Une page du PDF, seule, en PDF (pour la joindre au dossier). Si le PDF ne se laisse pas découper, la page est recopiée en image.</summary>
+    public static byte[] ExtrairePage(byte[] pdf, int index)
+    {
+        try
+        {
+            using var source = PdfReader.Open(new MemoryStream(pdf), PdfDocumentOpenMode.Import);
+            var doc = new PdfDocument();
+            doc.AddPage(source.Pages[index]);
+            using var ms = new MemoryStream();
+            doc.Save(ms);
+            return ms.ToArray();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return EnImage(pdf, index);
+        }
+    }
+
+    private static byte[] EnImage(byte[] pdf, int index)
+    {
+        using var image = Image(pdf, index, 200);
+        using var jpeg = image.Encode(SKEncodedImageFormat.Jpeg, 85);
+        var doc = new PdfDocument();
+        var page = doc.AddPage();
+        page.Width = XUnit.FromPoint(image.Width * 72.0 / 200);
+        page.Height = XUnit.FromPoint(image.Height * 72.0 / 200);
+        using (var g = XGraphics.FromPdfPage(page))
+        using (var x = XImage.FromStream(Flux(jpeg.ToArray())))
+            g.DrawImage(x, 0, 0, page.Width.Point, page.Height.Point);
+        using var ms = new MemoryStream();
+        doc.Save(ms);
+        return ms.ToArray();
+    }
+
+    private static SKBitmap Image(byte[] pdf, int index, int dpi)
+        => PDFtoImage.Conversion.ToImage(pdf, page: (Index)index, options: new(Dpi: dpi, WithAnnotations: true));
+
+    /// <summary>PDFsharp lit les images dans un flux dont le tampon est accessible.</summary>
+    private static MemoryStream Flux(byte[] octets) => new(octets, 0, octets.Length, writable: false, publiclyVisible: true);
+}
