@@ -1,0 +1,71 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreParametrageCompte"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:FgTransports.Client.Services"
+        Title="Paramétrage de mon compte" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="620" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        s:Clavier.EntreeCommeTab="True">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="Titre" Style="{StaticResource TitrePage}" FontSize="17" Text="Paramétrage de mon compte" />
+        <TextBlock x:Name="Explication" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,6,0,12"
+                   Text="Réglez votre compte en une minute. Ces réglages ne concernent que vous ; vous pourrez les changer plus tard (Fichier › Paramétrer mon compte)." />
+
+        <!-- 1. Coordonnées -->
+        <TextBlock Text="Mes coordonnées" Style="{StaticResource TitreSection}" />
+        <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Nom" Style="{StaticResource LibelleObligatoire}" Margin="0,0,0,3" />
+            <TextBox x:Name="Nom" Grid.Row="1" />
+            <TextBlock Grid.Column="2" Text="Prénom" Style="{StaticResource Libelle}" Margin="0,0,0,3" />
+            <TextBox x:Name="Prenom" Grid.Row="1" Grid.Column="2" />
+            <TextBlock Grid.Row="2" Text="Téléphone" Style="{StaticResource Libelle}" Margin="0,8,0,3" />
+            <TextBox x:Name="Telephone" Grid.Row="3" />
+            <TextBlock Grid.Row="2" Grid.Column="2" Text="E-mail" Style="{StaticResource Libelle}" Margin="0,8,0,3" />
+            <TextBox x:Name="Email" Grid.Row="3" Grid.Column="2" />
+        </Grid>
+
+        <!-- 2. Affichage -->
+        <TextBlock Text="Taille des caractères" Style="{StaticResource TitreSection}" Margin="0,16,0,0" />
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+            <RadioButton x:Name="TailleNormale" Content="Normale" Margin="0,0,18,0" Checked="Taille_Checked" Tag="13" />
+            <RadioButton x:Name="TailleGrande" Content="Grande" Margin="0,0,18,0" Checked="Taille_Checked" Tag="15" />
+            <RadioButton x:Name="TailleTresGrande" Content="Très grande" Checked="Taille_Checked" Tag="17" />
+        </StackPanel>
+        <TextBlock Text="L'écran change tout de suite : vous voyez le résultat avant d'enregistrer." FontSize="12"
+                   Foreground="{StaticResource TexteDiscret}" Margin="0,3,0,0" />
+
+        <!-- 3. Plannings -->
+        <StackPanel x:Name="BlocPlannings" Visibility="Collapsed">
+            <TextBlock Text="Plannings affichés à l'ouverture" Style="{StaticResource TitreSection}" Margin="0,16,0,0" />
+            <WrapPanel x:Name="ChoixPlannings" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- 4. Imprimantes -->
+        <StackPanel x:Name="BlocImprimantes" Visibility="Collapsed">
+            <TextBlock Text="Mes imprimantes" Style="{StaticResource TitreSection}" Margin="0,16,0,0" />
+            <Grid x:Name="GrilleImprimantes" Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+            </Grid>
+        </StackPanel>
+
+        <TextBlock x:Name="Erreur" Foreground="{StaticResource Danger}" Margin="0,10,0,0" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="BoutonEnregistrer" Content="Enregistrer" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Enregistrer_Click" />
+            <Button x:Name="BoutonPlusTard" Content="Plus tard" IsCancel="True" Margin="0"
+                    ToolTip="La fenêtre reviendra à votre prochaine connexion" />
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -518,6 +518,17 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.37.0 (migration 0043 — paramétrage de la première connexion)
+- Demande de Ludovic (14/12/2026) : à la première connexion, chaque compte hors administrateur règle SON compte
+  (pas un tutoriel). Colonne `utilisateurs.parametrage_fait_le` (null = à faire). `fg.parametrage_a_faire()` (faux pour
+  un type de compte `est_admin`), `fg.enregistrer_mon_compte(nom, prénom, téléphone, e-mail)` (sa propre fiche
+  uniquement, e-mail vérifié, journalisé), `fg.reinitialiser_parametrage(utilisateur)` (droit `utilisateurs.gerer`).
+- `FenetreParametrageCompte` : ouverte par `App` entre la connexion et l'écran principal (jamais bloquante en cas
+  d'erreur) ; rouvrable par Fichier › Paramétrer mon compte. Réglages écrits dans `preferences_utilisateur` avec les
+  clés déjà utilisées par les écrans : `affichage.taille_police`, `plannings.affiches`, `impressions.dossiers` et
+  `impressions.groupages` (même imprimante pour un dossier et un groupage). Le drapeau n'est posé qu'en dernier.
+- Paramètres › Utilisateurs : bouton « Refaire le paramétrage ».
+
 ### Version 1.36.0 (migration 0042 — réponses de Ludovic à l'audit n°4, 14/12/2026)
 - `fg.v_a_facturer` : nouvelle anomalie « Taux de TVA manquant » (client au régime FRANCE, ligne de préfacturation non
   nulle dont ni la ligne ni l'article n'ont de taux) ; `emettre_facture` refuse déjà les dossiers en anomalie.

@@ -41,6 +41,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
         BoutonSupprimer.Visibility = modifiable && d.SuppressionPermise ? Visibility.Visible : Visibility.Collapsed;
         BoutonMotDePasse.Visibility = d.Table == "utilisateurs" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         BoutonDebloquer.Visibility = BoutonMotDePasse.Visibility;
+        BoutonParametrage.Visibility = BoutonMotDePasse.Visibility;
         BoutonImporter.Visibility = d.Table == "trajets" ? Visibility.Visible : Visibility.Collapsed;
         BoutonLogo.Visibility = d.Table == "societes" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
@@ -298,6 +299,16 @@ public partial class EditeurTable : UserControl, IEnregistrable
         if (_ctx is null || Grille.SelectedItem is not DataRowView v) { Dialogues.Info("Sélectionnez d'abord un utilisateur dans la liste."); return; }
         if (v["id"] is not long id) { Dialogues.Info("Enregistrez d'abord le nouvel utilisateur."); return; }
         new FenetreMotDePasseAdmin(_ctx, id, Convert.ToString(v["login"]) ?? "") { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private async void Parametrage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Grille.SelectedItem is not DataRowView v) { Dialogues.Info("Sélectionnez d'abord un utilisateur dans la liste."); return; }
+        if (v["id"] is not long id) { Dialogues.Info("Enregistrez d'abord le nouvel utilisateur."); return; }
+        if (!Dialogues.Confirmer($"À sa prochaine connexion, {v["login"]} reverra la fenêtre « Paramétrage de mon compte » " +
+                                 "(coordonnées, taille des caractères, plannings, imprimantes).\n\nUn compte administrateur ne la voit jamais. Continuer ?")) return;
+        if (await Dialogues.EssayerAsync(() => _ctx.Systeme.ReinitialiserParametrageAsync(id)))
+            Notifications.Afficher($"{v["login"]} reverra le paramétrage de son compte à sa prochaine connexion.");
     }
 
     private async void Debloquer_Click(object sender, RoutedEventArgs e)

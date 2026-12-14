@@ -681,3 +681,15 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
    préfacturation reste possible.
 5. Débloquez un dossier facturé, modifiez-le, enregistrez : un message rappelle de faire l'avoir puis de refacturer.
    Suivi des factures : la colonne « Débloqués (avoir à faire) » montre son numéro sur la ligne de sa facture.
+
+37. PARAMÉTRAGE DE LA PREMIÈRE CONNEXION (version 1.37.0)
+1. Connectez-vous avec un compte qui n'est pas administrateur (par exemple JORDAN) : avant l'écran principal, la
+   fenêtre « Bienvenue … : réglez votre compte » s'ouvre : coordonnées, taille des caractères (l'écran change tout de
+   suite), plannings affichés, imprimantes des CMR, étiquettes et manifestes.
+2. « Plus tard » : rien n'est gardé ; la fenêtre revient à la connexion suivante. « Enregistrer » : elle ne revient plus.
+   Ouvrez Plannings : seuls les plannings cochés sont affichés. Impressions d'un dossier : les imprimantes choisies
+   sont proposées.
+3. Un compte administrateur (LUDOVIC) ne voit jamais cette fenêtre. Fichier › « Paramétrer mon compte… » la rouvre
+   pour tout le monde, à tout moment.
+4. En administrateur : Paramètres › Utilisateurs › sélectionnez JORDAN › « Refaire le paramétrage » : à sa prochaine
+   connexion, la fenêtre revient (ses réglages actuels sont proposés).

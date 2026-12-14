@@ -501,6 +501,12 @@ public partial class FenetrePrincipale : Window
 
     // ------------------------------------------------------------------ compte
 
+    private void ParametrerCompte_Click(object sender, RoutedEventArgs e)
+    {
+        if (new FenetreParametrageCompte(_ctx, premiereConnexion: false) { Owner = this }.ShowDialog() == true)
+            Notifications.Afficher("Compte paramétré. Les plannings choisis s'appliquent à la prochaine ouverture de l'écran Plannings.");
+    }
+
     private void MotDePasse_Click(object sender, RoutedEventArgs e)
     {
         if (_ctx is null) return;

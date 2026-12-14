@@ -132,10 +132,12 @@ public class RetoursDeTest3Tests(BaseDeTest bdd)
     {
         await using var e = await bdd.ConnecterAsync("exploit");
         var cmr = new DepotScansCmr(e);
-        var aujourdhui = await Dossier(e, x => x.DateLivraison = DateTime.Today);
-        var hier = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-1); x.DateLivraison = DateTime.Today.AddDays(-1); });
-        var ancien = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-3); x.DateLivraison = DateTime.Today.AddDays(-3); });
-        var encorePlanifie = await Dossier(e, x => { x.DateEnlevement = DateTime.Today.AddDays(-5); x.DateLivraison = DateTime.Today.AddDays(-5); });
+        // Date du jour de la base (heure de Paris), pas celle du PC : le test reste juste autour de minuit.
+        var jour = await e.AvecConnexionAsync(c => c.ExecuteScalarAsync<DateTime>("select current_date"));
+        var aujourdhui = await Dossier(e, x => x.DateLivraison = jour);
+        var hier = await Dossier(e, x => { x.DateEnlevement = jour.AddDays(-1); x.DateLivraison = jour.AddDays(-1); });
+        var ancien = await Dossier(e, x => { x.DateEnlevement = jour.AddDays(-3); x.DateLivraison = jour.AddDays(-3); });
+        var encorePlanifie = await Dossier(e, x => { x.DateEnlevement = jour.AddDays(-5); x.DateLivraison = jour.AddDays(-5); });
         foreach (var d in new[] { aujourdhui, hier, ancien }) await GrouperToutAsync(e, d.Id);
 
         var lignes = await cmr.AttenteCmrAsync();

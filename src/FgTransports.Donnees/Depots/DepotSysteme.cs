@@ -11,6 +11,16 @@ public sealed class DroitCatalogue
     public int Ordre { get; set; }
 }
 
+/// <summary>Coordonnées de l'utilisateur connecté (paramétrage de la première connexion).</summary>
+public sealed class MonCompte
+{
+    public string Login { get; set; } = "";
+    public string Nom { get; set; } = "";
+    public string? Prenom { get; set; }
+    public string? Telephone { get; set; }
+    public string? Email { get; set; }
+}
+
 public sealed class TypeCompte
 {
     public long Id { get; set; }
@@ -170,6 +180,24 @@ public sealed class DepotSysteme(Base b)
             insert into fg.preferences_utilisateur (utilisateur_id, cle, valeur) values (fg.utilisateur_courant(), @cle, @valeur)
             on conflict (utilisateur_id, cle) do update set valeur = excluded.valeur
             """, new { cle, valeur }));
+
+    // ----- Paramétrage de la première connexion (comptes hors administrateur) -----
+
+    /// <summary>Vrai si l'utilisateur connecté (hors administrateur) n'a pas encore paramétré son compte.</summary>
+    public Task<bool> ParametrageAFaireAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<bool>("select coalesce(fg.parametrage_a_faire(), false)"));
+
+    public Task<MonCompte> MonCompteAsync()
+        => b.AvecConnexionAsync(c => c.QuerySingleAsync<MonCompte>(
+            "select login, nom, prenom, telephone, email from fg.utilisateurs where id = fg.utilisateur_courant()"));
+
+    /// <summary>Enregistre les coordonnées de l'utilisateur connecté et note le paramétrage comme fait.</summary>
+    public Task EnregistrerMonCompteAsync(MonCompte m)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.enregistrer_mon_compte(@Nom, @Prenom, @Telephone, @Email)", m));
+
+    /// <summary>L'administrateur fait revenir la fenêtre de paramétrage à la prochaine connexion de l'utilisateur.</summary>
+    public Task ReinitialiserParametrageAsync(long utilisateurId)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.reinitialiser_parametrage(@utilisateurId)", new { utilisateurId }));
 
     // ----- Paramètres divers -----
 

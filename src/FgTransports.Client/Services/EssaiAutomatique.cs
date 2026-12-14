@@ -103,6 +103,11 @@ public static class EssaiAutomatique
                 }
                 else { ok = false; Etape("ÉCHEC : aucun champ date dans la fiche dossier"); }
             }
+            var parametrage = new FenetreParametrageCompte(ctx, premiereConnexion: true) { Owner = fenetre };
+            parametrage.Show();
+            await Task.Delay(1200);
+            parametrage.Close();   // sans enregistrer : la taille des caractères revient comme avant
+            Etape("Paramétrage de mon compte ouvert");
             var recherche = new FenetreRecherche(ctx) { Owner = fenetre };
             recherche.Show();
             await Task.Delay(800);

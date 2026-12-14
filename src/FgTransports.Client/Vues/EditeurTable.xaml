@@ -28,6 +28,8 @@
                         ToolTip="Fichier CSV : CP départ ; ville départ ; CP arrivée ; ville arrivée ; km" />
                 <Button x:Name="BoutonMotDePasse" Content="Changer le mot de passe…" Tag="&#xE8D7;" Click="MotDePasse_Click" Visibility="Collapsed"
                         ToolTip="Donner un nouveau mot de passe à l'utilisateur sélectionné (le compte est aussi débloqué)" />
+                <Button x:Name="BoutonParametrage" Content="Refaire le paramétrage" Tag="&#xE777;" Click="Parametrage_Click" Visibility="Collapsed"
+                        ToolTip="À sa prochaine connexion, l'utilisateur sélectionné reverra la fenêtre « Paramétrage de mon compte »" />
                 <Button x:Name="BoutonDebloquer" Content="Débloquer" Tag="&#xE785;" Click="Debloquer_Click" Visibility="Collapsed"
                         ToolTip="Débloquer un compte bloqué après des erreurs de mot de passe" />
                 <Button x:Name="BoutonSupprimer" Content="Supprimer la ligne" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Click="Supprimer_Click" />

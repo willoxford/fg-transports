@@ -58,6 +58,7 @@
                 <MenuItem x:Name="MenuExport" Header="Exporter la liste vers Excel" Click="Export_Click" />
                 <Separator />
                 <MenuItem x:Name="MenuSauvegarder" Header="Sauvegarder la base maintenant" Click="SauvegarderMaintenant_Click" />
+                <MenuItem Header="Paramétrer mon compte…" Click="ParametrerCompte_Click" />
                 <MenuItem Header="Changer mon mot de passe…" Click="MotDePasse_Click" />
                 <MenuItem x:Name="MenuClaude" Header="Brancher Claude sur mon compte…" Click="Claude_Click" />
                 <Separator />
