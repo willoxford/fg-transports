@@ -42,3 +42,9 @@ Règle : chaque retour est noté ici d'abord. Aucune correction tant que Ludovic
 - n°21 : destinataire du mail d'un dossier = **e-mail du contact** du donneur d'ordre.
 - n°22 : « Détail du colisage » = **nature de chaque ligne** de marchandise (+ détail ADR centré). « V/REF » remplacé par **« Réf. enlèvement »** à gauche et **« Réf. livraison »** à droite.
 - n°26 : les lignes groupées **disparaissent complètement** des plannings (on les retrouve dans le groupage et dans l'onglet Groupages du dossier) ; la case « Seulement les lignes à grouper » n'a plus lieu d'être.
+
+## Troisième session de test (après la version 1.32.0)
+
+| N° | Écran | Ce que Ludovic voit | Ce qui est attendu | État |
+|----|-------|---------------------|--------------------|------|
+| 28 | Dossiers / fiche dossier (Supprimer) | Aujourd'hui, un dossier (lot) qui est dans un groupage peut être supprimé : le logiciel le retire alors du groupage sans prévenir. | Sécurité : un lot qui est dans **au moins un** groupage (1, 2 ou 3, peu importe) ne peut **pas** être supprimé. Le bouton « Supprimer » reste visible ; au clic, le logiciel vérifie et, si le lot est dans un groupage, affiche : « Attention : lot insupprimable, il est inséré dans un groupage. » Rien n'est supprimé. | Noté |
