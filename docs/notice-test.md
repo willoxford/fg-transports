@@ -704,3 +704,13 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
 4. Fiche dossier ouverte par un collègue puis passée en lecture seule, avec une modification : Annuler propose
    seulement d'abandonner (plus de « Oui » qui ne fait rien).
 5. Client dont le pays n'est pas dans la table des pays : À facturer affiche « Pays du client inconnu (TVA) ».
+
+39. AUDIT DE NUIT N°5 : FACTURATION ET MISES À JOUR (version 1.39.0)
+1. Client réglé « UE » sans numéro de TVA intracommunautaire, dossier livré : À facturer affiche « N° de TVA
+   intracommunautaire du client manquant » et la facture est refusée.
+2. Aperçu d'une facture avec un article sans taux de TVA : la ligne indique « (taux de TVA manquant) » au lieu
+   d'inventer 20 %.
+3. Règlement : un montant à trois décimales (10,005) est arrondi au centime à la saisie, au demi-centime supérieur
+   comme en comptabilité.
+4. « Revenir à la version précédente » : le message explique comment retrouver la copie de sécurité.
+5. Rien à faire : les mises à jour de la base passent maintenant en un seul bloc (tout ou rien).

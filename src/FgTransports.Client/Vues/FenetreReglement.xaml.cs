@@ -83,7 +83,7 @@ public partial class FenetreReglement : Window
     });
 
     private decimal? LireMontant()
-        => decimal.TryParse(Montant.Text.Trim().Replace('.', ',').Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var m) ? Math.Round(m, 2) : null;
+        => decimal.TryParse(Montant.Text.Trim().Replace('.', ',').Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var m) ? Math.Round(m, 2, MidpointRounding.AwayFromZero) : null;
 
     private void Client_Changed(object sender, SelectionChangedEventArgs e)
     {

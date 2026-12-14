@@ -185,9 +185,12 @@ public sealed class DepotFacturation(Base b)
             select d.numero as dossier_numero,
                    concat_ws(' — ', to_char(d.date_enlevement, 'DD/MM/YYYY'), case when nullif(trim(d.ref_enlevement), '') is not null then 'Réf. ' || d.ref_enlevement end,
                              concat_ws(' → ', coalesce(e.ville, d.expediteur_ponctuel->>'Ville'), coalesce(x.raison_sociale, d.destinataire_ponctuel->>'Nom'))) as detail,
-                   a.code as article_code, coalesce(nullif(trim(p.libelle), ''), a.libelle) as libelle, p.quantite, p.prix_vente as prix_unitaire,
+                   a.code as article_code,
+                   coalesce(nullif(trim(p.libelle), ''), a.libelle)
+                     || case when fg.regime_tva_tiers(d.donneur_ordre_id) = 'FRANCE' and tp.taux is null and ta.taux is null
+                             then ' (taux de TVA manquant)' else '' end as libelle, p.quantite, p.prix_vente as prix_unitaire,
                    round(p.quantite * p.prix_vente, 2) as montant_ht,
-                   case when fg.regime_tva_tiers(d.donneur_ordre_id) = 'FRANCE' then coalesce(tp.taux, ta.taux, 20) else 0 end as taux_tva
+                   case when fg.regime_tva_tiers(d.donneur_ordre_id) = 'FRANCE' then coalesce(tp.taux, ta.taux, 0) else 0 end as taux_tva
             from fg.dossiers d join fg.dossiers_prefacturation p on p.dossier_id = d.id join fg.articles a on a.id = p.article_id
             left join fg.taux_tva tp on tp.id = p.taux_tva_id left join fg.taux_tva ta on ta.id = a.taux_tva_id
             left join fg.tiers e on e.id = d.expediteur_id left join fg.tiers x on x.id = d.destinataire_id

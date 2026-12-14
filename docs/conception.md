@@ -518,6 +518,23 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.39.0 (migration 0045 — audit de nuit n°5, facturation et déploiement)
+- `v_a_facturer` : anomalie « N° de TVA intracommunautaire du client manquant » (régime UE sans `tva_intra`).
+- `enregistrer_reglement` refuse plus de deux décimales ; `fg_app` n'écrit plus directement dans `reglements` et
+  `reglements_affectations` (seulement par les fonctions qui contrôlent reste dû, client et signe).
+- `enregistrer_pdf_facture` : seulement pendant l'émission (`en_facturation()` et facture créée dans la transaction).
+- Aperçu de facture : plus de taux de 20 % par défaut ; ligne marquée « (taux de TVA manquant) ».
+- Saisie des montants (règlements, factures sous-traitants) arrondie au centime « demi vers le haut », comme SQL.
+- `Migrateur.MigrerAsync` : toutes les migrations en attente dans **une seule transaction** (tout ou rien : plus de
+  base à moitié mise à jour sur le serveur) ; refus d'une base déjà mise à jour par une version plus récente ;
+  empreinte acceptée en fins de ligne Windows ou Linux.
+- `Restauration` (serveur) : `Migrateur.AmorcerAsync` après `pg_restore` (droits du rôle de sauvegarde, connexion,
+  heure de Paris). Poste : le lancement garde le verrou d'opération pendant la remise en état et rouvre une base
+  laissée fermée par une restauration interrompue. CI : seules `main` et la branche de livraison publient.
+- Reste à traiter (noté dans le rapport) : arrondi de TVA de plusieurs avoirs partiels sur une même facture (écart
+  d'un centime possible), catégorie Factur-X hors UE, avoir des lignes sans dossier après un avoir partiel,
+  annulation d'un règlement saisi par erreur, essai de mise à jour depuis la version précédente dans la CI.
+
 ### Version 1.38.0 (migration 0044 — audit de nuit n°5)
 - Exception « facturation » du cadenas : `fg.debut_facturation()` exige le droit d'émettre (factures ou avoirs) et
   note la transaction dans `fg.facturation_transactions` (table non journalisée, écrite par le propriétaire seul) ;

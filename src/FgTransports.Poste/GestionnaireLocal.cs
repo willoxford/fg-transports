@@ -151,8 +151,11 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// </summary>
     public async Task<Lancement> PreparerLancementCompletAsync(CancellationToken ct = default)
     {
-        using (PrendreVerrouOperation()) { }   // une mise à jour en cours sur ce PC : on ne lance pas en plein milieu
+        // Une mise à jour en cours sur ce PC : on ne lance pas en plein milieu. En mode local, le verrou est gardé
+        // jusqu'à la fin de la remise en état éventuelle (sinon une mise à jour pourrait démarrer pendant ce temps).
+        var verrou = PrendreVerrouOperation();
         var etat = inst.LireEtat();
+        if (etat.ModeServeur) verrou.Dispose();
         if (etat.ModeServeur)
         {
             var partage = etat.PartageServeur!;
@@ -161,8 +164,12 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             var r = await Task.Run(() => GestionnaireVersions.Preparer(partage, inst.DossierVersionsServeur), ct);
             return new Lancement(r.Programme, connexion, r.Avertissement, true);
         }
-        await Serveur.DemarrerAsync(ct);
-        await ReparerMiseAJourInterrompueAsync(null, ct);
+        using (verrou)
+        {
+            await Serveur.DemarrerAsync(ct);
+            await ReparerMiseAJourInterrompueAsync(null, ct);
+            await RouvrirBaseAsync(ct);
+        }
         etat = inst.LireEtat();
         var programme = inst.ProgrammeClient(etat.VersionActuelle);
         if (!File.Exists(programme)) throw new InvalidOperationException($"Le logiciel est introuvable ({programme}). Réinstallez-le.");
@@ -646,6 +653,25 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} allow_connections true");
             inst.Noter($"Base « {BaseAncienne} » retrouvée sans base principale (échange interrompu) : remise sous son nom.");
         }
+    }
+
+    /// <summary>
+    /// Restauration coupée entre « plus aucune connexion » et l'échange des bases : la base principale refuserait
+    /// toute connexion. On la rouvre au lancement (sans effet si elle l'est déjà).
+    /// </summary>
+    private async Task RouvrirBaseAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var c = new NpgsqlConnection(Serveur.ChaineAdmin(inst.LireEtat(), "postgres"));
+            await c.OpenAsync(ct);
+            if (await c.ExecuteScalarAsync<bool>("select exists (select 1 from pg_database where datname = @n and not datallowconn)", new { n = InstallationLocale.NomBase }))
+            {
+                await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} allow_connections true");
+                inst.Noter("Base principale trouvée fermée aux connexions (restauration interrompue) : rouverte.");
+            }
+        }
+        catch (Exception ex) { inst.Noter("Contrôle de la base au lancement impossible : " + ex.Message); }
     }
 
     private FileStream PrendreVerrouOperation()

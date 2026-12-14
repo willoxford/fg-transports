@@ -96,7 +96,7 @@ public partial class FenetreFactureFournisseur : Window
     });
 
     private static decimal? Lire(string t)
-        => decimal.TryParse(t.Trim().Replace('.', ',').Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var m) ? Math.Round(m, 2) : null;
+        => decimal.TryParse(t.Trim().Replace('.', ',').Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var m) ? Math.Round(m, 2, MidpointRounding.AwayFromZero) : null;
 
     private void AfficherPdf()
     {

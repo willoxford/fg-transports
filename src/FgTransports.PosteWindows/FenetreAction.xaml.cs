@@ -283,7 +283,8 @@ public partial class FenetreAction : Window
             $"Version installée : {etat.VersionActuelle}, mise en place le {r.Depuis:dd/MM/yyyy à HH:mm}.\n\n" +
             $"Le logiciel et les données vont revenir à leur état du {r.Depuis:dd/MM/yyyy à HH:mm}, juste avant la mise à jour.\n" +
             "Les saisies faites depuis ne seront plus visibles, mais elles ne sont pas perdues : une copie de sécurité de l'état " +
-            "actuel est faite avant, que vous pourrez retrouver avec « Restaurer une sauvegarde ».",
+            "actuel est faite avant. Pour la retrouver, il faudra d'abord remettre la mise à jour (« Mettre à jour »), " +
+            "puis utiliser « Restaurer une sauvegarde ».",
             $"Revenir à la version {r.Version}", async () => await Executer(async p =>
             {
                 await Operations.RevenirAsync(_inst!, p);

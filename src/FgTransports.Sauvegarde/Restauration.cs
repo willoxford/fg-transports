@@ -44,12 +44,11 @@ public static class Restauration
              "--username", admin.Username ?? "postgres", "--dbname", nomBaseCible, "--no-password", fichier],
             admin.Password, ct);
         if (code != 0) throw new InvalidOperationException($"La restauration a échoué : {erreurs.Trim()}");
-        // Le réglage « heure de Paris » de la base n'est pas dans la sauvegarde : on le remet.
+        // Ce qui n'est pas dans la sauvegarde (droits du rôle de sauvegarde, connexion à la base, heure de Paris) : on le remet.
         await using (var cnx = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(admin.ConnectionString) { Database = nomBaseCible }.ConnectionString))
         {
             await cnx.OpenAsync(ct);
-            await using var tz = new NpgsqlCommand($"alter database \"{nomBaseCible.Replace("\"", "\"\"")}\" set timezone = 'Europe/Paris'", cnx);
-            await tz.ExecuteNonQueryAsync(ct);
+            await Migrateur.AmorcerAsync(cnx, ct);
         }
         return $"Sauvegarde restaurée dans la base {nomBaseCible}.";
     }

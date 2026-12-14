@@ -139,7 +139,8 @@ jobs:
   publication:
     name: Publication de la version (si nouvelle)
     needs: [tests, windows]
-    if: github.event_name == 'push'
+    # Seules les branches de livraison publient une version (une branche d'essai ne doit jamais devenir la mise à jour des PC).
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/jolly-edison-uet1wg')
     runs-on: ubuntu-latest
     permissions:
       contents: write

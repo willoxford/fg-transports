@@ -94,39 +94,64 @@ public static class Migrateur
             while (await r.ReadAsync(ct)) deja[r.GetInt32(0)] = r.GetString(1);
 
         var appliquees = new List<MigrationAppliquee>();
-        foreach (var (numero, nom, sql) in MigrationsDisponibles())
+        var disponibles = MigrationsDisponibles().ToList();
+        // Base mise à jour par une version plus récente : on ne la fait jamais tourner avec un logiciel plus ancien.
+        if (deja.Count > 0 && disponibles.Count > 0 && deja.Keys.Max() > disponibles.Max(m => m.Numero))
+            throw new InvalidOperationException(
+                $"Cette base a déjà été mise à jour par une version plus récente du logiciel (étape {deja.Keys.Max()}). Installez la dernière version.");
+
+        // Toutes les migrations en attente passent dans UNE seule transaction : si l'une échoue, la base reste
+        // exactement comme avant (PostgreSQL annule aussi les changements de structure), jamais à moitié mise à jour.
+        NpgsqlTransaction? tx = null;
+        try
         {
-            var empreinte = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
-            if (deja.TryGetValue(numero, out var e))
+            foreach (var (numero, nom, sql) in disponibles)
             {
-                if (e != empreinte)
-                    throw new InvalidOperationException($"La migration {nom} a été modifiée après avoir été appliquée. Ce n'est pas permis : créez une nouvelle migration.");
-                continue;
-            }
-            await using var tx = await cnx.BeginTransactionAsync(ct);
-            await using (var cmd = new NpgsqlCommand($"set local role {RoleProprietaire}; set local search_path = fg, ext, pg_temp; set local lock_timeout = '2min';", cnx, tx))
-                await cmd.ExecuteNonQueryAsync(ct);
-            try
-            {
-                await using (var cmd = new NpgsqlCommand(sql, cnx, tx) { CommandTimeout = 0 })
+                var empreinte = Empreinte(sql);
+                if (deja.TryGetValue(numero, out var e))
+                {
+                    // Même fichier, fins de ligne Windows ou Linux : l'empreinte ne dépend pas de la machine qui a construit le kit.
+                    if (e != empreinte && e != Empreinte(AutresFinsDeLigne(sql)))
+                        throw new InvalidOperationException($"La migration {nom} a été modifiée après avoir été appliquée. Ce n'est pas permis : créez une nouvelle migration.");
+                    continue;
+                }
+                tx ??= await cnx.BeginTransactionAsync(ct);
+                await using (var cmd = new NpgsqlCommand($"set local role {RoleProprietaire}; set local search_path = fg, ext, pg_temp; set local lock_timeout = '2min';", cnx, tx))
                     await cmd.ExecuteNonQueryAsync(ct);
+                try
+                {
+                    await using (var cmd = new NpgsqlCommand(sql, cnx, tx) { CommandTimeout = 0 })
+                        await cmd.ExecuteNonQueryAsync(ct);
+                }
+                catch (PostgresException ex)
+                {
+                    throw new InvalidOperationException($"Échec de la migration {nom} : {ex.MessageText} (ligne {ex.Line}, {ex.Where}). La base n'a pas été modifiée.", ex);
+                }
+                await using (var cmd = new NpgsqlCommand("insert into fg.migrations (numero, nom, empreinte) values (@n, @nom, @e)", cnx, tx))
+                {
+                    cmd.Parameters.AddWithValue("n", numero);
+                    cmd.Parameters.AddWithValue("nom", nom);
+                    cmd.Parameters.AddWithValue("e", empreinte);
+                    await cmd.ExecuteNonQueryAsync(ct);
+                }
+                appliquees.Add(new MigrationAppliquee(numero, nom));
             }
-            catch (PostgresException ex)
-            {
-                throw new InvalidOperationException($"Échec de la migration {nom} : {ex.MessageText} (ligne {ex.Line}, {ex.Where})", ex);
-            }
-            await using (var cmd = new NpgsqlCommand("insert into fg.migrations (numero, nom, empreinte) values (@n, @nom, @e)", cnx, tx))
-            {
-                cmd.Parameters.AddWithValue("n", numero);
-                cmd.Parameters.AddWithValue("nom", nom);
-                cmd.Parameters.AddWithValue("e", empreinte);
-                await cmd.ExecuteNonQueryAsync(ct);
-            }
-            await tx.CommitAsync(ct);
-            appliquees.Add(new MigrationAppliquee(numero, nom));
+            if (tx is not null) await tx.CommitAsync(ct);
         }
+        catch
+        {
+            if (tx is not null) { try { await tx.RollbackAsync(CancellationToken.None); } catch { /* connexion perdue : PostgreSQL annule de lui-même */ } }
+            throw;
+        }
+        finally { if (tx is not null) await tx.DisposeAsync(); }
         return appliquees;
     }
+
+    private static string Empreinte(string sql) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
+
+    /// <summary>Le même texte avec les autres fins de ligne (Windows ↔ Linux).</summary>
+    private static string AutresFinsDeLigne(string sql)
+        => sql.Contains("\r\n") ? sql.Replace("\r\n", "\n") : sql.Replace("\n", "\r\n");
 
     /// <summary>Donne (ou change) le mot de passe d'un rôle de connexion (fg_app, fg_sauvegarde).</summary>
     public static async Task DefinirMotDePasseRoleAsync(string chaineAdmin, string role, string motDePasse, CancellationToken ct = default)
