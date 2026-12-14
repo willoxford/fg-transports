@@ -518,6 +518,23 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.38.0 (migration 0044 — audit de nuit n°5)
+- Exception « facturation » du cadenas : `fg.debut_facturation()` exige le droit d'émettre (factures ou avoirs) et
+  note la transaction dans `fg.facturation_transactions` (table non journalisée, écrite par le propriétaire seul) ;
+  `fg.en_facturation()` vérifie cette table (un `set_config` posé à la main ne suffit plus).
+- `fg.enregistrer_mon_compte(…, p_version)` : contrôle de version (`exiger_version`) et session valide ;
+  `FenetreParametrageCompte` recharge les coordonnées en cas de conflit (FG019).
+- Index `dossiers (facture_id)` pour la colonne « Débloqués » du suivi des factures.
+- `v_a_facturer` : anomalie « Pays du client inconnu (TVA) » quand `regime_tva_tiers` ne trouve pas le pays.
+- `gasoil_totaliser` n'écrit la hausse que si ses totaux changent (plus de faux conflit de version).
+- `generer_etapes` : la règle propre au sens remplace l'étape non groupée créée par une règle « tous sens ».
+- Heure : chaque connexion passe `Timezone=Europe/Paris` (Npgsql) ; la restauration remet le réglage de la base ;
+  `NoterSuiviAsync` envoie l'heure en UTC. Fenêtre de paramétrage : ouverte après l'écran principal (surveillance
+  de session active), taille et imprimantes écrites seulement si la personne les change, défilement sur petit écran,
+  e-mail vérifié avant tout enregistrement ; l'écran Plannings relit les choix. Fiches en lecture seule : Annuler
+  propose seulement d'abandonner. Paramètres › Utilisateurs relit la liste après « Refaire le paramétrage » et
+  « Débloquer ».
+
 ### Version 1.37.0 (migration 0043 — paramétrage de la première connexion)
 - Demande de Ludovic (14/12/2026) : à la première connexion, chaque compte hors administrateur règle SON compte
   (pas un tutoriel). Colonne `utilisateurs.parametrage_fait_le` (null = à faire). `fg.parametrage_a_faire()` (faux pour

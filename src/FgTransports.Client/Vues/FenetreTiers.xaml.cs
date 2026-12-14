@@ -602,6 +602,14 @@ public partial class FenetreTiers : Window, IEnregistrable
             return;
         }
         e.Cancel = true;
+        // Fiche repassée en lecture seule (un collègue a la main) : on ne peut plus enregistrer, seulement abandonner.
+        if (_lectureSeule)
+        {
+            if (!Dialogues.Confirmer("Cette fiche est en lecture seule : vos modifications ne peuvent plus être enregistrées. Les abandonner et fermer ?")) return;
+            _fermetureAcceptee = true;
+            Close();
+            return;
+        }
         var choix = Dialogues.Choisir("Enregistrer les modifications de cette fiche avant de la fermer ?");
         if (choix is null) return;
         if (choix == true && !await EnregistrerAsync()) return;

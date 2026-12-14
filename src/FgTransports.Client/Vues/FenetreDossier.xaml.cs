@@ -341,7 +341,6 @@ public partial class FenetreDossier : Window, IEnregistrable
         AppliquerModifiable();
     }
 
-    /// <summary>Le collègue a fermé le dossier : on essaie de prendre la main.</summary>
     /// <summary>Signe de vie (chaque minute) : la base dit si ce poste a toujours la main sur la fiche.</summary>
     private async Task EtatFicheAsync(EtatVerrou etat)
     {
@@ -1175,6 +1174,14 @@ public partial class FenetreDossier : Window, IEnregistrable
     {
         if (_fermetureAcceptee || _ctx is null || !Modifie) { base.OnClosing(e); return; }
         e.Cancel = true;
+        // Fiche repassée en lecture seule (un collègue a la main) : on ne peut plus enregistrer, seulement abandonner.
+        if (_lectureSeule)
+        {
+            if (!Dialogues.Confirmer("Cette fiche est en lecture seule : vos modifications ne peuvent plus être enregistrées. Les abandonner et fermer ?")) return;
+            _fermetureAcceptee = true;
+            Close();
+            return;
+        }
         var choix = Dialogues.Choisir("Enregistrer ce dossier avant de le fermer ?");
         if (choix is null) return;
         if (choix == true && !await EnregistrerAsync()) return;

@@ -308,13 +308,19 @@ public partial class EditeurTable : UserControl, IEnregistrable
         if (!Dialogues.Confirmer($"À sa prochaine connexion, {v["login"]} reverra la fenêtre « Paramétrage de mon compte » " +
                                  "(coordonnées, taille des caractères, plannings, imprimantes).\n\nUn compte administrateur ne la voit jamais. Continuer ?")) return;
         if (await Dialogues.EssayerAsync(() => _ctx.Systeme.ReinitialiserParametrageAsync(id)))
+        {
             Notifications.Afficher($"{v["login"]} reverra le paramétrage de son compte à sa prochaine connexion.");
+            await ChargerAsync();   // la fiche a changé de version : on relit la liste pour éviter un faux conflit
+        }
     }
 
     private async void Debloquer_Click(object sender, RoutedEventArgs e)
     {
         if (_ctx is null || Grille.SelectedItem is not DataRowView v || v["id"] is not long id) return;
         if (await Dialogues.EssayerAsync(() => _ctx.Systeme.DebloquerAsync(id)))
+        {
             Notifications.Afficher($"Compte {v["login"]} débloqué.");
+            await ChargerAsync();
+        }
     }
 }

@@ -19,6 +19,7 @@ public sealed class MonCompte
     public string? Prenom { get; set; }
     public string? Telephone { get; set; }
     public string? Email { get; set; }
+    public int Version { get; set; }
 }
 
 public sealed class TypeCompte
@@ -189,11 +190,11 @@ public sealed class DepotSysteme(Base b)
 
     public Task<MonCompte> MonCompteAsync()
         => b.AvecConnexionAsync(c => c.QuerySingleAsync<MonCompte>(
-            "select login, nom, prenom, telephone, email from fg.utilisateurs where id = fg.utilisateur_courant()"));
+            "select login, nom, prenom, telephone, email, version from fg.utilisateurs where id = fg.utilisateur_courant()"));
 
     /// <summary>Enregistre les coordonnées de l'utilisateur connecté et note le paramétrage comme fait.</summary>
     public Task EnregistrerMonCompteAsync(MonCompte m)
-        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.enregistrer_mon_compte(@Nom, @Prenom, @Telephone, @Email)", m));
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.enregistrer_mon_compte(@Nom, @Prenom, @Telephone, @Email, @Version)", m));
 
     /// <summary>L'administrateur fait revenir la fenêtre de paramétrage à la prochaine connexion de l'utilisateur.</summary>
     public Task ReinitialiserParametrageAsync(long utilisateurId)

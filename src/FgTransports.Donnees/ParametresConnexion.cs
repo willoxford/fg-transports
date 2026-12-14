@@ -81,6 +81,9 @@ public sealed class ParametresConnexion
             CommandTimeout = 60,
             KeepAlive = 30,
             IncludeErrorDetail = true,
+            // Heure de Paris sur chaque connexion, quel que soit le réglage du serveur ou de la base (restauration,
+            // serveur réglé en UTC…) : « aujourd'hui » de la base est le même que celui des postes.
+            Timezone = "Europe/Paris",
         };
         if (CheminCertificatRacine is { } racine && b.SslMode is SslMode.VerifyCA or SslMode.VerifyFull) b.RootCertificate = racine;
         return b;

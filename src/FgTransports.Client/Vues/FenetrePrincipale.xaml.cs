@@ -197,7 +197,14 @@ public partial class FenetrePrincipale : Window
             Loaded += async (_, _) => await VerifierSauvegardesAsync();
         }
         // Alerte du matin du recouvrement (types de compte cochés dans les paramètres).
-        ContentRendered += async (_, _) => await AlerteRecouvrement.DemarrerAsync(ctx, this);
+        ContentRendered += async (_, _) =>
+        {
+            // Paramétrage de la première connexion (comptes hors administrateur), une fois l'écran principal affiché :
+            // la surveillance de la session (mise à jour publiée, compte désactivé) reste active pendant ce temps.
+            try { if (await ctx.Systeme.ParametrageAFaireAsync()) await ParametrerCompteAsync(premiereConnexion: true); }
+            catch { /* jamais bloquant : la fenêtre reviendra à la prochaine connexion */ }
+            await AlerteRecouvrement.DemarrerAsync(ctx, this);
+        };
         _suiviModifications.Tick += (_, _) => AfficherModificationsEnCours();
         _suiviModifications.Start();
         ActualiserClaude();
@@ -501,10 +508,14 @@ public partial class FenetrePrincipale : Window
 
     // ------------------------------------------------------------------ compte
 
-    private void ParametrerCompte_Click(object sender, RoutedEventArgs e)
+    private async void ParametrerCompte_Click(object sender, RoutedEventArgs e) => await ParametrerCompteAsync(premiereConnexion: false);
+
+    /// <summary>Paramétrage du compte : à la première connexion (comptes hors administrateur) ou par le menu Fichier.</summary>
+    private async Task ParametrerCompteAsync(bool premiereConnexion)
     {
-        if (new FenetreParametrageCompte(_ctx, premiereConnexion: false) { Owner = this }.ShowDialog() == true)
-            Notifications.Afficher("Compte paramétré. Les plannings choisis s'appliquent à la prochaine ouverture de l'écran Plannings.");
+        if (new FenetreParametrageCompte(_ctx, premiereConnexion) { Owner = this }.ShowDialog() != true) return;
+        Notifications.Afficher("Votre compte est paramétré.");
+        if (_plannings is not null) await _plannings.RelireChoixAsync();
     }
 
     private void MotDePasse_Click(object sender, RoutedEventArgs e)

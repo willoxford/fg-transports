@@ -86,13 +86,6 @@ public partial class App : Application
         }
 
         var contexte = await Contexte.DemarrerAsync(connexion.BaseConnectee);
-        // Paramétrage de la première connexion (comptes hors administrateur), avant d'ouvrir les écrans.
-        try
-        {
-            if (await contexte.Systeme.ParametrageAFaireAsync())
-                new FenetreParametrageCompte(contexte, premiereConnexion: true).ShowDialog();
-        }
-        catch { /* jamais bloquant : la fenêtre reviendra à la prochaine connexion */ }
         var principale = new FenetrePrincipale(contexte);
         MainWindow = principale;
         principale.Closed += async (_, _) =>

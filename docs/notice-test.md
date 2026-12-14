@@ -693,3 +693,14 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
    pour tout le monde, à tout moment.
 4. En administrateur : Paramètres › Utilisateurs › sélectionnez JORDAN › « Refaire le paramétrage » : à sa prochaine
    connexion, la fenêtre revient (ses réglages actuels sont proposés).
+
+38. AUDIT DE NUIT N°5 (version 1.38.0)
+1. Paramétrer mon compte (Fichier) avec des caractères réglés à la main (Affichage, Ctrl+molette) : changer seulement
+   le téléphone puis Enregistrer ne change plus la taille. Les imprimantes non touchées restent celles d'avant.
+2. Première connexion d'un compte non administrateur : l'écran principal s'ouvre d'abord, puis la fenêtre de
+   paramétrage par-dessus. Après Enregistrer, l'écran Plannings affiche tout de suite les plannings choisis.
+3. Pendant que JORDAN a la fenêtre ouverte, changez son téléphone en administrateur (Paramètres › Utilisateurs) :
+   quand JORDAN enregistre, un message l'avertit et recharge ses coordonnées (rien n'est écrasé).
+4. Fiche dossier ouverte par un collègue puis passée en lecture seule, avec une modification : Annuler propose
+   seulement d'abandonner (plus de « Oui » qui ne fait rien).
+5. Client dont le pays n'est pas dans la table des pays : À facturer affiche « Pays du client inconnu (TVA) ».

@@ -379,7 +379,7 @@ public sealed class DepotFacturation(Base b)
 
     public Task NoterSuiviAsync(IReadOnlyCollection<long> factures, string quoi, DateTime? quand = null)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.noter_suivi_facture(@factures, @quoi, coalesce(@quand, now()))",
-            new { factures = factures.ToArray(), quoi, quand = quand is { } q ? new DateTimeOffset(q) : (DateTimeOffset?)null }));
+            new { factures = factures.ToArray(), quoi, quand = quand is { } q ? new DateTimeOffset(q.ToUniversalTime()) : (DateTimeOffset?)null }));
 
     /// <summary>Toutes les étapes de recouvrement (actives ou non), dans l'ordre réglé.</summary>
     public async Task<IReadOnlyList<EtapeRecouvrement>> EtapesRecouvrementAsync()

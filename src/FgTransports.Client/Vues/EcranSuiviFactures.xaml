@@ -55,7 +55,7 @@
                 <DataGridTextColumn Header="Exportée" Binding="{Binding ExporteeLe, StringFormat=dd/MM/yyyy}" SortMemberPath="ExporteeLe" Width="80" />
                 <DataGridTextColumn Header="TVA" Binding="{Binding RegimeTva}" SortMemberPath="RegimeTva" Width="65" />
                 <DataGridTextColumn Header="Origine" Binding="{Binding FactureOrigine}" SortMemberPath="FactureOrigine" Width="80" />
-                <DataGridTextColumn Header="Débloqués (avoir à faire)" Binding="{Binding DossiersDebloques}" SortMemberPath="DossiersDebloques" Width="150" Foreground="#B42318" />
+                <DataGridTextColumn Header="Débloqués (avoir à faire)" Binding="{Binding DossiersDebloques}" SortMemberPath="DossiersDebloques" Width="150" Foreground="{StaticResource Danger}" />
             </c:GrilleTableur.Columns>
         </c:GrilleTableur>
     </DockPanel>

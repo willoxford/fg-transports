@@ -380,6 +380,14 @@ public partial class FenetreGroupage : Window, IEnregistrable
     {
         if (_fermetureAcceptee || _ctx is null || !Modifie) { base.OnClosing(e); return; }
         e.Cancel = true;
+        // Fiche repassée en lecture seule (un collègue a la main) : on ne peut plus enregistrer, seulement abandonner.
+        if (_lectureSeule)
+        {
+            if (!Dialogues.Confirmer("Cette fiche est en lecture seule : vos modifications ne peuvent plus être enregistrées. Les abandonner et fermer ?")) return;
+            _fermetureAcceptee = true;
+            Close();
+            return;
+        }
         var choix = Dialogues.Choisir("Enregistrer ce groupage avant de le fermer ?");
         if (choix is null) return;
         if (choix == true && !await EnregistrerAsync()) return;

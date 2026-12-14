@@ -167,6 +167,21 @@ public partial class EcranPlannings : UserControl
         catch { }
     }
 
+    /// <summary>Après « Paramétrer mon compte » : relit les plannings choisis et les affiche.</summary>
+    public async Task RelireChoixAsync()
+    {
+        if (_ctx is null || !_pret) return;   // pas encore ouvert : il lira les choix à sa première ouverture
+        try
+        {
+            var preferes = (await _ctx.Systeme.LirePreferenceAsync("plannings.affiches"))?.Split(',').ToHashSet() ?? [];
+            if (preferes.Count == 0) return;
+            foreach (var p in _plannings) p.Case.IsChecked = preferes.Contains(p.Type.Code);
+            Disposer();
+            await ChargerAsync();
+        }
+        catch { /* l'écran garde les choix affichés */ }
+    }
+
     public async Task ChargerAsync()
     {
         if (!_pret) return;
