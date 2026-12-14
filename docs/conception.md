@@ -26,7 +26,12 @@
 ### Phase de test (§3 bis)
 En phase de test, tout tourne sur le PC de Ludovic : un PostgreSQL 16 privé (binaires EDB allégés, fournis dans le kit)
 est lancé par l'utilisateur avec `pg_ctl`, n'écoute que `localhost`, et contient exactement la même base que le futur
-serveur. Le logiciel ne voit aucune différence : seule `connexion.json` change au passage au serveur.
+serveur. Le logiciel ne voit aucune différence. Le passage au serveur est **un seul réglage**, fait seulement à la demande
+de Ludovic par le double-clic « Passer au serveur » : `EtatInstallation.PartageServeur` (chemin du partage du serveur)
+dans `installation.json`, vérifié par `PassageServeur.VerifierPartage`. En mode serveur, « Lancer » prend le
+`connexion.json` et les versions du partage sans démarrer la base de test, « Mettre à jour » publie sur le serveur
+(`PublicationServeur`), Sauvegarder / Restaurer / Réinitialiser refusent avec un message (le serveur s'en charge) ;
+« Revenir à la base de test » défait le réglage. Voir `exploitation.md` §0.
 Les raccourcis du dossier de test appellent `FgPoste.exe` (projet `FgTransports.PosteWindows`), qui s'appuie sur
 `FgTransports.Poste` (installation, mises à jour avec sauvegarde préalable et retour arrière, sauvegardes, réinitialisation,
 désinstallation — testé de bout en bout avec un vrai PostgreSQL). Les versions sont publiées automatiquement sur la page
@@ -512,6 +517,46 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
 - **Conditions de paiement (P12).** `RegleFacturation.Conditions` remplace `{echeance}` dans `facture.conditions` par
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
+
+### Version 1.35.0 (migration 0041 — audit de nuit n°4)
+- **Cadenas sur toute modification** (demande de Ludovic, 14/12 : « on cadenasse les modifications quand une personne
+  est sur une modification en cours, qu'importe la modification »). `fg.controle_verrou_fiche` teste désormais
+  `session_user = 'fg_app'` (et non plus `current_user`) : les fonctions `security definer` appelées depuis un poste
+  (statut, `grouper`/`degrouper`, `recopier_chauffeur`, hausse gasoil, fusion, CMR jointe…) sont soumises au verrou comme
+  les écritures directes. L'exception du planning (« Enlèvement par » / « Livraison par » modifiables sur un dossier
+  ouvert) est supprimée. Nouveaux contrôles : `fg.exiger_fiche_libre(type, id)` (dans `grouper`), déclencheurs
+  `c_verrou_fiche` sur `documents` (dossiers, tiers, groupages), `dossiers_archives` et `etapes` (ordre des lots →
+  groupage seul ; chauffeur ou statut d'étape → dossier seul ; grouper/dégrouper, créer, supprimer → les deux).
+  Seule exception, décision du 11/12 (cahier §5) : la facturation. `DepotFacturation` appelle `fg.debut_facturation()`
+  (variable de transaction `fg.facturation`) avant `emettre_facture` / `emettre_avoir`.
+- **Verrou après coupure.** `fg.garder_fiches(types[], ids[])` appelée à chaque signe de vie (60 s) avec les fiches
+  ouvertes du poste (`Contexte.SuivreFiche`) : retire les verrous de la session sur les fiches fermées (verrou resté
+  coincé), reprend la main sur les fiches libres et renvoie qui tient les autres. Les fiches qui ont perdu la main
+  repassent en lecture seule avec une alerte ; si la prise du verrou échoue (réseau), la fiche s'ouvre en lecture seule.
+- **Contrôle de version** : `fg.exiger_version(table, id, version)` pour la hausse gasoil (pourcentage, clients) et la
+  suppression d'une grille tarifaire ; affectation d'une traction au planning comparée à l'ancienne valeur.
+- **Cohérence** : `poser_statut_interne` remet `livre_le` à vide quand un statut manuel antérieur au premier statut
+  « livré » est posé (dossier non facturé) ; `generer_etapes` ne crée qu'une étape par nature (la règle propre au sens
+  passe avant la règle « tous sens ») et `regle_etape_unique` refuse une règle en double ; totaux de
+  `hausses_gasoil` recalculés par déclencheurs d'instruction sur `dossiers_prefacturation` (leur mise à jour ne demande
+  plus le droit `gasoil.appliquer`) ; instruction rapide cochée : ni suppression ni changement de code ; suppression d'un
+  dossier : ses lignes `documents` partent avec lui ; nature d'un groupage figée dès qu'il contient des étapes et
+  `grouper` refuse une étape d'une autre nature (règle de l'écran) ; chauffeur retiré d'un groupage : retiré des
+  dossiers où il l'avait inscrit ; `etapes.groupage_id` en `on delete restrict` ; facture sous-traitant en double
+  (casse, espaces) refusée ; numérotations : jamais de recul, code fixe, FACTURE non modifiable depuis un poste.
+- **Paramétrage** : `cmr.jours_alerte` (3) ; `DescripteurColonne.FigeApresCreation` (codes des statuts,
+  numérotations, états des factures sous-traitants, types de documents : saisis à la création puis figés) ; l'écran
+  Paramètres garde l'ordre logique de `DescripteursTables.Tous` dans chaque groupe.
+- **Prêt pour le serveur** : mode serveur décrit au §« Phase de test » ; `ParametresConnexion.CertificatRacine`
+  (`VerifyFull` quand il est fourni, `Prefer` sinon) ; pool ramené à 5 connexions par poste ; `Installer-Serveur.ps1`
+  demande l'hôte des postes (vérifié) et les réseaux autorisés (aucune valeur par défaut), règle `pg_hba.conf`, le
+  pare-feu et SSL, partage en lecture seule sauf `Documents` ; `documents.dossier` réécrit en chemin réseau du partage ;
+  le service de sauvegarde lit le dossier des documents dans la base ; `--exemple` refusé hors essai sur un seul PC.
+- **Écrans** : `FermetureParBoutons` (croix grisée via `SC_CLOSE`, Alt+F4 et barre des tâches ignorés) sur les fiches
+  dossier, groupage et tiers ; « Fermer » devient « Annuler (Échap) ». `ListeEnDirect<T>` (un seul minuteur pour toutes
+  les tables d'un écran, réponses périmées ignorées, sélection/tri/défilement gardés, pas de fenêtre d'erreur en
+  rechargement automatique) pour À facturer, En attente de CMR, Suivi des factures, Fournisseurs, Règlements ;
+  `AbandonSaisie` (facture sous-traitant, règlement) ; double-clic seulement sur une ligne, Entrée ouvre.
 
 ### Version 1.34.0 (migration 0040 — idées de l'outil « Envoi CMR » de Ludovic)
 - Ludovic a fourni l'explicatif de son outil de secrétariat (découpe d'un PDF de factures, recherche des CMR par nom de

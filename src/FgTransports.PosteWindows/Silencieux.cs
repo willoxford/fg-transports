@@ -23,8 +23,21 @@ public static class Silencieux
                 case ModeAction.Installer:
                     await Operations.InstallerAsync(App.Option("--dossier") ?? OutilsWindows.DossierParDefaut(), p);
                     break;
+                case ModeAction.AppliquerMiseAJour when Exiger(inst).LireEtat().ModeServeur:
+                    journal.Add(await Operations.PublierSurServeurAsync(inst!, App.Option("--admin") ?? "postgres",
+                        Environment.GetEnvironmentVariable("FG_PG_ADMIN_MDP") ?? throw new InvalidOperationException("FG_PG_ADMIN_MDP absent."),
+                        App.A("--malgre-connectes"), p));
+                    break;
                 case ModeAction.AppliquerMiseAJour:
                     await Operations.AppliquerMiseAJourAsync(Exiger(inst), p);
+                    break;
+                case ModeAction.PasserAuServeur when App.A("--revenir-en-local"):
+                    await Operations.RevenirEnLocalAsync(Exiger(inst), p);
+                    break;
+                case ModeAction.PasserAuServeur:
+                    // Jamais par défaut : le partage doit être indiqué explicitement.
+                    await Operations.PasserAuServeurAsync(Exiger(inst), App.Option("--partage")
+                        ?? throw new InvalidOperationException("Indiquez --partage <dossier partagé du serveur>."), p);
                     break;
                 case ModeAction.Revenir:
                     OutilsWindows.FermerLogiciels();

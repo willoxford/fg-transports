@@ -103,10 +103,41 @@ public sealed class Contexte : IAsyncDisposable
             {
                 _presence.Stop();
                 SessionInvalide?.Invoke();
+                return;
             }
+            await GarderFichesAsync();
         }
         catch { /* réseau coupé : on réessaiera à la prochaine minute */ }
     }
+
+    // ------------------------------------------------------------------ fiches ouvertes (cadenas)
+
+    private readonly Dictionary<(string Type, long Id), List<Func<EtatVerrou, Task>>> _fiches = new();
+
+    /// <summary>
+    /// Une fiche (dossier, groupage, tiers) ouverte sur ce poste. À chaque signe de vie, la base confirme qui en a
+    /// la main : la fenêtre est prévenue si elle l'a perdue (coupure de réseau) ou retrouvée.
+    /// </summary>
+    public IDisposable SuivreFiche(string type, long id, Func<EtatVerrou, Task> etat)
+    {
+        var cle = (type, id);
+        if (!_fiches.TryGetValue(cle, out var liste)) _fiches[cle] = liste = [];
+        liste.Add(etat);
+        return new Desabonnement(() =>
+        {
+            if (_fiches.TryGetValue(cle, out var l) && l.Remove(etat) && l.Count == 0) _fiches.Remove(cle);
+        });
+    }
+
+    private async Task GarderFichesAsync()
+    {
+        var resultats = await Systeme.GarderFichesAsync(_fiches.Keys.ToList());
+        foreach (var (type, id, etat) in resultats)
+            if (_fiches.TryGetValue((type, id), out var l))
+                foreach (var f in l.ToList())
+                    try { await f(etat); } catch { /* une fenêtre fermée entre-temps */ }
+    }
+
 
     /// <summary>
     /// Demande à être prévenu quand une table change (chez soi ou chez un collègue).

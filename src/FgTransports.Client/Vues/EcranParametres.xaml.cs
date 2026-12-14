@@ -45,8 +45,10 @@ public partial class EcranParametres : UserControl
 
         var ordreGroupes = new[] { "Société", "Utilisateurs", "Exploitation", "Véhicules", "Facturation", "Documents", "Système", "Reprise Winfret" };
         Entrees = entrees
+            // Dans un groupe, l'ordre logique de la liste des paramètres (sens → services → étapes → plannings…),
+            // pas l'ordre alphabétique.
             .OrderBy(e => Array.IndexOf(ordreGroupes, e.Groupe) is var i && i < 0 ? 99 : i)
-            .ThenBy(e => e.Libelle).ToList();
+            .ToList();
         var vue = new ListCollectionView(Entrees.ToList());
         vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(Entree.Groupe)));
         Liste.ItemsSource = vue;

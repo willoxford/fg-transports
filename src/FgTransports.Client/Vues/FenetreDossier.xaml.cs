@@ -55,6 +55,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private string? _descriptionExpediteur;
     private IDisposable? _abonnement;
     private IDisposable? _abonnementVerrou;
+    private IDisposable? _suiviFiche;
     /// <summary>Vrai quand un collègue a la main sur ce dossier : on le consulte sans pouvoir le modifier.</summary>
     private bool _lectureSeule;
 
@@ -322,6 +323,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private async Task PrendreMainAsync()
     {
         if (_ctx is null || _d.Id == 0) return;
+        _suiviFiche ??= _ctx.SuivreFiche("dossiers", _d.Id, EtatFicheAsync);
         try
         {
             var etat = await _ctx.Systeme.OuvrirFicheAsync("dossiers", _d.Id);
@@ -329,11 +331,30 @@ public partial class FenetreDossier : Window, IEnregistrable
             BandeauOuvertPar.Visibility = _lectureSeule ? Visibility.Visible : Visibility.Collapsed;
             TexteOuvertPar.Text = etat.Texte + " : vous le voyez en lecture seule. Il redeviendra modifiable ici dès qu'il sera fermé.";
         }
-        catch { }
+        catch
+        {
+            // Sans réponse de la base, on ne sait pas qui a la main : lecture seule par prudence (réessai chaque minute).
+            _lectureSeule = true;
+            BandeauOuvertPar.Visibility = Visibility.Visible;
+            TexteOuvertPar.Text = "Liaison avec le serveur coupée : impossible de vérifier que personne d'autre n'a ouvert cette fiche. Lecture seule ; le logiciel réessaie chaque minute.";
+        }
         AppliquerModifiable();
     }
 
     /// <summary>Le collègue a fermé le dossier : on essaie de prendre la main.</summary>
+    /// <summary>Signe de vie (chaque minute) : la base dit si ce poste a toujours la main sur la fiche.</summary>
+    private async Task EtatFicheAsync(EtatVerrou etat)
+    {
+        if (_ctx is null || _d.Id == 0) return;
+        if (etat.ALaMain && _lectureSeule)
+            await VerrouLibereAsync([new Changement("verrous.dossiers", _d.Id, 'D', null)]);
+        else if (!etat.ALaMain && !_lectureSeule)
+        {
+            await PrendreMainAsync();
+            Notifications.Afficher($"Dossier {_d.Numero} : la liaison a été coupée et un collègue le tient maintenant. Ce qui n'était pas enregistré ne pourra pas l'être.", true);
+        }
+    }
+
     private async Task VerrouLibereAsync(IReadOnlyList<Changement> ch)
     {
         if (_ctx is null || _d.Id == 0 || !_lectureSeule || !ch.Any(c => c.Id == _d.Id || c.Id is null)) return;
@@ -1163,6 +1184,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         base.OnClosed(e);
         _abonnement?.Dispose();
         _abonnementVerrou?.Dispose();
+        _suiviFiche?.Dispose();
         if (_d.Id != 0 && Ouvertes.TryGetValue(_d.Id, out var f) && f == this) Ouvertes.Remove(_d.Id);
         if (_cleOuverte is { } k && Ouvertes.TryGetValue(k, out var g) && g == this) Ouvertes.Remove(k);
         if (_ctx is not null && _d.Id != 0)

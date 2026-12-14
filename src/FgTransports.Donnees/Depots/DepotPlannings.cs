@@ -126,9 +126,12 @@ public sealed class DepotPlannings(Base b)
                     "RAMASSE" => "update fg.dossiers set enlevement_par_id = @t where id = @d",
                     "LIVRAISON" => "update fg.dossiers set livraison_par_id = @t where id = @d",
                     "AFFRETEMENT" => "update fg.dossiers set enlevement_par_id = @t, livraison_par_id = @t where id = @d",
-                    _ => "update fg.etapes set affecte_id = @t where id = @e",
+                    // Une traction affectée entre-temps par un collègue n'est pas écrasée sans le dire.
+                    _ => "update fg.etapes set affecte_id = @t where id = @e and affecte_id is not distinct from @ancien",
                 };
-                await c.ExecuteAsync(sql, new { t = tiersId, d = l.DossierId, e = l.EtapeId }, tx);
+                var n = await c.ExecuteAsync(sql, new { t = tiersId, d = l.DossierId, e = l.EtapeId, ancien = l.AffecteId }, tx);
+                if (n == 0 && sql.StartsWith("update fg.etapes"))
+                    throw new ErreurMetier($"L'étape du dossier {l.Numero} vient d'être affectée par un collègue : la liste a été rechargée, refaites l'affectation.");
             }
         });
 

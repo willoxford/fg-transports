@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ClosedXML.Excel;
 using FgTransports.Client.Services;
 using FgTransports.Domaine.Securite;
@@ -53,6 +54,9 @@ public partial class FenetreGrillesTarifaires : Window
             await ChargerListeAsync(null);
         });
         Closing += Fermeture;
+        // Mêmes raccourcis que les autres écrans : Ctrl+S enregistre la grille.
+        InputBindings.Add(new KeyBinding(new CommandeSimple(() => { if (BoutonEnregistrer.IsEnabled) Enregistrer_Click(this, new RoutedEventArgs()); }),
+            Key.S, ModifierKeys.Control));
         Closed += (_, _) => _abonnement?.Dispose();
     }
 
@@ -254,7 +258,7 @@ public partial class FenetreGrillesTarifaires : Window
         if (_ctx is null || _fiche is null) return;
         if (_fiche.Id == 0) { Afficher(null); return; }
         if (!Dialogues.Confirmer($"Supprimer la grille « {_fiche.Nom} » et tous ses prix ?\nLes dossiers déjà saisis ne changent pas.")) return;
-        if (await Dialogues.EssayerAsync(() => _ctx.Tarifs.SupprimerAsync(_fiche.Id)))
+        if (await Dialogues.EssayerAsync(() => _ctx.Tarifs.SupprimerAsync(_fiche.Id, _fiche.Version)))
         {
             _modifie = false;
             Afficher(null);

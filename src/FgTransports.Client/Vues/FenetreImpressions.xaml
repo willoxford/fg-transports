@@ -10,7 +10,7 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <Button DockPanel.Dock="Left" Content="Historique des impressions" Tag="&#xE81C;" Click="Historique_Click" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="BoutonValider" Content="Valider" Tag="&#xE749;" Style="{StaticResource BoutonPrincipal}" Click="Valider_Click" />
+                <Button x:Name="BoutonValider" Content="Valider" Tag="&#xE749;" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Valider_Click" />
                 <Button Content="Fermer" IsCancel="True" Margin="0" />
             </StackPanel>
         </DockPanel>

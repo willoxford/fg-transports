@@ -8,7 +8,7 @@
         <TextBlock x:Name="Explication" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,12" />
         <c:SelecteurTiers x:Name="Selecteur" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Content="Valider" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Click="Valider_Click" />
+            <Button Content="Valider" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Valider_Click" />
             <Button Content="Annuler" IsCancel="True" Margin="0" />
         </StackPanel>
     </StackPanel>

@@ -50,6 +50,28 @@ public static class Operations
         OutilsWindows.RetirerMarqueInternet(inst.Racine);
     }
 
+    /// <summary>Mode serveur : publie la nouvelle version sur le serveur (le soir), puis met à jour les raccourcis de ce PC.</summary>
+    public static async Task<string> PublierSurServeurAsync(InstallationLocale inst, string utilisateurAdmin, string motDePasseAdmin,
+        bool malgreConnectes, IProgress<string> p)
+    {
+        var message = await new GestionnaireLocal(inst).PublierSurServeurAsync(ContenuDuKit, VersionDuKit, App.Programme,
+            utilisateurAdmin, motDePasseAdmin, malgreConnectes, p);
+        CopierNotice(inst);
+        OutilsWindows.CreerRaccourcis(inst, bureau: false);
+        OutilsWindows.RetirerMarqueInternet(inst.Racine);
+        return message;
+    }
+
+    /// <summary>« Passer au serveur » : le planificateur local s'arrête (le serveur fait ses propres sauvegardes).</summary>
+    public static async Task<VerificationPartage> PasserAuServeurAsync(InstallationLocale inst, string partage, IProgress<string> p)
+    {
+        OutilsWindows.ArreterPlanificateur(inst);
+        return await new GestionnaireLocal(inst).PasserAuServeurAsync(partage, testerBase: true, p);
+    }
+
+    public static Task RevenirEnLocalAsync(InstallationLocale inst, IProgress<string> p)
+        => new GestionnaireLocal(inst).RevenirEnLocalAsync(p);
+
     public static async Task<string> RevenirAsync(InstallationLocale inst, IProgress<string> p)
     {
         OutilsWindows.ArreterPlanificateur(inst);

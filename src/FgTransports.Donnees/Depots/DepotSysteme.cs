@@ -143,6 +143,18 @@ public sealed class DepotSysteme(Base b)
             "select a_la_main as ALaMain, nom_complet as NomComplet, machine as Machine, depuis as Depuis from fg.ouvrir_fiche(@objetType, @objetId)",
             new { objetType, objetId }));
 
+    /// <summary>
+    /// Signe de vie des fiches ouvertes sur ce poste : la base retire les verrous des fiches fermées (restés coincés
+    /// après une coupure), reprend la main sur celles qui sont libres et dit qui tient les autres.
+    /// </summary>
+    public async Task<IReadOnlyList<(string Type, long Id, EtatVerrou Etat)>> GarderFichesAsync(IReadOnlyCollection<(string Type, long Id)> fiches)
+    {
+        var lignes = await b.AvecConnexionAsync(c => c.QueryAsync<(string, long, bool, string?, string?, DateTime?)>(
+            "select objet_type, objet_id, a_la_main, nom_complet, machine, depuis from fg.garder_fiches(@types, @ids)",
+            new { types = fiches.Select(f => f.Type).ToArray(), ids = fiches.Select(f => f.Id).ToArray() }));
+        return lignes.Select(l => (l.Item1, l.Item2, new EtatVerrou { ALaMain = l.Item3, NomComplet = l.Item4, Machine = l.Item5, Depuis = l.Item6 })).ToList();
+    }
+
     public Task FermerFicheAsync(string objetType, long objetId)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.liberer_verrou(@objetType, @objetId)", new { objetType, objetId }));
 

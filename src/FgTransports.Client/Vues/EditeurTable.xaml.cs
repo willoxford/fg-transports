@@ -44,6 +44,13 @@ public partial class EditeurTable : UserControl, IEnregistrable
         BoutonImporter.Visibility = d.Table == "trajets" ? Visibility.Visible : Visibility.Collapsed;
         BoutonLogo.Visibility = d.Table == "societes" && modifiable ? Visibility.Visible : Visibility.Collapsed;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
+        // Codes qui portent une règle (statut FACTURÉ, numérotation FACTURE…) : modifiables seulement sur une ligne nouvelle.
+        Grille.BeginningEdit += (_, e) =>
+        {
+            if (e.Row.Item is DataRowView v && v.Row.Table.Columns.Contains("id") && v["id"] is long
+                && _d.Colonnes.FirstOrDefault(c => c.Nom == e.Column.SortMemberPath) is { FigeApresCreation: true })
+                e.Cancel = true;
+        };
         Abonner();
         Unloaded += (_, _) => { _abonnement?.Dispose(); _abonnement = null; };
         // Revenir sur l'onglet réabonne au temps réel (il est coupé quand l'onglet est quitté) et relit la table.
@@ -125,6 +132,8 @@ public partial class EditeurTable : UserControl, IEnregistrable
                     ToolTip = col.Aide,
                 };
                 c.SortMemberPath = col.Nom;
+                if (col.FigeApresCreation && c.Header is TextBlock h)
+                    h.ToolTip = (col.Aide is null ? "" : col.Aide + "\n") + "Se choisit à la création, puis ne change plus : le logiciel s'en sert pour ses règles.";
                 c.Width = new DataGridLength(col.Largeur);
                 Grille.Columns.Add(c);
             }

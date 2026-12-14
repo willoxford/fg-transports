@@ -18,9 +18,17 @@ public partial class EcranAFacturer : UserControl
 {
     private readonly Contexte? _ctx;
     private bool _pret;
-    private IReadOnlyList<LigneAFacturer> _lignes = [];
+    private readonly ListeEnDirect<LigneAFacturer> _liste;
+    private int _aEnvoyer;
 
-    private EcranAFacturer() { InitializeComponent(); }
+    private EcranAFacturer()
+    {
+        InitializeComponent();
+        _liste = new ListeEnDirect<LigneAFacturer>(Grille, l => l.DossierId, LireAsync, ApresChargement) { Actif = () => _pret && IsVisible };
+        AppliquerClassement();
+    }
+
+    private IReadOnlyList<LigneAFacturer> Lignes => _liste.Lignes;
 
     public EcranAFacturer(Contexte ctx) : this()
     {
@@ -29,43 +37,55 @@ public partial class EcranAFacturer : UserControl
         DateFacture.SelectedDate = DateTime.Today;
         BoutonGenerer.IsEnabled = ctx.Droits.A(Droits.FacturesEmettre);
         if (!BoutonGenerer.IsEnabled) BoutonGenerer.ToolTip = "Droit « Émettre les factures » nécessaire.";
-        foreach (var t in new[] { "dossiers", "dossiers_prefacturation", "factures" })
-            ctx.AbonnerTable(t, ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
-        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
+        _liste.Abonner(ctx, "dossiers", "dossiers_prefacturation", "factures");
+        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
         Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
     }
 
-    public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
+    /// <summary>Rechargement demandé (bouton, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
+    public Task ActualiserAsync() => _liste.ChargerAsync();
+
+    private async Task<IReadOnlyList<LigneAFacturer>> LireAsync()
     {
-        if (_ctx is null) return;
-        _lignes = await _ctx.Facturation.AFacturerAsync();
-        AfficherLignes();
-        var aEnvoyer = await _ctx.Facturation.NombreAEnvoyerAsync();
-        BoutonAEnvoyer.Content = aEnvoyer > 0 ? $"Factures à envoyer ({aEnvoyer})" : "Factures à envoyer";
-        BoutonAEnvoyer.FontWeight = aEnvoyer > 0 ? FontWeights.SemiBold : FontWeights.Normal;
-    });
+        if (_ctx is null) return [];
+        var lignes = await _ctx.Facturation.AFacturerAsync();
+        _aEnvoyer = await _ctx.Facturation.NombreAEnvoyerAsync();
+        return lignes;
+    }
+
+    private void ApresChargement()
+    {
+        BoutonAEnvoyer.Content = _aEnvoyer > 0 ? $"Factures à envoyer ({_aEnvoyer})" : "Factures à envoyer";
+        BoutonAEnvoyer.FontWeight = _aEnvoyer > 0 ? FontWeights.SemiBold : FontWeights.Normal;
+        MettreAJourResume();
+    }
 
     /// <summary>
     /// Retour de test n°37 : par client (regroupé, comme avant) ou dernières livraisons d'abord (date de livraison
     /// décroissante). Les dossiers en anomalie restent en tête dans les deux cas.
     /// </summary>
-    private void AfficherLignes()
+    private void AppliquerClassement()
     {
-        var vue = new ListCollectionView(_lignes.ToList());
-        if (Classement.SelectedIndex == 1)
+        var vue = _liste.Vue;
+        using (vue.DeferRefresh())
         {
-            vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.Rang), ListSortDirection.Ascending));
-            vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.DateLivraisonClassement), ListSortDirection.Descending));
-            vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.Numero), ListSortDirection.Descending));
+            vue.SortDescriptions.Clear();
+            vue.GroupDescriptions.Clear();
+            if (Classement.SelectedIndex == 1)
+            {
+                vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.Rang), ListSortDirection.Ascending));
+                vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.DateLivraisonClassement), ListSortDirection.Descending));
+                vue.SortDescriptions.Add(new SortDescription(nameof(LigneAFacturer.Numero), ListSortDirection.Descending));
+            }
+            else vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAFacturer.Groupe)));
         }
-        else vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAFacturer.Groupe)));
-        Grille.ItemsSource = vue;
-        MettreAJourResume();
+        foreach (var c in Grille.Columns) c.SortDirection = null;
     }
 
     private void Classement_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (_pret) AfficherLignes();
+        // Appelé aussi pendant la construction de l'écran, avant que la liste existe.
+        if (_liste is not null) AppliquerClassement();
     }
 
     private async void AEnvoyer_Click(object sender, RoutedEventArgs e)
@@ -80,8 +100,8 @@ public partial class EcranAFacturer : UserControl
     private void MettreAJourResume()
     {
         var sel = Selection;
-        var anomalies = _lignes.Count(l => l.EnAnomalie);
-        Resume.Text = $"{_lignes.Count} dossier(s) à facturer pour {_lignes.Sum(l => l.TotalVente):N2} € HT"
+        var anomalies = Lignes.Count(l => l.EnAnomalie);
+        Resume.Text = $"{Lignes.Count} dossier(s) à facturer pour {Lignes.Sum(l => l.TotalVente):N2} € HT"
                       + (anomalies > 0 ? $" — dont {anomalies} en anomalie" : "")
                       + (sel.Count > 0 ? $"   ·   Sélection : {sel.Count} dossier(s), {sel.Select(l => l.TiersId).Distinct().Count()} client(s), {sel.Sum(l => l.TotalVente):N2} € HT" : "");
     }
@@ -92,7 +112,7 @@ public partial class EcranAFacturer : UserControl
     {
         Grille.SelectedItems.Clear();
         var date = (DateFacture.SelectedDate ?? DateTime.Today).Date;
-        foreach (var l in _lignes.Where(l => !l.EnAnomalie && (l.LivreLeLocal ?? l.DateLivraison ?? DateTime.MinValue).Date <= date)) Grille.SelectedItems.Add(l);
+        foreach (var l in Lignes.Where(l => !l.EnAnomalie && (l.LivreLeLocal ?? l.DateLivraison ?? DateTime.MinValue).Date <= date)) Grille.SelectedItems.Add(l);
         MettreAJourResume();
     }
 
@@ -136,16 +156,26 @@ public partial class EcranAFacturer : UserControl
         var forcer = CmrJointes.IsChecked;
         var emises = new List<long>();
         var erreurs = new List<string>();
-        foreach (var g in clients)
+        // Pas de second clic ni d'autre action pendant l'émission.
+        BoutonGenerer.IsEnabled = false;
+        Mouse.OverrideCursor = Cursors.Wait;
+        try
         {
-            try { emises.Add(await _ctx.Facturation.EmettreAsync(g.Key, g.Select(l => l.DossierId).ToList(), date, forcer ?? g.First().CmrJointesFactureDefaut)); }
-            catch (Exception ex) { erreurs.Add($"{g.First().TiersCode} : {ex.Message}"); }
+            foreach (var g in clients)
+            {
+                try { emises.Add(await _ctx.Facturation.EmettreAsync(g.Key, g.Select(l => l.DossierId).ToList(), date, forcer ?? g.First().CmrJointesFactureDefaut)); }
+                catch (Exception ex) { erreurs.Add($"{g.First().TiersCode} : {Dialogues.Texte(ex)}"); }
+            }
+        }
+        finally
+        {
+            Mouse.OverrideCursor = null;
+            BoutonGenerer.IsEnabled = _ctx.Droits.A(Droits.FacturesEmettre);
         }
         await ActualiserAsync();
         if (erreurs.Count > 0)
             Dialogues.Erreur($"{emises.Count} facture(s) émise(s). Non émises :\n\n" + string.Join("\n", erreurs));
         if (emises.Count == 0) return;
-        Notifications.Afficher($"{emises.Count} facture(s) émise(s).");
         if (!Dialogues.Confirmer($"{emises.Count} facture(s) émise(s).\n\nPréparer maintenant les mails dans Outlook (un brouillon par client, avec la facture et, selon le client, les CMR signées) ?\n\n"
                                  + "Vous pourrez aussi le faire plus tard avec le bouton « Factures à envoyer »."))
             return;
@@ -160,7 +190,18 @@ public partial class EcranAFacturer : UserControl
 
     private void Grille_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (_ctx is not null && Grille.SelectedItem is LigneAFacturer l) FenetreDossier.Ouvrir(_ctx, l.DossierId, Window.GetWindow(this));
+        // Seulement sur une ligne : pas sur un en-tête de colonne ni sur la barre de défilement.
+        if (e.OriginalSource is FrameworkElement { DataContext: LigneAFacturer l }) OuvrirDossier(l);
+    }
+
+    private void Grille_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && Grille.SelectedItem is LigneAFacturer l) { e.Handled = true; OuvrirDossier(l); }
+    }
+
+    private void OuvrirDossier(LigneAFacturer l)
+    {
+        if (_ctx is not null) FenetreDossier.Ouvrir(_ctx, l.DossierId, Window.GetWindow(this));
     }
 
     private async void Actualiser_Click(object sender, RoutedEventArgs e) => await ActualiserAsync();

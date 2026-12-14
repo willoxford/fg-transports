@@ -44,17 +44,22 @@ public class TravailAPlusieursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
     }
 
     [Fact]
-    public async Task Le_planning_peut_affecter_un_chauffeur_a_un_dossier_ouvert()
+    public async Task Le_planning_ne_modifie_pas_un_dossier_ouvert_par_un_collegue()
     {
+        // Audit n°4 (14/12/2026) : « on cadenasse les modifications quand une personne est dessus, qu'importe la modif ».
         await using var jordan = await bdd.ConnecterAsync("exploit");
         await using var autre = await bdd.ConnecterAsync("admin");
         var d = await Livre(jordan, await Tiers(jordan, "TAP2" + Hasard()[..4]), 80);
         await new DepotSysteme(jordan).OuvrirFicheAsync("dossiers", d.Id);
         var chauffeur = await Tiers(autre, "TAPCH" + Hasard()[..4]);
         var etape = await Id(autre, "select id from fg.etapes where dossier_id = @id and nature = 'RAMASSE' limit 1", new { id = d.Id });
-        await new DepotPlannings(autre).AffecterAsync([new LignePlanning { EtapeId = etape, DossierId = d.Id, Nature = "RAMASSE" }], chauffeur);
-        Assert.Equal(chauffeur, Valeur<long>("select enlevement_par_id from fg.dossiers where id = @id", new { id = d.Id }));
+        var ligne = new LignePlanning { EtapeId = etape, DossierId = d.Id, Nature = "RAMASSE" };
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => new DepotPlannings(autre).AffecterAsync([ligne], chauffeur));
+        Assert.Contains("ouvert par", ex.Message);
+        Assert.Null(Valeur<long?>("select enlevement_par_id from fg.dossiers where id = @id", new { id = d.Id }));
         await new DepotSysteme(jordan).FermerFicheAsync("dossiers", d.Id);
+        await new DepotPlannings(autre).AffecterAsync([ligne], chauffeur);
+        Assert.Equal(chauffeur, Valeur<long>("select enlevement_par_id from fg.dossiers where id = @id", new { id = d.Id }));
     }
 
     [Fact]

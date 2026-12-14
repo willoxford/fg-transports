@@ -20,6 +20,13 @@ public static class Dialogues
     public static void Erreur(string message)
         => Afficher(message, MessageBoxButton.OK, MessageBoxImage.Warning);
 
+    /// <summary>Le texte compréhensible d'une erreur (erreurs de la base traduites), pour une liste d'erreurs par exemple.</summary>
+    public static string Texte(Exception ex)
+    {
+        ex = ex is AggregateException { InnerException: { } i } ? i : ex;
+        return TraductionErreurs.Traduire(ex).Message;
+    }
+
     public static void Erreur(Exception ex)
     {
         ex = ex is AggregateException { InnerException: { } i } ? i : ex;

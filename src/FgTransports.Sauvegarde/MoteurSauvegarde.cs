@@ -12,7 +12,10 @@ public sealed class ConfigurationService
     public ParametresConnexion Connexion { get; set; } = new() { Utilisateur = "fg_sauvegarde" };
     /// <summary>Dossier des programmes PostgreSQL (pg_dump). Vide = recherche automatique.</summary>
     public string? DossierBinPostgres { get; set; }
-    /// <summary>Dossier des documents joints, recopié avec chaque sauvegarde.</summary>
+    /// <summary>
+    /// Dossier des documents joints, recopié avec chaque sauvegarde. Ne sert que de secours : le dossier qui fait foi est
+    /// celui réglé dans la base (paramètre « documents.dossier », le même que lit le logiciel).
+    /// </summary>
     public string? DossierDocuments { get; set; }
     /// <summary>Au redémarrage du serveur, on ne rattrape pas une sauvegarde manquée plus vieille que ce délai.</summary>
     public int RattrapageHeures { get; set; } = 6;
@@ -50,10 +53,13 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
                 "insert into fg.sauvegardes (declenchement, statut, debut) values (@declenchement, 'EN_COURS', now()) returning id", new { declenchement });
         }
 
+        var documentsBase = await cnx.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'documents.dossier'");
+        var documents = ChoisirDossierDocuments(documentsBase, config.DossierDocuments, Directory.Exists);
+
         ResultatSauvegarde r;
         try
         {
-            r = await SauvegarderAsync(p.Dossier, p.DossierCopie, p.RetentionJours, ct);
+            r = await SauvegarderAsync(p.Dossier, p.DossierCopie, p.RetentionJours, ct, documents);
         }
         catch (Exception ex)
         {
@@ -70,8 +76,25 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
         return r;
     }
 
-    public async Task<ResultatSauvegarde> SauvegarderAsync(string? dossier, string? dossierCopie, int retentionJours, CancellationToken ct)
+    /// <summary>
+    /// Le dossier des documents à recopier : celui réglé dans la base (comme le logiciel), sinon celui de fgsauvegarde.json
+    /// (base vide, ou chemin réseau que le service ne voit pas, par exemple le partage vu depuis le serveur lui-même).
+    /// </summary>
+    public static string? ChoisirDossierDocuments(string? dossierBase, string? dossierConfiguration, Func<string, bool> existe)
     {
+        if (!string.IsNullOrWhiteSpace(dossierBase))
+        {
+            try { if (existe(dossierBase)) return dossierBase; }
+            catch { /* chemin réseau injoignable : on prend le dossier de secours */ }
+        }
+        return string.IsNullOrWhiteSpace(dossierConfiguration) ? null : dossierConfiguration;
+    }
+
+    /// <param name="dossierDocuments">Dossier des documents à recopier ; par défaut celui de la configuration du service.</param>
+    public async Task<ResultatSauvegarde> SauvegarderAsync(string? dossier, string? dossierCopie, int retentionJours, CancellationToken ct,
+        string? dossierDocuments = null)
+    {
+        var documents = dossierDocuments ?? config.DossierDocuments;
         if (string.IsNullOrWhiteSpace(dossier))
             return new ResultatSauvegarde(false, null, 0, "Le dossier de sauvegarde n'est pas réglé (Paramètres > Sauvegardes).");
         Directory.CreateDirectory(dossier);
@@ -103,9 +126,9 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
         var taille = new FileInfo(chemin).Length;
 
         var messages = new List<string> { "Sauvegarde de la base terminée." };
-        if (!string.IsNullOrWhiteSpace(config.DossierDocuments) && Directory.Exists(config.DossierDocuments))
+        if (!string.IsNullOrWhiteSpace(documents) && Directory.Exists(documents))
         {
-            var n = CopierNouveauxFichiers(config.DossierDocuments, Path.Combine(dossier, "documents"));
+            var n = CopierNouveauxFichiers(documents, Path.Combine(dossier, "documents"));
             messages.Add($"{n} nouveau(x) document(s) recopié(s).");
         }
 
@@ -116,8 +139,8 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
             {
                 Directory.CreateDirectory(dossierCopie);
                 File.Copy(chemin, Path.Combine(dossierCopie, nom), overwrite: true);
-                if (!string.IsNullOrWhiteSpace(config.DossierDocuments) && Directory.Exists(config.DossierDocuments))
-                    CopierNouveauxFichiers(config.DossierDocuments, Path.Combine(dossierCopie, "documents"));
+                if (!string.IsNullOrWhiteSpace(documents) && Directory.Exists(documents))
+                    CopierNouveauxFichiers(documents, Path.Combine(dossierCopie, "documents"));
                 Purger(dossierCopie, retentionJours);
                 messages.Add("Copie de sécurité faite.");
             }

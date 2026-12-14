@@ -38,9 +38,22 @@ public partial class FenetreAction : Window
                 Configurer("FG Transports", "FG Transports n'est pas installé sur ce PC (ou le dossier a été déplacé).", null);
                 return;
             }
+            // Mode serveur : les actions de la base de test ne se font plus depuis ce PC.
+            if (_mode != ModeAction.Installer && _inst!.LireEtat() is { ModeServeur: true } etatServeur
+                && _mode is ModeAction.Sauvegarder or ModeAction.Restaurer or ModeAction.Reinitialiser or ModeAction.Revenir)
+            {
+                var action = _mode switch
+                {
+                    ModeAction.Sauvegarder => "Sauvegarder", ModeAction.Restaurer => "Restaurer une sauvegarde",
+                    ModeAction.Reinitialiser => "Réinitialiser les données de test", _ => "Revenir à la version précédente",
+                };
+                Configurer(action, PassageServeur.MessageRefus(action, etatServeur.PartageServeur!), null);
+                return;
+            }
             switch (_mode)
             {
                 case ModeAction.Installer: PreparerInstallation(); break;
+                case ModeAction.PasserAuServeur: PreparerPassageServeur(); break;
                 case ModeAction.MettreAJour: await PreparerMiseAJourAsync(); break;
                 case ModeAction.AppliquerMiseAJour: PreparerApplication(); break;
                 case ModeAction.Revenir: PreparerRetour(); break;
@@ -82,14 +95,25 @@ public partial class FenetreAction : Window
 
     private void ChangerDossier_Click(object sender, RoutedEventArgs e)
     {
+        if (_mode == ModeAction.PasserAuServeur)
+        {
+            var s = new OpenFolderDialog { Title = "Dossier partagé du serveur FG Transports" };
+            if (s.ShowDialog(this) == true) Dossier.Text = s.FolderName;
+            return;
+        }
         var d = new OpenFolderDialog { Title = "Dossier d'installation de FG Transports" };
         if (d.ShowDialog(this) == true) Dossier.Text = Path.Combine(d.FolderName, "FG-Transports-Test");
     }
 
     private async Task PreparerMiseAJourAsync()
     {
-        var installee = _inst!.LireEtat().VersionActuelle;
-        Configurer("Mettre à jour", $"Version installée : {installee}.\nRecherche d'une nouvelle version…", null);
+        var etatPoste = _inst!.LireEtat();
+        var serveur = etatPoste.ModeServeur;
+        var installee = serveur
+            ? FgTransports.MiseAJour.GestionnaireVersions.LireEtat(etatPoste.PartageServeur!)?.Actuelle
+              ?? throw new InvalidOperationException($"Le dossier du serveur {etatPoste.PartageServeur} est injoignable. Vérifiez le réseau, puis recommencez.")
+            : etatPoste.VersionActuelle;
+        Configurer("Mettre à jour", $"Version {(serveur ? "du serveur" : "installée")} : {installee}.\nRecherche d'une nouvelle version…", null);
         DebutProgression("Recherche en cours…");
         string? erreurReseau = null;
         try { _enLigne = await new MisesAJourEnLigne().DerniereEnLigneAsync(); }
@@ -107,9 +131,13 @@ public partial class FenetreAction : Window
         {
             var version = localOk ? local!.Value.Version : _enLigne!.Version;
             Configurer($"Mettre à jour vers {version}",
-                $"Version installée : {installee}.\nNouvelle version : {version}.\n\n" +
-                "Avant la mise à jour, vos données sont sauvegardées. Elles sont conservées par la mise à jour, " +
-                "et vous pourrez revenir à la version actuelle avec « Revenir à la version précédente ».",
+                serveur
+                    ? $"Version du serveur : {installee}.\nNouvelle version : {version}.\n\n" +
+                      "La nouvelle version sera publiée sur le serveur, pour tous les postes : à faire le soir, quand plus personne ne travaille. " +
+                      "Avant la mise à jour, la base du serveur est sauvegardée par le serveur ; les données sont conservées."
+                    : $"Version installée : {installee}.\nNouvelle version : {version}.\n\n" +
+                      "Avant la mise à jour, vos données sont sauvegardées. Elles sont conservées par la mise à jour, " +
+                      "et vous pourrez revenir à la version actuelle avec « Revenir à la version précédente ».",
                 "Mettre à jour", MettreAJourAsync);
             if (_enLigne is not null && !string.IsNullOrWhiteSpace(_enLigne.Notes) && (!localOk || _enLigne.Version == version))
             {
@@ -135,12 +163,109 @@ public partial class FenetreAction : Window
     private void PreparerApplication()
     {
         var version = Operations.VersionDuKit;
+        if (_inst!.LireEtat() is { ModeServeur: true } etat)
+        {
+            PreparerPublicationServeur(version, etat.PartageServeur!);
+            return;
+        }
         Configurer($"Installation de la version {version}", "Mise à jour en cours. Ne fermez pas cette fenêtre.", null);
         Dispatcher.BeginInvoke(async () => await Executer(async p =>
         {
             await Operations.AppliquerMiseAJourAsync(_inst!, p);
             return $"FG Transports est à jour (version {version}). Vos données sont conservées.";
         }, () => Notes.Text = Operations.NotesDuKit, fermerLogiciel: true, lancerApres: true));   // rouvert entre-temps : on le ferme aussi
+    }
+
+    /// <summary>Mode serveur : la nouvelle version est publiée sur le serveur, avec le mot de passe de l'administrateur de la base (jamais enregistré).</summary>
+    private void PreparerPublicationServeur(string version, string partage)
+    {
+        Configurer($"Publier la version {version} sur le serveur",
+            $"Ce PC utilise la base du serveur ({partage}).\n\n" +
+            "La nouvelle version va être publiée pour tous les postes : la base du serveur est d'abord sauvegardée par le serveur, " +
+            "puis mise à jour (les données sont conservées). Demain matin, chaque poste proposera « Mettre à jour » à la connexion.\n\n" +
+            "Indiquez le mot de passe de l'administrateur de la base du serveur (donné par le prestataire informatique ; il n'est pas enregistré).",
+            "Publier sur le serveur", () => PublierServeurAsync(version, false));
+        PanneauMotDePasse.Visibility = Visibility.Visible;
+        MotDePasseAdmin.Focus();
+    }
+
+    private async Task PublierServeurAsync(string version, bool malgreConnectes)
+    {
+        var compte = CompteAdmin.Text.Trim();
+        var mdp = MotDePasseAdmin.Password;
+        if (mdp.Length == 0) { Erreur("Indiquez le mot de passe de l'administrateur de la base du serveur."); return; }
+        PanneauMotDePasse.IsEnabled = false;
+        string? refusConnectes = null;
+        await Executer(async p =>
+        {
+            try { return await Operations.PublierSurServeurAsync(_inst!, compte, mdp, malgreConnectes, p); }
+            catch (PersonnesConnecteesException ex) { refusConnectes = ex.Message; throw; }
+        }, () => Notes.Text = Operations.NotesDuKit, fermerLogiciel: true, lancerApres: true);
+        PanneauMotDePasse.IsEnabled = !_termine;
+        if (refusConnectes is not null && !_termine
+            && MessageBox.Show(this, refusConnectes + "\n\nPublier quand même maintenant ? Les personnes connectées seront déconnectées " +
+                                     "et devront se mettre à jour.", "Personnes connectées",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            await PublierServeurAsync(version, true);
+    }
+
+    /// <summary>« Passer au serveur » : le seul réglage du passage au serveur, et son retour arrière.</summary>
+    private void PreparerPassageServeur()
+    {
+        var etat = _inst!.LireEtat();
+        if (etat.ModeServeur)
+        {
+            Configurer("Base du serveur",
+                $"Ce PC utilise la base du serveur : {etat.PartageServeur}" +
+                (etat.ServeurDepuis is { } d ? $" (depuis le {d:dd/MM/yyyy à HH:mm})" : "") + ".\n\n" +
+                "Vous pouvez revenir à la base de test de ce PC : vous retrouverez les données de test telles qu'elles étaient " +
+                "au moment du passage au serveur. Les données saisies sur le serveur restent sur le serveur.",
+                "Revenir à la base de test", async () =>
+                {
+                    if (MessageBox.Show(this, "Revenir à la base de test de ce PC ?", "Passer au serveur",
+                            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                    await Executer(async p =>
+                    {
+                        await Operations.RevenirEnLocalAsync(_inst!, p);
+                        return "Ce PC utilise de nouveau sa base de test.";
+                    }, fermerLogiciel: true, lancerApres: true);
+                });
+            return;
+        }
+        Configurer("Passer au serveur",
+            "À faire seulement quand le serveur de l'entreprise a été installé par le prestataire informatique.\n\n" +
+            "Indiquez ci-dessous le dossier partagé du serveur (le prestataire vous le donne, par exemple \\\\serveur\\FgTransports). " +
+            "C'est le seul réglage. Ensuite, sur ce PC :\n" +
+            "• « Lancer FG Transports » ouvre la base du serveur ;\n" +
+            "• « Mettre à jour » publie les nouvelles versions sur le serveur, pour tous les postes ;\n" +
+            "• sauvegarder, restaurer et réinitialiser se font sur le serveur, plus ici.\n\n" +
+            "Vos données de test restent sur ce PC, sans être copiées : vous pourrez y revenir avec ce même fichier.",
+            "Passer au serveur", PasserAuServeurAsync);
+        PanneauDossier.Visibility = Visibility.Visible;
+        Dossier.Text = "";
+        Dossier.Focus();
+    }
+
+    private async Task PasserAuServeurAsync()
+    {
+        var partage = Dossier.Text;
+        var verification = PassageServeur.VerifierPartage(partage, _inst!);
+        if (!verification.Valide)
+        {
+            Erreur("Ce dossier ne convient pas :\n• " + string.Join("\n• ", verification.Problemes));
+            return;
+        }
+        if (MessageBox.Show(this, $"Utiliser désormais la base du serveur ({verification.Chemin}, version {verification.VersionServeur}) sur ce PC ?\n\n" +
+                                  "Vos données de test restent sur ce PC ; vous pourrez y revenir.", "Passer au serveur",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        PanneauDossier.IsEnabled = false;
+        await Executer(async p =>
+        {
+            var v = await Operations.PasserAuServeurAsync(_inst!, partage, p);
+            return $"Ce PC utilise maintenant la base du serveur ({v.Chemin}).\n" +
+                   "Connectez-vous avec votre compte du serveur (les comptes d'essai de la base de test n'y existent pas forcément).";
+        }, fermerLogiciel: true, lancerApres: true);
+        PanneauDossier.IsEnabled = !_termine;
     }
 
     private void PreparerRetour()

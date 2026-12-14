@@ -19,9 +19,13 @@ public partial class EcranSuiviFactures : UserControl
 {
     private readonly Contexte? _ctx;
     private bool _pret;
-    private IReadOnlyList<LigneSuiviFacture> _factures = [];
+    private readonly ListeEnDirect<LigneSuiviFacture> _liste;
 
-    private EcranSuiviFactures() { InitializeComponent(); }
+    private EcranSuiviFactures()
+    {
+        InitializeComponent();
+        _liste = new ListeEnDirect<LigneSuiviFacture>(Grille, f => f.Id, LireAsync, Filtrer) { Actif = () => _pret && IsVisible };
+    }
 
     public EcranSuiviFactures(Contexte ctx) : this()
     {
@@ -31,9 +35,8 @@ public partial class EcranSuiviFactures : UserControl
         BoutonMail.IsEnabled = BoutonEnvoyee.IsEnabled = BoutonRelances.IsEnabled = BoutonEtape.IsEnabled = ctx.Droits.A(Droits.FacturesSuivre);
         BoutonAvoir.IsEnabled = ctx.Droits.A(Droits.FacturesAvoir);
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.FacturesExporter);
-        foreach (var t in new[] { "factures", "reglements_affectations", "factures_recouvrement" })
-            ctx.AbonnerTable(t, ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
-        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
+        _liste.Abonner(ctx, "factures", "reglements_affectations", "factures_recouvrement");
+        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
         Loaded += async (_, _) => { if (_pret) return; await ColonnesEtapesAsync(); await ActualiserAsync(); _pret = true; };
     }
 
@@ -51,19 +54,18 @@ public partial class EcranSuiviFactures : UserControl
             });
         await Grille.ChargerDispositionAsync();
     });
-    public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
-    {
-        if (_ctx is null) return;
-        _factures = await _ctx.Facturation.SuiviAsync(Du.SelectedDate, Au.SelectedDate, null, NonReglees.IsChecked == true);
-        Filtrer();
-    });
+    /// <summary>Rechargement demandé (bouton, filtres, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
+    public Task ActualiserAsync() => _liste.ChargerAsync();
+
+    private async Task<IReadOnlyList<LigneSuiviFacture>> LireAsync()
+        => _ctx is null ? [] : await _ctx.Facturation.SuiviAsync(Du.SelectedDate, Au.SelectedDate, null, NonReglees.IsChecked == true);
 
     private void Filtrer()
     {
         var f = Filtre.Text.Trim();
-        var liste = f == "" ? _factures
-            : _factures.Where(x => $"{x.Numero} {x.TiersCode} {x.TiersNom}".Contains(f, StringComparison.OrdinalIgnoreCase)).ToList();
-        Grille.ItemsSource = liste;
+        // Filtre sur la vue (et non nouvelle liste) : le tri choisi et la sélection restent.
+        _liste.Vue.Filter = f == "" ? null : o => o is LigneSuiviFacture x && $"{x.Numero} {x.TiersCode} {x.TiersNom}".Contains(f, StringComparison.OrdinalIgnoreCase);
+        var liste = _liste.Vue.Cast<LigneSuiviFacture>().ToList();
         var factures = liste.Where(x => !x.EstAvoir).ToList();
         Resume.Text = $"{factures.Count} facture(s), {liste.Count - factures.Count} avoir(s)   ·   Total TTC {liste.Sum(x => x.TotalTtc):N2} €"
                       + $"   ·   Reste dû {liste.Sum(x => x.Reste):N2} €"
@@ -90,7 +92,18 @@ public partial class EcranSuiviFactures : UserControl
 
     private async void Grille_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (_ctx is not null && Grille.SelectedItem is LigneSuiviFacture f) await Dialogues.EssayerAsync(() => EnvoiFactures.VisualiserAsync(_ctx, f));
+        // Seulement sur une ligne : pas sur un en-tête de colonne ni sur la barre de défilement.
+        if (e.OriginalSource is FrameworkElement { DataContext: LigneSuiviFacture f }) await VisualiserAsync(f);
+    }
+
+    private async void Grille_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && Grille.SelectedItem is LigneSuiviFacture f) { e.Handled = true; await VisualiserAsync(f); }
+    }
+
+    private async Task VisualiserAsync(LigneSuiviFacture f)
+    {
+        if (_ctx is not null) await Dialogues.EssayerAsync(() => EnvoiFactures.VisualiserAsync(_ctx, f));
     }
 
     private async void Mail_Click(object sender, RoutedEventArgs e)

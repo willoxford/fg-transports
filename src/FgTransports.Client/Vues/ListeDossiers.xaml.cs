@@ -132,8 +132,11 @@ public partial class ListeDossiers : UserControl
             var liste = await _ctx.Dossiers.ListerAsync(f);
             // Une recherche plus récente a été lancée pendant celle-ci (filtres changés vite) : on garde la plus récente.
             if (requete != _derniereRequete) return;
-            _lignes.Clear();
-            foreach (var l in liste) _lignes.Add(l);
+            using (_vue.DeferRefresh())
+            {
+                _lignes.Clear();
+                foreach (var l in liste) _lignes.Add(l);
+            }
             FiltrerTexte();
             if (selection is not null) Selectionner(selection.Value);
         });

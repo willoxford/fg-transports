@@ -36,8 +36,14 @@ public partial class FenetreReglement : Window
     private readonly bool _remboursement;
     private IReadOnlyList<LigneSuiviFacture> _ouvertes = [];
     private List<LignePointage> _lignes = [];
+    private readonly AbandonSaisie _abandon;
 
-    private FenetreReglement() { InitializeComponent(); }
+    private FenetreReglement()
+    {
+        InitializeComponent();
+        _abandon = new AbandonSaisie(this, () => string.Join("|", Client.Text, DateReglement.SelectedDate, (Mode.SelectedItem as ElementCode)?.Id, Montant.Text,
+            Reference.Text, Commentaire.Text, string.Join(",", _lignes.Select(l => $"{l.Facture.Id}:{l.Affecte}"))));
+    }
 
     /// <param name="remboursement">Vrai : remboursement au client du trop-payé laissé par un avoir (argent qui sort).</param>
     public FenetreReglement(Contexte ctx, bool remboursement = false) : this()
@@ -53,22 +59,28 @@ public partial class FenetreReglement : Window
             ColonneReste.Header = "À rembourser";
             BoutonRepartir.Content = "Répartir";
         }
-        Loaded += async (_, _) => await Dialogues.EssayerAsync(async () =>
+        Loaded += async (_, _) =>
         {
-            _ouvertes = (await ctx.Facturation.SuiviAsync(seulementNonReglees: true)).Where(f => remboursement ? f.Reste < 0 : f.Reste != 0).ToList();
-            if (remboursement && _ouvertes.Count == 0)
-                Dialogues.Info("Aucune facture n'a d'avoir à rembourser : rien à saisir.");
-            Client.ItemsSource = _ouvertes.GroupBy(f => f.TiersId)
-                .Select(g => new ClientOuvert(g.Key, remboursement
-                    ? $"{g.First().TiersCode} — {g.First().TiersNom}   ({-g.Sum(f => f.Reste):N2} € à rembourser)"
-                    : $"{g.First().TiersCode} — {g.First().TiersNom}   ({g.Sum(f => f.Reste):N2} € dus)"))
-                .OrderBy(c => c.Affichage).ToList();
-            var modes = await ctx.Listes.ModesReglementAsync();
-            Mode.ItemsSource = modes;
-            Mode.SelectedItem = modes.FirstOrDefault(m => m.Code.Contains("VIR", StringComparison.OrdinalIgnoreCase)) ?? modes.FirstOrDefault();
-            Client.Focus();
-        });
+            await ChargerAsync(ctx, remboursement);
+            _abandon.Memoriser();
+        };
     }
+
+    private async Task ChargerAsync(Contexte ctx, bool remboursement) => await Dialogues.EssayerAsync(async () =>
+    {
+        _ouvertes = (await ctx.Facturation.SuiviAsync(seulementNonReglees: true)).Where(f => remboursement ? f.Reste < 0 : f.Reste != 0).ToList();
+        if (remboursement && _ouvertes.Count == 0)
+            Dialogues.Info("Aucune facture n'a d'avoir à rembourser : rien à saisir.");
+        Client.ItemsSource = _ouvertes.GroupBy(f => f.TiersId)
+            .Select(g => new ClientOuvert(g.Key, remboursement
+                ? $"{g.First().TiersCode} — {g.First().TiersNom}   ({-g.Sum(f => f.Reste):N2} € à rembourser)"
+                : $"{g.First().TiersCode} — {g.First().TiersNom}   ({g.Sum(f => f.Reste):N2} € dus)"))
+            .OrderBy(c => c.Affichage).ToList();
+        var modes = await ctx.Listes.ModesReglementAsync();
+        Mode.ItemsSource = modes;
+        Mode.SelectedItem = modes.FirstOrDefault(m => m.Code.Contains("VIR", StringComparison.OrdinalIgnoreCase)) ?? modes.FirstOrDefault();
+        Client.Focus();
+    });
 
     private decimal? LireMontant()
         => decimal.TryParse(Montant.Text.Trim().Replace('.', ',').Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var m) ? Math.Round(m, 2) : null;

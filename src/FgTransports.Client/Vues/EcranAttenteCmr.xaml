@@ -17,7 +17,7 @@
             </StackPanel>
         </Border>
         <c:GrilleTableur x:Name="Grille" NomDisposition="attente-cmr" TitreExport="En attente de CMR" AllowDrop="True"
-                         MouseDoubleClick="Grille_DoubleClick" DragOver="Grille_DragOver" Drop="Grille_Drop">
+                         MouseDoubleClick="Grille_DoubleClick" PreviewKeyDown="Grille_PreviewKeyDown" DragOver="Grille_DragOver" Drop="Grille_Drop">
             <c:GrilleTableur.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
@@ -31,7 +31,22 @@
             <c:GrilleTableur.Columns>
                 <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" Width="85" FontWeight="SemiBold" />
                 <DataGridTextColumn Header="Livraison" Binding="{Binding DateLivraison, StringFormat=dd/MM/yyyy}" Width="85" />
-                <DataGridTextColumn Header="Jours" Binding="{Binding JoursAttente}" Width="50" ElementStyle="{StaticResource CelluleNombre}" />
+                <!-- Le retard est écrit en clair, pas seulement signalé par la couleur de la ligne. -->
+                <DataGridTemplateColumn Header="Jours" SortMemberPath="JoursAttente" Width="105">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,4,0">
+                                <TextBlock x:Name="Retard" Text="⚠ en retard  " FontWeight="SemiBold" Visibility="Collapsed" />
+                                <TextBlock Text="{Binding JoursAttente}" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding EnRetard}" Value="True">
+                                    <Setter TargetName="Retard" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" Width="85" />
                 <DataGridTextColumn Header="Client" Binding="{Binding DoCode}" Width="90" />
                 <DataGridTextColumn Header="Service" Binding="{Binding Service}" Width="70" />

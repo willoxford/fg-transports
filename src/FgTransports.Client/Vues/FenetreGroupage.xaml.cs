@@ -27,6 +27,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
     private LignePlanning? _glisse;
     private IDisposable? _abonnement;
     private IDisposable? _abonnementVerrou;
+    private IDisposable? _suiviFiche;
     /// <summary>Vrai quand un collègue a la main sur ce groupage : on le consulte sans pouvoir le modifier.</summary>
     private bool _lectureSeule;
     private bool _fermetureAcceptee;
@@ -136,6 +137,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
     private async Task PrendreMainAsync()
     {
         if (_ctx is null || _g.Id == 0) return;
+        _suiviFiche ??= _ctx.SuivreFiche("groupages", _g.Id, EtatFicheAsync);
         try
         {
             var etat = await _ctx.Systeme.OuvrirFicheAsync("groupages", _g.Id);
@@ -143,10 +145,29 @@ public partial class FenetreGroupage : Window, IEnregistrable
             BandeauOuvertPar.Visibility = _lectureSeule ? Visibility.Visible : Visibility.Collapsed;
             TexteOuvertPar.Text = etat.Texte + " : vous le voyez en lecture seule. Il redeviendra modifiable ici dès qu'il sera fermé.";
         }
-        catch { }
+        catch
+        {
+            // Sans réponse de la base, on ne sait pas qui a la main : lecture seule par prudence (réessai chaque minute).
+            _lectureSeule = true;
+            BandeauOuvertPar.Visibility = Visibility.Visible;
+            TexteOuvertPar.Text = "Liaison avec le serveur coupée : impossible de vérifier que personne d'autre n'a ouvert cette fiche. Lecture seule ; le logiciel réessaie chaque minute.";
+        }
         BoutonEnregistrer.IsEnabled = _ctx.Droits.A(Droits.GroupagesModifier) && !_lectureSeule;
         BoutonSupprimer.IsEnabled = CarteEntete.IsEnabled = ContenuAutres.IsEnabled = BoutonsLots.IsEnabled = !_lectureSeule;
         Grille.AllowDrop = !_lectureSeule;
+    }
+
+    /// <summary>Signe de vie (chaque minute) : la base dit si ce poste a toujours la main sur la fiche.</summary>
+    private async Task EtatFicheAsync(EtatVerrou etat)
+    {
+        if (_ctx is null || _g.Id == 0) return;
+        if (etat.ALaMain && _lectureSeule)
+            await VerrouLibereAsync([new Changement("verrous.groupages", _g.Id, 'D', null)]);
+        else if (!etat.ALaMain && !_lectureSeule)
+        {
+            await PrendreMainAsync();
+            Notifications.Afficher($"Groupage {_g.Numero} : la liaison a été coupée et un collègue le tient maintenant. Ce qui n'était pas enregistré ne pourra pas l'être.", true);
+        }
     }
 
     private async Task VerrouLibereAsync(IReadOnlyList<Changement> ch)
@@ -371,6 +392,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
         base.OnClosed(e);
         _abonnement?.Dispose();
         _abonnementVerrou?.Dispose();
+        _suiviFiche?.Dispose();
         // Retirée des fenêtres ouvertes tout de suite : une réouverture rapide crée bien une nouvelle fenêtre.
         foreach (var kv in Ouvertes.Where(kv => kv.Value == this).ToList()) Ouvertes.Remove(kv.Key);
         if (_ctx is not null && _g.Id != 0)

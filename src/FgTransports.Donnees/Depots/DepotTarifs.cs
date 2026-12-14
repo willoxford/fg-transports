@@ -99,8 +99,13 @@ public sealed class DepotTarifs(Base b)
         return id;
     }
 
-    public Task SupprimerAsync(long id)
-        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.grille_supprimer(@id)", new { id }));
+    /// <summary>Supprime la grille. Avec la version lue à l'écran : refusé si un collègue l'a modifiée entre-temps.</summary>
+    public Task SupprimerAsync(long id, int? version = null)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            await c.ExecuteAsync("select fg.exiger_version('grilles_tarifaires', @id, @version)", new { id, version }, tx);
+            await c.ExecuteAsync("select fg.grille_supprimer(@id)", new { id }, tx);
+        });
 
     /// <summary>Le prix de la grille pour un envoi, ou rien (module désactivé, hors grille, données manquantes).</summary>
     public async Task<PrixGrille?> ProposerAsync(long? donneurOrdreId, string? departement, int palettes, DateTime? date)

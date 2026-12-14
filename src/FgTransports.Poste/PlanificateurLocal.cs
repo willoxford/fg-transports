@@ -21,6 +21,7 @@ public static class PlanificateurLocal
             try
             {
                 if (!inst.EstInstallee) break; // désinstallé entre-temps
+                if (inst.LireEtat().ModeServeur) break; // passé au serveur : les sauvegardes sont faites par le service du serveur
                 await serveur.DemarrerAsync(ct);
                 foreach (var id in await moteur.DemandesEnAttenteAsync(ct))
                     Noter(inst, await moteur.ExecuterAsync("MANUELLE", id, ct));

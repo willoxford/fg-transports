@@ -45,7 +45,8 @@ public partial class App : Application
         try
         {
             if (A("--planificateur")) { await PlanificateurAsync(); return; }
-            if (A("--lancer")) { await LancerAsync(); return; }
+            // Sans action, depuis le dossier installé : c'est le logiciel qui relance FgPoste après une mise à jour publiée.
+            if (A("--lancer") || (Arguments.Length == 0 && Mode() == ModeAction.Lancer)) { await LancerAsync(); return; }
             if (A("--silencieux")) { Shutdown(await Silencieux.ExecuterAsync()); return; }
 
             var mode = Mode();
@@ -74,6 +75,7 @@ public partial class App : Application
         if (A("--restaurer")) return ModeAction.Restaurer;
         if (A("--reinitialiser")) return ModeAction.Reinitialiser;
         if (A("--desinstaller")) return ModeAction.Desinstaller;
+        if (A("--passer-au-serveur")) return ModeAction.PasserAuServeur;
         return InstallationLocale.DepuisProgramme(Programme) is null ? ModeAction.Installer : ModeAction.Lancer;
     }
 
@@ -95,17 +97,21 @@ public partial class App : Application
         var inst = Installation ?? throw new InvalidOperationException("FG Transports n'est pas installé.");
         FenetreAttente? attente = null;
         var delai = Task.Delay(800);
-        var preparation = new GestionnaireLocal(inst).PreparerLancementAsync();
+        var serveur = inst.EstInstallee && inst.LireEtat().ModeServeur;
+        var preparation = new GestionnaireLocal(inst).PreparerLancementCompletAsync();
         if (await Task.WhenAny(delai, preparation) == delai)
         {
-            attente = new FenetreAttente("Démarrage de la base de données…");
+            attente = new FenetreAttente(serveur ? "Préparation du logiciel (version du serveur)…" : "Démarrage de la base de données…");
             attente.Show();
         }
         try
         {
-            var programme = await preparation;
-            OutilsWindows.DemarrerPlanificateur(inst);
-            OutilsWindows.LancerLogiciel(inst, programme);
+            var lancement = await preparation;
+            if (lancement.Avertissement is not null)
+                MessageBox.Show(lancement.Avertissement, "FG Transports", MessageBoxButton.OK, MessageBoxImage.Warning);
+            // Mode serveur : les sauvegardes sont faites par le service du serveur, pas par ce PC.
+            if (!lancement.ModeServeur) OutilsWindows.DemarrerPlanificateur(inst);
+            OutilsWindows.LancerLogiciel(inst, lancement);
         }
         catch (Exception ex)
         {
@@ -132,4 +138,4 @@ public partial class App : Application
     }
 }
 
-public enum ModeAction { Installer, Lancer, MettreAJour, AppliquerMiseAJour, Revenir, Sauvegarder, Restaurer, Reinitialiser, Desinstaller }
+public enum ModeAction { Installer, Lancer, MettreAJour, AppliquerMiseAJour, Revenir, Sauvegarder, Restaurer, Reinitialiser, Desinstaller, PasserAuServeur }

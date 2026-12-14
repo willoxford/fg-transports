@@ -57,8 +57,11 @@ public partial class ListeGroupages : UserControl
         await Dialogues.EssayerAsync(async () =>
         {
             var l = await _ctx.Groupages.ListerAsync(new FiltreGroupages(du, au, string.IsNullOrEmpty(nature) ? null : nature, null, Clotures.IsChecked == true));
-            _lignes.Clear();
-            foreach (var g in l) _lignes.Add(g);
+            using (_vue.DeferRefresh())
+            {
+                _lignes.Clear();
+                foreach (var g in l) _lignes.Add(g);
+            }
             Filtrer();
         });
     }

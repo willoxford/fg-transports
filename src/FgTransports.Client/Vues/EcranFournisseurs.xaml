@@ -30,7 +30,7 @@
             </StackPanel>
         </Border>
         <c:GrilleTableur x:Name="Grille" NomDisposition="fournisseurs.lignes" TitreExport="Factures sous-traitants" SelectionMode="Extended"
-                         AllowDrop="True" DragOver="Grille_DragOver" Drop="Grille_Drop" MouseDoubleClick="Grille_DoubleClick" SelectionChanged="Grille_SelectionChanged">
+                         AllowDrop="True" DragOver="Grille_DragOver" Drop="Grille_Drop" MouseDoubleClick="Grille_DoubleClick" PreviewKeyDown="Grille_PreviewKeyDown" SelectionChanged="Grille_SelectionChanged">
             <c:GrilleTableur.GroupStyle>
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>

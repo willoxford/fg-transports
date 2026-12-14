@@ -641,3 +641,31 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 2. Paramètres › Facturation › « taille maximale d'un mail » : mettez 1 (Mo). Préparez les mails d'un client qui a
    plusieurs factures avec CMR : plusieurs brouillons « … (1/2) », « … (2/2) », chaque facture avec ses CMR.
    Remettez 15 ensuite.
+
+35. AUDIT DE NUIT N°4 : CADENAS, COHÉRENCE, FLUIDITÉ (version 1.35.0)
+Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par exemple LUDOVIC et JORDAN).
+1. Fiche dossier, groupage ou tiers : la croix rouge en haut à droite est grisée, Alt+F4 ne fait rien. On ferme par
+   « Enregistrer et fermer (Ctrl+S) » ou « Annuler (Échap) » (s'il y a des changements, il demande s'il faut enregistrer).
+2. JORDAN ouvre un dossier. LUDOVIC, depuis la liste des dossiers ou un planning, essaie de changer son statut,
+   d'affecter un chauffeur, de l'insérer dans un groupage ou de lui joindre une CMR : refusé, « Le dossier … est ouvert
+   par Jordan ». JORDAN ferme : tout passe. Même chose pour un groupage ouvert (on ne peut pas y ajouter ni retirer de
+   lot depuis un autre poste) et pour une hausse gasoil qui toucherait un dossier ouvert.
+3. Exception voulue (décision du 11/12) : LUDOVIC peut facturer un dossier ouvert par JORDAN ; chez JORDAN, la
+   préfacturation et les marchandises passent en lecture seule.
+4. Débranchez le réseau du PC de JORDAN (ou mettez-le en veille) plus de 3 minutes alors qu'il a un dossier ouvert ;
+   LUDOVIC l'ouvre et le modifie. Rebranchez : dans la minute, la fiche de JORDAN passe en lecture seule avec un message.
+5. Mettez un dossier LIVRÉ (il est dans À facturer), puis remettez-le « À CHARGER » : il sort de À facturer.
+6. Groupage de ramasse avec des lots : changez sa nature en TRACTION › refusé (retirez d'abord les lots).
+7. Paramètres : les entrées sont dans un ordre logique (Sens, Services, Statuts, Plannings, Étapes…). Dans Statuts ou
+   Numérotations, le code d'une ligne existante ne se modifie plus (il se choisit à la création). La numérotation des
+   factures ne se change pas à la main. Exploitation › « En attente de CMR : nombre de jours » : mettez 1, l'onglet
+   En attente de CMR passe en rouge plus tôt (colonne Jours : « ⚠ en retard »).
+8. Une instruction rapide cochée sur des dossiers ne se supprime plus (décochez « Actif » pour ne plus la proposer).
+9. Factures sous-traitants : saisir deux fois la même facture (« fa-12 » puis « FA 12 ») › refusé.
+10. À facturer : cochez des lignes, triez une colonne, puis qu'un collègue enregistre un dossier : la sélection et le tri
+   restent. Double-cliquer sur un en-tête de colonne n'ouvre plus de dossier ; Entrée ouvre la ligne choisie.
+11. Saisie d'une facture sous-traitant ou d'un règlement : Échap après avoir tapé quelque chose demande « Abandonner la
+   saisie ? ».
+12. Nouveau fichier « Passer au serveur » dans le dossier de test : NE PAS l'utiliser tant que le serveur n'est pas
+   installé. Il sert le jour du passage (un seul réglage : le chemin du partage du serveur) ; il propose ensuite
+   « Revenir à la base de test ». Tant qu'on ne l'a pas utilisé, rien ne change.

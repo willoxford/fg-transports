@@ -150,6 +150,7 @@ public sealed class DepotFacturation(Base b)
     public Task<long> EmettreAsync(long tiersId, IReadOnlyCollection<long> dossiers, DateTime date, bool cmrJointes)
         => b.EnTransactionAsync(async (c, tx) =>
         {
+            await c.ExecuteAsync("select fg.debut_facturation()", transaction: tx);
             var id = await c.ExecuteScalarAsync<long>("select fg.emettre_facture(@tiersId, @dossiers, @date::date, @cmrJointes)",
                 new { tiersId, dossiers = dossiers.ToArray(), date, cmrJointes }, tx);
             await EnregistrerPdfAsync(c, tx, id);
@@ -160,6 +161,7 @@ public sealed class DepotFacturation(Base b)
     public Task<long> AvoirAsync(long factureId, IReadOnlyCollection<long>? dossiers, DateTime date, string motif)
         => b.EnTransactionAsync(async (c, tx) =>
         {
+            await c.ExecuteAsync("select fg.debut_facturation()", transaction: tx);
             var id = await c.ExecuteScalarAsync<long>("select fg.emettre_avoir(@factureId, @dossiers, @date::date, @motif)",
                 new { factureId, dossiers = dossiers is { Count: > 0 } ? dossiers.ToArray() : null, date, motif }, tx);
             await EnregistrerPdfAsync(c, tx, id);

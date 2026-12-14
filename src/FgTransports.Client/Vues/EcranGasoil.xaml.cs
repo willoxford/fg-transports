@@ -161,7 +161,7 @@ public partial class EcranGasoil : UserControl
         if (saisie is null) return;
         if (!decimal.TryParse(saisie.Trim().Replace('.', ','), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var pct) || pct <= 0 || pct >= 100)
         { Dialogues.Info("Le pourcentage doit être compris entre 0 et 100."); return; }
-        if (await Dialogues.EssayerAsync(async () => { await _ctx.Gasoil.ModifierPourcentageAsync(h.Id, pct); await ChargerHaussesAsync(); }))
+        if (await Dialogues.EssayerAsync(async () => { await _ctx.Gasoil.ModifierPourcentageAsync(h.Id, pct, h.Version); await ChargerHaussesAsync(); }))
             Notifications.Afficher($"Hausse recalculée à {pct:0.###} %.");
     }
 
@@ -198,7 +198,7 @@ public partial class EcranGasoil : UserControl
         if (!Dialogues.Confirmer($"Enregistrer {ids.Count} client(s) pour la hausse {h.Periode} ({h.Pourcentage:0.###} %) ?\n\n"
                                  + "Les clients ajoutés reçoivent la ligne de hausse sur leurs dossiers non facturés de la période ; "
                                  + "les clients retirés la perdent. Les dossiers déjà facturés ne changent pas.")) return;
-        if (await Dialogues.EssayerAsync(async () => { await _ctx.Gasoil.ModifierClientsAsync(h.Id, ids); await ChargerHaussesAsync(); }))
+        if (await Dialogues.EssayerAsync(async () => { await _ctx.Gasoil.ModifierClientsAsync(h.Id, ids, h.Version); await ChargerHaussesAsync(); }))
         {
             var op = (GrilleHausses.ItemsSource as IEnumerable<OperationGasoil>)?.FirstOrDefault(o => o.Id == h.Id);
             Notifications.Afficher(op is null ? "Clients de la hausse enregistrés." : $"Clients enregistrés : la hausse porte sur {op.NbDossiers} dossier(s), {op.MontantTotal:N2} €.");

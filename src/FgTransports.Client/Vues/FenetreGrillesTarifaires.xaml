@@ -82,7 +82,7 @@
                     </Grid>
                 </Border>
                 <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <Button x:Name="BoutonEnregistrer" Content="Enregistrer" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
+                    <Button x:Name="BoutonEnregistrer" Content="Enregistrer (Ctrl+S)" Tag="&#xE74E;" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                     <Button x:Name="BoutonAnnuler" Content="Annuler les changements" Tag="&#xE7A7;" Margin="6,0" Click="Annuler_Click" />
                     <Button x:Name="BoutonDepartements" Content="Ajouter les départements de métropole" Tag="&#xE710;" Click="Departements_Click" />
                     <Button x:Name="BoutonImporter" Content="Importer d'Excel…" Tag="&#xE8B5;" Margin="6,0" Click="Importer_Click" />

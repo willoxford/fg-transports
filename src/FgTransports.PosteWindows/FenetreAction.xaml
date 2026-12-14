@@ -24,6 +24,21 @@
                 <TextBox x:Name="Dossier" Padding="4,4" VerticalContentAlignment="Center" />
             </DockPanel>
 
+            <Grid x:Name="PanneauMotDePasse" Margin="0,12,0,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="Compte administrateur de la base" VerticalAlignment="Center" Margin="0,0,10,6" />
+                <TextBox x:Name="CompteAdmin" Grid.Column="1" Text="postgres" Padding="4,4" Margin="0,0,0,6" VerticalContentAlignment="Center" />
+                <TextBlock Grid.Row="1" Text="Mot de passe" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <PasswordBox x:Name="MotDePasseAdmin" Grid.Row="1" Grid.Column="1" Padding="4,4" VerticalContentAlignment="Center" />
+            </Grid>
+
             <DataGrid x:Name="ListeSauvegardes" Margin="0,12,0,0" Height="260" Visibility="Collapsed" AutoGenerateColumns="False"
                       IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                       SelectionChanged="ListeSauvegardes_SelectionChanged" MouseDoubleClick="ListeSauvegardes_MouseDoubleClick">

@@ -37,10 +37,16 @@ public partial class FenetreFactureFournisseur : Window
     private string? _pdf;
     private string _regime = "FRANCE";
     private bool _tvaSaisie;
+    private readonly AbandonSaisie _abandon;
 
     public long FactureId { get; private set; }
 
-    private FenetreFactureFournisseur() { InitializeComponent(); }
+    private FenetreFactureFournisseur()
+    {
+        InitializeComponent();
+        _abandon = new AbandonSaisie(this, () => string.Join("|", Numero.Text, DateFacture.SelectedDate, Echeance.SelectedDate, MontantHt.Text, MontantTva.Text,
+            Commentaire.Text, _pdf, string.Join(",", _lignes.Where(l => l.Coche).Select(l => l.Ligne.DossierId))));
+    }
 
     /// <summary>Nouvelle facture (PDF glissé éventuel, dossiers présélectionnés) ou modification d'une facture existante.</summary>
     public FenetreFactureFournisseur(Contexte ctx, long tiersId, string tiersLibelle, IEnumerable<long> dossiers, string? pdf, FactureFournisseur? facture = null) : this()
@@ -63,25 +69,31 @@ public partial class FenetreFactureFournisseur : Window
         }
         else DateFacture.SelectedDate = DateTime.Today;
         AfficherPdf();
-        Loaded += async (_, _) => await Dialogues.EssayerAsync(async () =>
+        Loaded += async (_, _) =>
         {
-            _regime = await ctx.Fournisseurs.RegimeAsync(tiersId);
-            TexteRegime.Text = RegleFacturation.LibelleRegime(_regime);
-            var lignes = await ctx.Fournisseurs.LignesRattachablesAsync(tiersId, facture?.Id);
-            _lignes = lignes.Select(l => new LigneCochee(l, _preselection.Contains(l.DossierId) || (facture is not null && l.FactureFournisseurId == facture.Id))).ToList();
-            Lignes.ItemsSource = _lignes.OrderByDescending(l => l.Coche).ThenBy(l => l.DateEnlevement).ToList();
-            if (facture is null)
-            {
-                Echeance.SelectedDate = DateTime.Today.AddDays(await ctx.Fournisseurs.DelaiJoursAsync());
-                var attendu = _lignes.Where(l => l.Coche).Sum(l => l.MontantAttendu);
-                if (attendu != 0) MontantHt.Text = attendu.ToString("0.00", CultureInfo.CurrentCulture);
-                MontantHt.SelectAll();
-            }
-            if (facture is not null && facture.DocumentId is not null) TextePdf.Text = "PDF déjà joint (glissez-en un autre pour le remplacer)";
-            MettreAJour();
-            Numero.Focus();
-        });
+            await ChargerAsync(ctx, tiersId, facture);
+            _abandon.Memoriser();
+        };
     }
+
+    private async Task ChargerAsync(Contexte ctx, long tiersId, FactureFournisseur? facture) => await Dialogues.EssayerAsync(async () =>
+    {
+        _regime = await ctx.Fournisseurs.RegimeAsync(tiersId);
+        TexteRegime.Text = RegleFacturation.LibelleRegime(_regime);
+        var lignes = await ctx.Fournisseurs.LignesRattachablesAsync(tiersId, facture?.Id);
+        _lignes = lignes.Select(l => new LigneCochee(l, _preselection.Contains(l.DossierId) || (facture is not null && l.FactureFournisseurId == facture.Id))).ToList();
+        Lignes.ItemsSource = _lignes.OrderByDescending(l => l.Coche).ThenBy(l => l.DateEnlevement).ToList();
+        if (facture is null)
+        {
+            Echeance.SelectedDate = DateTime.Today.AddDays(await ctx.Fournisseurs.DelaiJoursAsync());
+            var attendu = _lignes.Where(l => l.Coche).Sum(l => l.MontantAttendu);
+            if (attendu != 0) MontantHt.Text = attendu.ToString("0.00", CultureInfo.CurrentCulture);
+            MontantHt.SelectAll();
+        }
+        if (facture is not null && facture.DocumentId is not null) TextePdf.Text = "PDF déjà joint (glissez-en un autre pour le remplacer)";
+        MettreAJour();
+        Numero.Focus();
+    });
 
     private static decimal? Lire(string t)
         => decimal.TryParse(t.Trim().Replace('.', ',').Replace(" ", ""), NumberStyles.Number, CultureInfo.GetCultureInfo("fr-FR"), out var m) ? Math.Round(m, 2) : null;

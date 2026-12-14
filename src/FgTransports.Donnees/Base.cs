@@ -90,7 +90,7 @@ public sealed class Base : IAsyncDisposable
 
         var builder = parametres.Constructeur();
         builder.Options = $"-c fg.session={session.SessionId}";
-        builder.MaxPoolSize = 10;
+        builder.MaxPoolSize = 5;   // par poste ; voir docs/exploitation.md (max_connections du serveur)
         var source = new NpgsqlDataSourceBuilder(builder.ConnectionString).Build();
         return new Base(parametres, source, builder.ConnectionString, session);
     }

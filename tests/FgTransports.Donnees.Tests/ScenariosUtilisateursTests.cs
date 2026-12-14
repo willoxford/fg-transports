@@ -174,7 +174,11 @@ public class ScenariosUtilisateursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         // L'avoir a remis d2 en non facturé ; son client n'est plus dans la hausse : la ligne 999 disparaît.
         Assert.True(Valeur<bool>("select facture_id is null from fg.dossiers where id = @Id", d2));
         Assert.Null(HausseGasoil(d2.Id));
-        // On le remet dans la hausse (12 %) : la ligne revient au bon taux avant sa nouvelle facture.
+        // On le remet dans la hausse (12 %) : refusé tant que Jordan a le dossier ouvert (cadenas, audit n°4),
+        // puis la ligne revient au bon taux avant sa nouvelle facture.
+        var cadenas = await Assert.ThrowsAnyAsync<Exception>(() => g.ModifierClientsAsync(h, [oublie, client]));
+        Assert.Contains("ouvert par", cadenas.Message);
+        await new DepotSysteme(jordan).FermerFicheAsync("dossiers", d2.Id);
         await g.ModifierClientsAsync(h, [oublie, client]);
         Assert.Equal(24m, HausseGasoil(d2.Id));
     }

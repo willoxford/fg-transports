@@ -11,9 +11,13 @@ public partial class EcranReglements : UserControl
 {
     private readonly Contexte? _ctx;
     private bool _pret;
-    private IReadOnlyList<LigneReglement> _reglements = [];
+    private readonly ListeEnDirect<LigneReglement> _liste;
 
-    private EcranReglements() { InitializeComponent(); }
+    private EcranReglements()
+    {
+        InitializeComponent();
+        _liste = new ListeEnDirect<LigneReglement>(Grille, r => r.Id, LireAsync, Filtrer) { Actif = () => _pret && IsVisible };
+    }
 
     public EcranReglements(Contexte ctx) : this()
     {
@@ -21,23 +25,23 @@ public partial class EcranReglements : UserControl
         Grille.Contexte = ctx;
         Du.SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(-3);
         BoutonNouveau.IsEnabled = BoutonRembourser.IsEnabled = ctx.Droits.A(Droits.ReglementsSaisir);
-        ctx.AbonnerTable("reglements", ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
-        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
+        _liste.Abonner(ctx, "reglements");
+        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
         Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
     }
 
-    public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
-    {
-        if (_ctx is null) return;
-        _reglements = await _ctx.Facturation.ReglementsAsync(Du.SelectedDate);
-        Filtrer();
-    });
+    /// <summary>Rechargement demandé (bouton, filtre, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
+    public Task ActualiserAsync() => _liste.ChargerAsync();
+
+    private async Task<IReadOnlyList<LigneReglement>> LireAsync()
+        => _ctx is null ? [] : await _ctx.Facturation.ReglementsAsync(Du.SelectedDate);
 
     private void Filtrer()
     {
         var f = Filtre.Text.Trim();
-        var liste = f == "" ? _reglements : _reglements.Where(r => $"{r.TiersCode} {r.TiersNom} {r.Reference} {r.Factures}".Contains(f, StringComparison.OrdinalIgnoreCase)).ToList();
-        Grille.ItemsSource = liste;
+        // Filtre sur la vue (et non nouvelle liste) : le tri choisi et la sélection restent.
+        _liste.Vue.Filter = f == "" ? null : o => o is LigneReglement r && $"{r.TiersCode} {r.TiersNom} {r.Reference} {r.Factures}".Contains(f, StringComparison.OrdinalIgnoreCase);
+        var liste = _liste.Vue.Cast<LigneReglement>().ToList();
         Resume.Text = $"{liste.Count} règlement(s), {liste.Sum(r => r.Montant):N2} €"
             + (liste.Any(r => r.Montant < 0) ? $" (dont remboursements : {liste.Where(r => r.Montant < 0).Sum(r => r.Montant):N2} €)" : "") + (liste.Any(r => r.NonAffecte != 0) ? $"   ·   Non affecté : {liste.Sum(r => r.NonAffecte):N2} €" : "");
     }

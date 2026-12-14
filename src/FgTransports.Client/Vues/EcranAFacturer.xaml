@@ -36,7 +36,7 @@
             </StackPanel>
         </Border>
         <c:GrilleTableur x:Name="Grille" NomDisposition="factures.afacturer" TitreExport="Dossiers à facturer" SelectionMode="Extended"
-                         MouseDoubleClick="Grille_DoubleClick" SelectionChanged="Grille_SelectionChanged">
+                         MouseDoubleClick="Grille_DoubleClick" PreviewKeyDown="Grille_PreviewKeyDown" SelectionChanged="Grille_SelectionChanged">
             <c:GrilleTableur.GroupStyle>
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>

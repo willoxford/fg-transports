@@ -13,9 +13,11 @@ using Npgsql;
 var commandes = new Dictionary<string, (string Aide, Func<Options, Task<int>> Action)>
 {
     ["installer"] = ("Crée la base, les comptes, la structure, le premier administrateur et les fichiers de connexion.\n" +
-                     "    --hote localhost --port 5432 --base fgtransports --admin postgres --partage <dossier partagé> [--exemple]", Installer),
+                     "    --hote localhost --port 5432 --base fgtransports --admin postgres --partage <dossier partagé>\n" +
+                     "    --hote-postes <nom complet du serveur vu des postes> --nom-partage FgTransports [--certificat-racine <fichier .crt>]\n" +
+                     "    [--exemple] (seulement pour un essai sur un seul PC : --hote-postes localhost)", Installer),
     ["migrer"] = ("Met à jour la structure de la base (après une nouvelle version).\n    --hote --port --base --admin", Migrer),
-    ["exemple"] = ("Charge les données d'exemple (essais uniquement).\n    --hote --port --base --admin", Exemple),
+    ["exemple"] = ("Charge les données d'exemple (essai sur un seul PC uniquement, base locale).\n    --hote localhost --port --base --admin", Exemple),
     ["utilisateur"] = ("Crée un utilisateur.\n    --login --nom --type Administrateur|Compta|Secrétariat|Exploitation [--agence SUD]", Utilisateur),
     ["publier"] = ("Dépose une nouvelle version du logiciel sur le serveur.\n    --source <dossier> --partage <dossier partagé> --version 1.0.1 [--activer]", Publier),
     ["activer"] = ("Rend une version active pour tous les postes (ou revient à la précédente).\n    --partage <dossier partagé> --version 1.0.0", Activer),
@@ -61,6 +63,13 @@ static string MotDePasseAleatoire()
 static async Task<int> Installer(Options o)
 {
     var nomBase = o.Val("base", "fgtransports");
+    var hotePostes = o.Val("hote-postes", o.Val("hote", "localhost"));
+    var essaiLocal = ParametresConnexion.EstHoteLocal(hotePostes);
+    // Les données d'exemple créent des comptes au mot de passe connu de tous : jamais sur une base joignable par les postes.
+    if (o.Has("exemple") && !essaiLocal)
+        throw new InvalidOperationException($"Les données d'exemple (comptes au mot de passe « {DonneesExemple.MotDePasse} ») sont refusées sur un serveur " +
+                                            $"joignable par les postes ({hotePostes}). Elles ne servent qu'à un essai sur un seul PC (--hote-postes localhost).");
+
     var admin = ChaineAdmin(o, "postgres");
     var adminBase = new NpgsqlConnectionStringBuilder(admin) { Database = nomBase }.ConnectionString;
     Console.WriteLine($"1/5 Création de la base {nomBase}…");
@@ -76,31 +85,54 @@ static async Task<int> Installer(Options o)
 
     var partage = o.Val("partage", Directory.GetCurrentDirectory());
     Directory.CreateDirectory(partage);
-    var documents = Path.Combine(partage, "Documents");
+    var documentsServeur = Path.Combine(partage, "Documents");
+    var sauvegardesServeur = Path.Combine(partage, "Sauvegardes");
+    // Les postes voient les documents par le partage réseau (\\serveur\partage\Documents), pas par le disque du serveur.
+    var documentsPostes = o.Has("nom-partage") && !essaiLocal
+        ? ParametresConnexion.CheminReseau(hotePostes, o.Req("nom-partage"), "Documents")
+        : documentsServeur;
+    string? certificat = null;
+    if (o.Has("certificat-racine"))
+    {
+        var source = o.Req("certificat-racine");
+        if (!File.Exists(source)) throw new FileNotFoundException("Certificat racine introuvable.", source);
+        certificat = "certificat-racine.crt";
+        var cible = Path.Combine(partage, certificat);
+        if (!Path.GetFullPath(source).Equals(Path.GetFullPath(cible), StringComparison.OrdinalIgnoreCase)) File.Copy(source, cible, overwrite: true);
+    }
     var connexion = new ParametresConnexion
     {
-        Hote = o.Val("hote-postes", o.Val("hote", "localhost")), Port = int.Parse(o.Val("port", "5432")), Base = nomBase,
-        Utilisateur = Migrateur.RoleApplication, MotDePasse = mdpApp, DossierDocuments = documents,
+        Hote = hotePostes, Port = int.Parse(o.Val("port", "5432")), Base = nomBase,
+        Utilisateur = Migrateur.RoleApplication, MotDePasse = mdpApp, DossierDocuments = documentsPostes,
+        // Avec un certificat racine, la liaison est chiffrée ET le serveur vérifié (son nom doit être celui du certificat).
+        Ssl = certificat is null ? "Prefer" : "VerifyFull", CertificatRacine = certificat,
     };
     connexion.Ecrire(Path.Combine(partage, "connexion.json"));
     var service = new ConfigurationService
     {
         Connexion = new ParametresConnexion { Hote = o.Val("hote", "localhost"), Port = int.Parse(o.Val("port", "5432")), Base = nomBase, Utilisateur = Migrateur.RoleSauvegarde, MotDePasse = mdpSauv },
-        DossierDocuments = documents,
+        // Secours seulement : le service lit d'abord le dossier réglé dans la base (comme le logiciel).
+        DossierDocuments = documentsServeur,
     };
     var cheminService = Path.Combine(o.Val("dossier-service", partage), "fgsauvegarde.json");
     File.WriteAllText(cheminService, JsonSerializer.Serialize(service, new JsonSerializerOptions { WriteIndented = true }));
     await using (var c = new NpgsqlConnection(adminBase))
     {
         await c.OpenAsync();
-        await using var cmd = new NpgsqlCommand("update fg.parametres set valeur = @d where cle = 'documents.dossier' and coalesce(valeur, '') = ''", c);
-        cmd.Parameters.AddWithValue("d", documents);
+        // Réécrits à chaque installation, même s'ils sont déjà remplis : une base de test restaurée sur le serveur
+        // garderait sinon les dossiers du PC de test (C:\FG-Transports-Test\…), invisibles des postes et du service.
+        await using var cmd = new NpgsqlCommand("update fg.parametres set valeur = @d where cle = 'documents.dossier'", c);
+        cmd.Parameters.AddWithValue("d", documentsPostes);
         await cmd.ExecuteNonQueryAsync();
-        await using var s = new NpgsqlCommand("update fg.sauvegarde_parametres set dossier = @d where dossier is null", c);
-        s.Parameters.AddWithValue("d", Path.Combine(partage, "Sauvegardes"));
-        await s.ExecuteNonQueryAsync();
+        await using var s = new NpgsqlCommand("update fg.sauvegarde_parametres set dossier = @d returning dossier_copie", c);
+        s.Parameters.AddWithValue("d", sauvegardesServeur);
+        var copie = await s.ExecuteScalarAsync() as string;
+        if (!string.IsNullOrWhiteSpace(copie))
+            Console.WriteLine($"    ATTENTION : copie de sécurité des sauvegardes réglée vers « {copie} ». Vérifiez dans Paramètres > Sauvegardes " +
+                              "que ce dossier existe bien sur le serveur.");
     }
     Console.WriteLine($"    {Path.Combine(partage, "connexion.json")} (pour les postes)");
+    Console.WriteLine($"    Dossier des documents pour les postes : {documentsPostes}");
     Console.WriteLine($"    {cheminService} (pour le service de sauvegarde ; à placer à côté de FgSauvegarde.exe)");
 
     Console.WriteLine("4/5 Premier administrateur du logiciel…");
@@ -111,14 +143,45 @@ static async Task<int> Installer(Options o)
     }
     else
     {
-        var login = o.Val("login", Saisie.Texte("Identifiant de l'administrateur (ex. LUDOVIC) : "));
-        var nom = o.Val("nom", Saisie.Texte("Nom : "));
-        var mdp = Saisie.MotDePasse("Mot de passe provisoire (8 caractères au moins) : ");
-        await Migrateur.CreerUtilisateurAsync(adminBase, login, nom, null, "Administrateur", mdp, true, "SUD");
+        if (!essaiLocal)
+        {
+            // Base de test restaurée sur le serveur : les comptes d'essai ont un mot de passe connu de tous.
+            var n = await ExigerChangementMotsDePasseEssaiAsync(adminBase);
+            if (n > 0) Console.WriteLine($"    {n} compte(s) au mot de passe d'essai devront changer leur mot de passe à la prochaine connexion.");
+        }
+        await using var c = new NpgsqlConnection(adminBase);
+        await c.OpenAsync();
+        await using var admins = new NpgsqlCommand(
+            "select count(*) from fg.utilisateurs u join fg.types_compte t on t.id = u.type_compte_id where t.est_admin and u.actif", c);
+        if (Convert.ToInt64(await admins.ExecuteScalarAsync()) > 0 && !o.Has("login"))
+            Console.WriteLine("    Un administrateur existe déjà : aucun compte créé.");
+        else
+        {
+            var login = o.Val("login", Saisie.Texte("Identifiant de l'administrateur (ex. LUDOVIC) : "));
+            var nom = o.Val("nom", Saisie.Texte("Nom : "));
+            var mdp = Saisie.MotDePasse("Mot de passe provisoire (8 caractères au moins) : ");
+            await Migrateur.CreerUtilisateurAsync(adminBase, login, nom, null, "Administrateur", mdp, true, "SUD");
+        }
     }
 
     Console.WriteLine("5/5 Terminé. Étapes suivantes : voir docs/exploitation.md (service de sauvegarde, publication de la version, installation des postes).");
     return 0;
+}
+
+/// Oblige les comptes dont le mot de passe est encore celui des données d'exemple à le changer à la prochaine connexion.
+static async Task<int> ExigerChangementMotsDePasseEssaiAsync(string chaineAdmin)
+{
+    await using var c = new NpgsqlConnection(chaineAdmin);
+    await c.OpenAsync();
+    await using var tx = await c.BeginTransactionAsync();
+    await using (var r = new NpgsqlCommand("set local role fg_proprietaire", c, tx)) await r.ExecuteNonQueryAsync();
+    await using var cmd = new NpgsqlCommand(
+        "update fg.utilisateurs set doit_changer_mot_de_passe = true " +
+        "where not doit_changer_mot_de_passe and mot_de_passe_hash is not null and mot_de_passe_hash = ext.crypt(@m, mot_de_passe_hash)", c, tx);
+    cmd.Parameters.AddWithValue("m", DonneesExemple.MotDePasse);
+    var n = await cmd.ExecuteNonQueryAsync();
+    await tx.CommitAsync();
+    return n;
 }
 
 static async Task<int> Migrer(Options o)
@@ -130,6 +193,13 @@ static async Task<int> Migrer(Options o)
 
 static async Task<int> Exemple(Options o)
 {
+    if (!ParametresConnexion.EstHoteLocal(o.Val("hote", "localhost")) || o.Has("hote-postes") && !ParametresConnexion.EstHoteLocal(o.Req("hote-postes")))
+        throw new InvalidOperationException($"Les données d'exemple (comptes au mot de passe « {DonneesExemple.MotDePasse} ») ne se chargent que dans une base " +
+                                            "locale d'essai, jamais dans la base d'un serveur.");
+    var partage = o.Val("partage", null!);
+    if (partage is not null && File.Exists(Path.Combine(partage, "connexion.json"))
+        && !ParametresConnexion.EstHoteLocal(ParametresConnexion.Lire(Path.Combine(partage, "connexion.json")).Hote))
+        throw new InvalidOperationException("Ce partage sert des postes en réseau : les données d'exemple y sont refusées.");
     await DonneesExemple.ChargerAsync(ChaineAdmin(o));
     Console.WriteLine($"Données d'exemple chargées (mot de passe des utilisateurs : {DonneesExemple.MotDePasse}).");
     return 0;

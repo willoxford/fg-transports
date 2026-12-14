@@ -3,6 +3,7 @@ using System.Text.Json;
 using Dapper;
 using FgTransports.Donnees;
 using FgTransports.Donnees.Installation;
+using FgTransports.MiseAJour;
 using FgTransports.Sauvegarde;
 using Npgsql;
 
@@ -141,22 +142,145 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         File.WriteAllText(inst.FichierConfigSauvegarde, JsonSerializer.Serialize(service, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    /// <summary>Démarre la base si besoin et donne le programme à lancer.</summary>
-    public async Task<string> PreparerLancementAsync(CancellationToken ct = default)
+    /// <summary>Démarre la base si besoin et donne le programme à lancer (mode local).</summary>
+    public async Task<string> PreparerLancementAsync(CancellationToken ct = default) => (await PreparerLancementCompletAsync(ct)).Programme;
+
+    /// <summary>
+    /// Prépare l'ouverture du logiciel. Mode local : démarre la base de test du PC. Mode serveur : ne démarre rien sur ce PC,
+    /// prend la version active du serveur (comme le lanceur des autres postes) et connexion.json du partage.
+    /// </summary>
+    public async Task<Lancement> PreparerLancementCompletAsync(CancellationToken ct = default)
     {
         using (PrendreVerrouOperation()) { }   // une mise à jour en cours sur ce PC : on ne lance pas en plein milieu
+        var etat = inst.LireEtat();
+        if (etat.ModeServeur)
+        {
+            var partage = etat.PartageServeur!;
+            var connexion = Path.Combine(partage, PassageServeur.FichierConnexion);
+            Directory.CreateDirectory(inst.DossierVersionsServeur);
+            var r = await Task.Run(() => GestionnaireVersions.Preparer(partage, inst.DossierVersionsServeur), ct);
+            return new Lancement(r.Programme, connexion, r.Avertissement, true);
+        }
         await Serveur.DemarrerAsync(ct);
         await ReparerMiseAJourInterrompueAsync(null, ct);
-        var etat = inst.LireEtat();
+        etat = inst.LireEtat();
         var programme = inst.ProgrammeClient(etat.VersionActuelle);
         if (!File.Exists(programme)) throw new InvalidOperationException($"Le logiciel est introuvable ({programme}). Réinstallez-le.");
-        return programme;
+        return new Lancement(programme, inst.FichierConnexion, null, false);
+    }
+
+    // ================================================================ passage au serveur (un seul réglage)
+
+    /// <summary>Vrai si ce PC utilise la base du serveur.</summary>
+    public bool ModeServeur => inst.EstInstallee && inst.LireEtat().ModeServeur;
+
+    /// <summary>Refuse une action propre à la base de test quand ce PC utilise la base du serveur.</summary>
+    public void ExigerModeLocal(string action)
+    {
+        var etat = inst.LireEtat();
+        if (etat.ModeServeur) throw new ModeServeurException(PassageServeur.MessageRefus(action, etat.PartageServeur!));
+    }
+
+    /// <summary>
+    /// Passe ce PC sur la base du serveur. Le seul réglage changé est le chemin du partage (installation.json).
+    /// Appelé uniquement par « Passer au serveur », après confirmation de l'utilisateur. Rien n'est copié vers le serveur ;
+    /// la base de test reste sur ce PC (arrêtée), pour pouvoir y revenir.
+    /// </summary>
+    /// <param name="testerBase">Essaie une connexion à la base du serveur avant de changer quoi que ce soit.</param>
+    public async Task<VerificationPartage> PasserAuServeurAsync(string partage, bool testerBase = true, IProgress<string>? p = null,
+        CancellationToken ct = default)
+    {
+        using var verrou = PrendreVerrouOperation();
+        var etat = inst.LireEtat();
+        if (etat.ModeServeur) throw new InvalidOperationException($"Ce PC utilise déjà la base du serveur ({etat.PartageServeur}).");
+        if (etat.MiseAJourEnCours is not null)
+            throw new InvalidOperationException("Une mise à jour a été interrompue sur ce PC : lancez d'abord FG Transports une fois (la remise en état est automatique).");
+
+        p?.Report("Vérification du dossier partagé du serveur…");
+        var v = PassageServeur.VerifierPartage(partage, inst);
+        if (!v.Valide) throw new InvalidOperationException("Le passage au serveur n'est pas possible :\n• " + string.Join("\n• ", v.Problemes));
+        if (testerBase)
+        {
+            p?.Report("Essai de connexion à la base du serveur…");
+            try
+            {
+                await using var c = new NpgsqlConnection(v.Connexion!.Constructeur("FG Transports - essai").ConnectionString);
+                await c.OpenAsync(ct);
+            }
+            catch (Exception ex) when (ex is NpgsqlException or System.Net.Sockets.SocketException or TimeoutException
+                                       or System.Security.Authentication.AuthenticationException)
+            {
+                throw new InvalidOperationException($"La base du serveur ({v.Connexion!.Hote}) ne répond pas depuis ce PC : rien n'a été changé.\n" +
+                                                    "Le prestataire informatique doit autoriser ce réseau sur le serveur (voir la documentation d'exploitation).\n\n" +
+                                                    $"Détail : {ex.Message}", ex);
+            }
+        }
+
+        p?.Report("Arrêt de la base de test de ce PC (ses données sont gardées)…");
+        try { await Serveur.ArreterAsync(ct); } catch (Exception ex) { inst.Noter("Arrêt de la base de test : " + ex.Message); }
+        NpgsqlConnection.ClearAllPools();
+        etat.PartageServeur = v.Chemin;
+        etat.ServeurDepuis = DateTime.Now;
+        inst.EcrireEtat(etat);
+        inst.Noter($"Passage au serveur : {v.Chemin} (version du serveur {v.VersionServeur}).");
+        p?.Report("Ce PC utilise maintenant la base du serveur.");
+        return v;
+    }
+
+    /// <summary>Retour arrière : ce PC reprend sa base de test (inchangée depuis le passage au serveur).</summary>
+    public Task RevenirEnLocalAsync(IProgress<string>? p = null, CancellationToken ct = default)
+    {
+        using var verrou = PrendreVerrouOperation();
+        var etat = inst.LireEtat();
+        if (!etat.ModeServeur) throw new InvalidOperationException("Ce PC utilise déjà sa base de test.");
+        var ancien = etat.PartageServeur;
+        etat.PartageServeur = null;
+        etat.ServeurDepuis = null;
+        inst.EcrireEtat(etat);
+        inst.Noter($"Retour à la base de test de ce PC (le serveur {ancien} n'est plus utilisé).");
+        p?.Report("Ce PC utilise de nouveau sa base de test.");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// « Mettre à jour » en mode serveur : publie la nouvelle version sur le serveur (circuit <see cref="PublicationServeur"/> :
+    /// refus si quelqu'un travaille, sauvegarde du serveur, mise à jour de la base, activation pour tous les postes),
+    /// puis remplace les outils de ce PC. La base de test de ce PC n'est pas touchée.
+    /// </summary>
+    /// <param name="sauvegarder">Sauvegarde du serveur avant la mise à jour ; par défaut demandée au service de sauvegarde du serveur.</param>
+    public async Task<string> PublierSurServeurAsync(string dossierContenu, string version, string? programmeOutils,
+        string utilisateurAdmin, string motDePasseAdmin, bool malgreConnectes, IProgress<string>? p = null, CancellationToken ct = default,
+        Func<string, CancellationToken, Task<string>>? sauvegarder = null)
+    {
+        using var verrou = PrendreVerrouOperation();
+        var etat = inst.LireEtat();
+        if (!etat.ModeServeur) throw new InvalidOperationException("Ce PC n'utilise pas la base du serveur.");
+        var partage = etat.PartageServeur!;
+        var connexion = ParametresConnexion.Lire(Path.Combine(partage, PassageServeur.FichierConnexion));
+        var chaineAdmin = PassageServeur.ChaineAdminServeur(connexion, utilisateurAdmin, motDePasseAdmin);
+        sauvegarder ??= (c, t) => PassageServeur.DemanderSauvegardeServeurAsync(c, TimeSpan.FromMinutes(20), ct: t);
+        var message = await new PublicationServeur(chaineAdmin, partage).PublierAsync(Path.Combine(dossierContenu, "logiciel"), version,
+            malgreConnectes, t => sauvegarder(chaineAdmin, t), p, ct);
+        if (programmeOutils is not null && Path.GetFullPath(programmeOutils) != Path.GetFullPath(ProgrammeOutils))
+        {
+            Directory.CreateDirectory(inst.DossierOutilsPrecedents);
+            if (File.Exists(ProgrammeOutils)) File.Copy(ProgrammeOutils, Path.Combine(inst.DossierOutilsPrecedents, NomOutils), overwrite: true);
+            File.Copy(programmeOutils, ProgrammeOutils, overwrite: true);
+        }
+        inst.Noter($"Version {version} publiée sur le serveur {partage}.");
+        return message;
     }
 
     // ================================================================ sauvegardes
 
-    /// <summary>Copie de sécurité de la base de test. Personne n'est bloqué pendant ce temps.</summary>
-    public async Task<string> SauvegarderAsync(string libelle, string? dossier = null, CancellationToken ct = default)
+    /// <summary>Copie de sécurité de la base de test. Personne n'est bloqué pendant ce temps. Refusée en mode serveur.</summary>
+    public Task<string> SauvegarderAsync(string libelle, string? dossier = null, CancellationToken ct = default)
+    {
+        ExigerModeLocal("Sauvegarder");
+        return SauvegarderBaseTestAsync(libelle, dossier, ct);
+    }
+
+    private async Task<string> SauvegarderBaseTestAsync(string libelle, string? dossier = null, CancellationToken ct = default)
     {
         var etat = inst.LireEtat();
         await Serveur.DemarrerAsync(ct);
@@ -226,6 +350,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// </summary>
     public async Task<string> RestaurerAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default)
     {
+        ExigerModeLocal("Restaurer une sauvegarde");
         using var verrou = PrendreVerrouOperation();   // jamais pendant une mise à jour ou une autre restauration
         return await RestaurerSansVerrouAsync(fichier, p, ct);
     }
@@ -238,7 +363,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         if (copieAvant)
         {
             p?.Report("Copie de sécurité de l'état actuel…");
-            securite = await SauvegarderAsync("avant restauration", ct: ct);
+            securite = await SauvegarderBaseTestAsync("avant restauration", ct: ct);
         }
         p?.Report("Restauration…");
         var etat = inst.LireEtat();
@@ -362,9 +487,10 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// <summary>Efface tout et remet les données d'exemple (une copie de sécurité est faite avant).</summary>
     public async Task<string> ReinitialiserAsync(IProgress<string>? p = null, CancellationToken ct = default)
     {
+        ExigerModeLocal("Réinitialiser les données de test");
         using var verrou = PrendreVerrouOperation();
         p?.Report("Copie de sécurité des données actuelles…");
-        var securite = await SauvegarderAsync("avant reinitialisation", ct: ct);
+        var securite = await SauvegarderBaseTestAsync("avant reinitialisation", ct: ct);
         var etat = inst.LireEtat();
         p?.Report("Effacement des données…");
         await RecreerBaseVideAsync(etat, ct);
@@ -384,13 +510,14 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     public async Task AppliquerMiseAJourAsync(string dossierContenu, string version, string? programmeOutils,
         IProgress<string>? p = null, CancellationToken ct = default)
     {
+        ExigerModeLocal("Mettre à jour la base de test");
         using var verrou = PrendreVerrouOperation();
         await ReparerMiseAJourInterrompueAsync(p, ct);
         var etat = inst.LireEtat();
         if (etat.VersionActuelle == version) throw new InvalidOperationException($"La version {version} est déjà installée.");
 
         p?.Report("Sauvegarde des données avant la mise à jour…");
-        var sauvegarde = await SauvegarderAsync($"avant mise a jour {version}", inst.DossierSauvegardesMisesAJour, ct);
+        var sauvegarde = await SauvegarderBaseTestAsync($"avant mise a jour {version}", inst.DossierSauvegardesMisesAJour, ct);
         // Si le PC s'éteint pendant la suite, le prochain lancement remet tout comme avant (voir ReparerMiseAJourInterrompueAsync).
         etat.MiseAJourEnCours = version;
         etat.SauvegardeMiseAJourEnCours = sauvegarde;
@@ -567,12 +694,13 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// </summary>
     public async Task<string> RevenirAsync(IProgress<string>? p = null, CancellationToken ct = default)
     {
+        ExigerModeLocal("Revenir à la version précédente");
         using var verrou = PrendreVerrouOperation();
         await ReparerMiseAJourInterrompueAsync(p, ct);
         var etat = inst.LireEtat();
         if (RetourPossible() is not { } retour) throw new InvalidOperationException("Il n'y a pas de version précédente à remettre.");
         p?.Report("Copie de sécurité des données actuelles…");
-        var securite = await SauvegarderAsync($"avant retour a la version {retour.Version}", ct: ct);
+        var securite = await SauvegarderBaseTestAsync($"avant retour a la version {retour.Version}", ct: ct);
         p?.Report("Remise des données d'avant la mise à jour…");
         try { await RestaurerSansVerrouAsync(etat.SauvegardeAvantMiseAJour!, ct: ct, copieAvant: false, migrer: false, controler: false); }
         catch (Exception ex)
@@ -612,7 +740,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         if (garderCopieDans is not null && inst.EstInstallee)
         {
             p?.Report("Copie de vos données de test…");
-            copie = await SauvegarderAsync("avant desinstallation", garderCopieDans, ct);
+            copie = await SauvegarderBaseTestAsync("avant desinstallation", garderCopieDans, ct);
         }
         p?.Report("Arrêt de la base de test…");
         try { await Serveur.ArreterAsync(ct); } catch (Exception ex) { inst.Noter("Arrêt de la base : " + ex.Message); }

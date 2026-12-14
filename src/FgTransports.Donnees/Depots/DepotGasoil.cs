@@ -66,16 +66,25 @@ public sealed class DepotGasoil(Base b)
             "select fg.appliquer_hausse_gasoil(@tiers, @debut::date, @fin::date, @pourcentage, @articleBase, @articleHausse)",
             new { tiers = tiers.ToArray(), debut, fin, pourcentage, articleBase, articleHausse }));
 
-    public Task ModifierPourcentageAsync(long hausseId, decimal pourcentage)
-        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.modifier_hausse_gasoil(@hausseId, @pourcentage)", new { hausseId, pourcentage }));
+    /// <summary>Nouveau pourcentage. Avec la version lue à l'écran : refusé si un collègue a modifié la hausse entre-temps.</summary>
+    public Task ModifierPourcentageAsync(long hausseId, decimal pourcentage, int? version = null)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            await c.ExecuteAsync("select fg.exiger_version('hausses_gasoil', @hausseId, @version)", new { hausseId, version }, tx);
+            await c.ExecuteAsync("select fg.modifier_hausse_gasoil(@hausseId, @pourcentage)", new { hausseId, pourcentage }, tx);
+        });
 
     /// <summary>Clients d'une hausse déjà appliquée.</summary>
     public async Task<IReadOnlyList<long>> ClientsAsync(long hausseId)
         => (await b.AvecConnexionAsync(c => c.QueryAsync<long>("select tiers_id from fg.hausses_gasoil_tiers where hausse_id = @hausseId", new { hausseId }))).AsList();
 
     /// <summary>Nouvelle liste de clients pour une hausse : ajoutés et retirés sont recalculés, jamais les dossiers facturés.</summary>
-    public Task ModifierClientsAsync(long hausseId, IReadOnlyCollection<long> tiers)
-        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.modifier_clients_hausse_gasoil(@hausseId, @tiers)", new { hausseId, tiers = tiers.ToArray() }));
+    public Task ModifierClientsAsync(long hausseId, IReadOnlyCollection<long> tiers, int? version = null)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            await c.ExecuteAsync("select fg.exiger_version('hausses_gasoil', @hausseId, @version)", new { hausseId, version }, tx);
+            await c.ExecuteAsync("select fg.modifier_clients_hausse_gasoil(@hausseId, @tiers)", new { hausseId, tiers = tiers.ToArray() }, tx);
+        });
 
     public Task<int> AnnulerAsync(long hausseId)
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.annuler_hausse_gasoil(@hausseId)", new { hausseId }));

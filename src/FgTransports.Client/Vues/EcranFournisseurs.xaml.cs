@@ -26,9 +26,16 @@ public partial class EcranFournisseurs : UserControl
 
     private readonly Contexte? _ctx;
     private bool _pret;
-    private IReadOnlyList<LigneAchat> _lignes = [];
+    private readonly ListeEnDirect<LigneAchat> _liste;
 
-    private EcranFournisseurs() { InitializeComponent(); }
+    private EcranFournisseurs()
+    {
+        InitializeComponent();
+        _liste = new ListeEnDirect<LigneAchat>(Grille, l => (l.DossierId, l.TiersId, l.FactureFournisseurId), LireAsync, Filtrer) { Actif = () => _pret && IsVisible };
+        _liste.Vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAchat.Groupe)));
+    }
+
+    private IReadOnlyList<LigneAchat> Lignes => _liste.Lignes;
 
     public EcranFournisseurs(Contexte ctx) : this()
     {
@@ -46,37 +53,32 @@ public partial class EcranFournisseurs : UserControl
             new("VALIDEE", "Validées"), new("PAYEE", "Payées"), new("LITIGE", "Litiges"),
         };
         FiltreEtat.SelectedIndex = 0;
-        foreach (var t in new[] { "factures_fournisseurs", "factures_fournisseurs_dossiers", "dossiers_prefacturation" })
-            ctx.AbonnerTable(t, ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
-        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
+        _liste.Abonner(ctx, "factures_fournisseurs", "factures_fournisseurs_dossiers", "dossiers_prefacturation");
+        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
         Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
     }
 
-    public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
-    {
-        if (_ctx is null) return;
-        _lignes = await _ctx.Fournisseurs.LignesAsync(AvecPayees.IsChecked == true ? null : DateTime.Today.AddDays(-1));
-        Filtrer();
-    });
+    /// <summary>Rechargement demandé (bouton, case, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
+    public Task ActualiserAsync() => _liste.ChargerAsync();
+
+    private async Task<IReadOnlyList<LigneAchat>> LireAsync()
+        => _ctx is null ? [] : await _ctx.Fournisseurs.LignesAsync(AvecPayees.IsChecked == true ? null : DateTime.Today.AddDays(-1));
 
     private void Filtrer()
     {
         var f = Filtre.Text.Trim();
         var etat = (FiltreEtat.SelectedItem as FiltreEtatItem)?.Code;
-        var liste = _lignes.Where(l => (etat is null || l.Etat == etat)
-                                       && (f == "" || $"{l.Numero} {l.TiersCode} {l.TiersNom} {l.FactureNumero} {l.DonneurCode}".Contains(f, StringComparison.OrdinalIgnoreCase)))
-                           .ToList();
-        var vue = new ListCollectionView(liste);
-        vue.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LigneAchat.Groupe)));
-        Grille.ItemsSource = vue;
+        // Filtre sur la vue (et non nouvelle liste) : le tri choisi et la sélection restent.
+        _liste.Vue.Filter = etat is null && f == "" ? null : o => o is LigneAchat l && (etat is null || l.Etat == etat)
+            && (f == "" || $"{l.Numero} {l.TiersCode} {l.TiersNom} {l.FactureNumero} {l.DonneurCode}".Contains(f, StringComparison.OrdinalIgnoreCase));
         MettreAJourResume();
     }
 
     private void MettreAJourResume()
     {
-        string N(string e) => _lignes.Count(l => l.Etat == e).ToString();
+        string N(string e) => Lignes.Count(l => l.Etat == e).ToString();
         var sel = Selection;
-        Resume.Text = $"Attendues : {N("ATTENDUE")} ({_lignes.Where(l => l.Etat == "ATTENDUE").Sum(l => l.MontantAttendu):N2} € HT)   ·   Reçues : {N("RECUE")}"
+        Resume.Text = $"Attendues : {N("ATTENDUE")} ({Lignes.Where(l => l.Etat == "ATTENDUE").Sum(l => l.MontantAttendu):N2} € HT)   ·   Reçues : {N("RECUE")}"
                       + $"   ·   Écarts : {N("ECART")}   ·   Validées : {N("VALIDEE")}   ·   Litiges : {N("LITIGE")}"
                       + (sel.Count > 1 ? $"   ·   Sélection : {sel.Count} ligne(s), {sel.Sum(l => l.MontantAttendu):N2} € HT attendus" : "");
     }
@@ -177,7 +179,18 @@ public partial class EcranFournisseurs : UserControl
 
     private async void Grille_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (_ctx is null || Grille.SelectedItem is not LigneAchat l) return;
+        // Seulement sur une ligne : pas sur un en-tête de colonne ni sur la barre de défilement.
+        if (e.OriginalSource is FrameworkElement { DataContext: LigneAchat l }) await OuvrirLigneAsync(l);
+    }
+
+    private async void Grille_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && Grille.SelectedItem is LigneAchat l) { e.Handled = true; await OuvrirLigneAsync(l); }
+    }
+
+    private async Task OuvrirLigneAsync(LigneAchat l)
+    {
+        if (_ctx is null) return;
         if (l.FactureFournisseurId is null) FenetreDossier.Ouvrir(_ctx, l.DossierId, Window.GetWindow(this));
         else if (l.DocumentId is not null) await VoirPdfAsync();
         else await OuvrirAsync();

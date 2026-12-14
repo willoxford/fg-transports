@@ -24,6 +24,8 @@ public sealed class InstallationLocale(string racine)
     public string DossierSauvegardes => Path.Combine(Racine, "Sauvegardes");
     public string DossierSauvegardesMisesAJour => Path.Combine(DossierSauvegardes, "Avant mises a jour");
     public string DossierDocuments => Path.Combine(Racine, "systeme", "documents");
+    /// <summary>En mode serveur : copie locale de la version du logiciel publiée sur le serveur (comme sur les autres postes).</summary>
+    public string DossierVersionsServeur => Path.Combine(Racine, "systeme", "versions-serveur");
     public string FichierEtat => Path.Combine(DossierConfig, "installation.json");
     public string FichierConnexion => Path.Combine(DossierConfig, "connexion.json");
     public string FichierConfigSauvegarde => Path.Combine(DossierConfig, "fgsauvegarde.json");
@@ -94,4 +96,17 @@ public sealed class EtatInstallation
     public string? SauvegardeMiseAJourEnCours { get; set; }
     /// <summary>Les outils (FgPoste) ont été remplacés pendant la mise à jour en cours : à remettre si elle est défaite.</summary>
     public bool OutilsRemplacesMiseAJour { get; set; }
+
+    /// <summary>
+    /// LE réglage du passage au serveur : le dossier partagé du serveur (par exemple \\serveur\FgTransports).
+    /// Vide = mode local (base de test de ce PC). Il n'est rempli que par « Passer au serveur », après vérification
+    /// du partage et confirmation : jamais tout seul. Le vider ramène au mode local.
+    /// </summary>
+    public string? PartageServeur { get; set; }
+    /// <summary>Date du passage au serveur (pour l'affichage).</summary>
+    public DateTime? ServeurDepuis { get; set; }
+
+    /// <summary>Vrai quand ce PC utilise la base du serveur au lieu de sa base de test.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ModeServeur => !string.IsNullOrWhiteSpace(PartageServeur);
 }

@@ -42,8 +42,12 @@ public sealed class DepotScansCmr(Base b)
     /// de livraison prévue (J+1), les plus anciens en haut. Affrètements compris, dossiers archivés exclus.
     /// </summary>
     public async Task<IReadOnlyList<LigneAttenteCmr>> AttenteCmrAsync()
-        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAttenteCmr>(
+    {
+        var jours = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'cmr.jours_alerte'"));
+        LigneAttenteCmr.JoursAlerte = int.TryParse(jours, out var j) && j > 0 ? j : 3;
+        return (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAttenteCmr>(
             "select * from fg.v_attente_cmr order by date_livraison, numero"))).AsList();
+    }
 
     /// <summary>Joint la page (fichier PDF) au dossier comme CMR signée : le dossier passe livré et arrive dans « À facturer ».</summary>
     public async Task<DocumentJoint> JoindreAsync(long dossierId, string fichierPdf, string commentaire = "CMR lue dans un scan")
@@ -54,7 +58,8 @@ public sealed class DepotScansCmr(Base b)
 public sealed class LigneAttenteCmr
 {
     /// <summary>Nombre de jours après la livraison prévue à partir duquel la ligne passe en rouge.</summary>
-    public const int JoursAlerte = 3;
+    /// <remarks>Réglable dans Paramètres (cmr.jours_alerte) ; relu à chaque chargement de la liste.</remarks>
+    public static int JoursAlerte { get; set; } = 3;
 
     public long DossierId { get; set; }
     public string Numero { get; set; } = "";

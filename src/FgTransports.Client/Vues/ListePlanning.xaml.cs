@@ -19,6 +19,8 @@ public partial class ListePlanning : UserControl
     private readonly ObservableCollection<LignePlanning> _lignes = [];
     private readonly ICollectionView _vue;
     private IReadOnlyList<StatutListe> _statuts = [];
+    private int _derniereRequete;
+    private bool _rechargerApresManipulation;
     public Func<FiltrePlanning>? Filtre { get; set; }
     public Func<string?>? TexteRecherche { get; set; }
 
@@ -27,6 +29,13 @@ public partial class ListePlanning : UserControl
         InitializeComponent();
         _vue = CollectionViewSource.GetDefaultView(_lignes);
         Grille.ItemsSource = _vue;
+        // Rechargement arrivé pendant qu'on tirait une colonne : fait à la fin du geste.
+        Grille.ManipulationColonnesTerminee += async (_, _) =>
+        {
+            if (!_rechargerApresManipulation) return;
+            _rechargerApresManipulation = false;
+            await ChargerAsync();
+        };
     }
 
     public ListePlanning(Contexte ctx, TypePlanning type) : this()
@@ -48,13 +57,21 @@ public partial class ListePlanning : UserControl
     public async Task ChargerAsync()
     {
         if (_ctx is null || _type is null || Filtre is null) return;
+        if (Grille.ColonneEnManipulation) { _rechargerApresManipulation = true; return; }
+        var requete = ++_derniereRequete;
         try
         {
             var f = Filtre() with { Plannings = [_type.Id] };
-            var selection = Grille.SelectedItems.OfType<LignePlanning>().Select(l => l.EtapeId).ToHashSet();
             var lignes = await _ctx.Plannings.LignesAsync(f);
-            _lignes.Clear();
-            foreach (var l in lignes) _lignes.Add(l);
+            // Une lecture plus récente a été lancée pendant celle-ci : on garde la plus récente.
+            if (requete != _derniereRequete) return;
+            if (Grille.ColonneEnManipulation) { _rechargerApresManipulation = true; return; }
+            var selection = Grille.SelectedItems.OfType<LignePlanning>().Select(l => l.EtapeId).ToHashSet();
+            using (_vue.DeferRefresh())
+            {
+                _lignes.Clear();
+                foreach (var l in lignes) _lignes.Add(l);
+            }
             FiltrerTexte();
             foreach (var l in _lignes.Where(l => selection.Contains(l.EtapeId))) Grille.SelectedItems.Add(l);
         }

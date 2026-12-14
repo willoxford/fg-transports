@@ -21,6 +21,7 @@ public static class OutilsWindows
         new("Restaurer une sauvegarde", "--restaurer", "Remet la base de test dans l'état d'une sauvegarde"),
         new("Réinitialiser les données de test", "--reinitialiser", "Efface tout et remet les données d'exemple"),
         new("Désinstaller", "--desinstaller", "Retire le logiciel et la base de test"),
+        new("Passer au serveur", "--passer-au-serveur", "Utiliser la base du serveur de l'entreprise (seulement quand il est installé), ou revenir à la base de test"),
     ];
 
     public static string Bureau => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
@@ -158,11 +159,21 @@ public static class OutilsWindows
         Process.Start(psi);
     }
 
-    public static void LancerLogiciel(InstallationLocale inst, string programme)
+    /// <summary>
+    /// Ouvre le logiciel avec la connexion préparée (base de test, ou connexion.json du serveur en mode serveur).
+    /// En mode serveur, le logiciel sait se faire relancer par FgPoste quand une mise à jour est publiée (comme le lanceur des postes).
+    /// </summary>
+    public static void LancerLogiciel(InstallationLocale inst, Lancement l)
     {
-        var psi = new ProcessStartInfo(programme) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(programme)! };
+        var psi = new ProcessStartInfo(l.Programme) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(l.Programme)! };
         psi.ArgumentList.Add("--connexion");
-        psi.ArgumentList.Add(inst.FichierConnexion);
+        psi.ArgumentList.Add(l.FichierConnexion);
+        var outil = Path.Combine(inst.DossierOutils, GestionnaireLocal.NomOutils);
+        if (l.ModeServeur && File.Exists(outil))
+        {
+            psi.ArgumentList.Add("--lanceur");
+            psi.ArgumentList.Add(outil);
+        }
         Process.Start(psi);
     }
 

@@ -18,29 +18,36 @@ public partial class EcranAttenteCmr : UserControl
 {
     private readonly Contexte? _ctx;
     private bool _pret;
-    private IReadOnlyList<LigneAttenteCmr> _lignes = [];
+    private readonly ListeEnDirect<LigneAttenteCmr> _liste;
 
-    private EcranAttenteCmr() { InitializeComponent(); }
+    private EcranAttenteCmr()
+    {
+        InitializeComponent();
+        _liste = new ListeEnDirect<LigneAttenteCmr>(Grille, l => l.DossierId, LireAsync, MettreAJourResume) { Actif = () => _pret && IsVisible };
+    }
 
     public EcranAttenteCmr(Contexte ctx) : this()
     {
         _ctx = ctx;
         Grille.Contexte = ctx;
         BoutonScan.IsEnabled = ctx.Droits.A(Droits.DossiersModifier);
-        foreach (var t in new[] { "dossiers", "etapes" })
-            ctx.AbonnerTable(t, ch => { if (_pret && IsVisible) { _ = ActualiserAsync(); } });
-        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _ = ActualiserAsync(); };
+        _liste.Abonner(ctx, "dossiers", "etapes");
+        IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
         Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
     }
 
-    public async Task ActualiserAsync() => await Dialogues.EssayerAsync(async () =>
+    /// <summary>Rechargement demandé (bouton, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
+    public Task ActualiserAsync() => _liste.ChargerAsync();
+
+    private async Task<IReadOnlyList<LigneAttenteCmr>> LireAsync()
+        => _ctx is null ? [] : await new DepotScansCmr(_ctx.Base).AttenteCmrAsync();
+
+    private void MettreAJourResume()
     {
-        if (_ctx is null) return;
-        _lignes = await new DepotScansCmr(_ctx.Base).AttenteCmrAsync();
-        Grille.ItemsSource = _lignes;
-        var retard = _lignes.Count(l => l.EnRetard);
-        Resume.Text = $"{_lignes.Count} lot(s) en attente de CMR" + (retard > 0 ? $" — dont {retard} depuis {LigneAttenteCmr.JoursAlerte} jours ou plus" : "");
-    });
+        var lignes = _liste.Lignes;
+        var retard = lignes.Count(l => l.EnRetard);
+        Resume.Text = $"{lignes.Count} lot(s) en attente de CMR" + (retard > 0 ? $" — dont {retard} depuis {LigneAttenteCmr.JoursAlerte} jours ou plus" : "");
+    }
 
     private void Grille_DragOver(object sender, DragEventArgs e)
     {
@@ -72,7 +79,18 @@ public partial class EcranAttenteCmr : UserControl
 
     private void Grille_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (_ctx is not null && Grille.SelectedItem is LigneAttenteCmr l) FenetreDossier.Ouvrir(_ctx, l.DossierId, Window.GetWindow(this));
+        // Seulement sur une ligne : pas sur un en-tête de colonne ni sur la barre de défilement.
+        if (e.OriginalSource is FrameworkElement { DataContext: LigneAttenteCmr l }) OuvrirDossier(l);
+    }
+
+    private void Grille_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && Grille.SelectedItem is LigneAttenteCmr l) { e.Handled = true; OuvrirDossier(l); }
+    }
+
+    private void OuvrirDossier(LigneAttenteCmr l)
+    {
+        if (_ctx is not null) FenetreDossier.Ouvrir(_ctx, l.DossierId, Window.GetWindow(this));
     }
 
     private async void Actualiser_Click(object sender, RoutedEventArgs e) => await ActualiserAsync();

@@ -13,7 +13,8 @@ public sealed record DescripteurColonne(
     string? TableReference = null,
     string? ColonneReference = null,
     string? Aide = null,
-    bool Majuscules = false);
+    bool Majuscules = false,
+    bool FigeApresCreation = false);
 
 /// <summary>
 /// Une table de paramétrage modifiable par l'administrateur dans l'écran Paramètres.
@@ -117,11 +118,11 @@ public static class DescripteursTables
             new("code", "Code", Obligatoire: true, Largeur: 120, Majuscules: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 320),
             Ordre, Actif,
-        ], "ordre, code", "Le service donne les étapes suivies par le dossier (réglées au lot 3 avec les plannings)."),
+        ], "ordre, code", "Le service donne les étapes suivies par le dossier (voir « Étapes par sens et service »)."),
 
         new("statuts", "Statuts des dossiers", "Exploitation", Param,
         [
-            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true, FigeApresCreation: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 140),
             new("couleur", "Couleur", TypeColonne.Couleur, Obligatoire: true, Largeur: 120, Aide: "Cliquez pour choisir dans la palette (ou taper un code #RRVVBB)"),
             new("categorie_document_id", "Posé quand on joint", TypeColonne.Reference, TableReference: "categories_documents", ColonneReference: "libelle", Largeur: 190),
@@ -228,7 +229,7 @@ public static class DescripteursTables
 
         new("etats_factures_fournisseurs", "États des factures sous-traitants", "Facturation", Param,
         [
-            new("code", "Code", Obligatoire: true, Largeur: 100, Aide: "Fixe : ne pas modifier"),
+            new("code", "Code", Obligatoire: true, Largeur: 100, Aide: "Fixe : ne pas modifier", FigeApresCreation: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
             new("couleur", "Couleur", TypeColonne.Couleur, Obligatoire: true, Largeur: 120, Aide: "Cliquez pour choisir dans la palette (ou taper un code #RRVVBB)"),
             Ordre,
@@ -237,7 +238,7 @@ public static class DescripteursTables
 
         new("numerotations", "Numérotations", "Facturation", Param,
         [
-            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true),
+            new("code", "Code", Obligatoire: true, Largeur: 110, Majuscules: true, FigeApresCreation: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
             new("prefixe", "Préfixe", Largeur: 80),
             new("prochain", "Prochain numéro", TypeColonne.Entier, Obligatoire: true, Largeur: 140,
@@ -286,10 +287,10 @@ public static class DescripteursTables
 
         new("categories_documents", "Types de documents joints", "Documents", Param,
         [
-            new("code", "Code", Obligatoire: true, Largeur: 160, Majuscules: true),
+            new("code", "Code", Obligatoire: true, Largeur: 160, Majuscules: true, FigeApresCreation: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 240),
             Ordre, Actif,
-        ], "ordre, code", "Le type d'un document joint pourra déclencher un statut (lot 2) : commande du client → OTCLIENT, CMR signée → LIVRÉ."),
+        ], "ordre, code", "Le type d'un document joint peut poser un statut (voir « Statuts des dossiers », colonne « Posé quand on joint ») : commande du client → OTCLIENT, CMR signée → LIVRÉ."),
 
         new("modules", "Modules", "Système", Param,
         [
@@ -297,7 +298,7 @@ public static class DescripteursTables
             new("libelle", "Module", Obligatoire: true, Largeur: 220),
             new("description", "Description", Largeur: 320),
             new("actif", "Activé", TypeColonne.Booleen, Largeur: 70),
-        ], "libelle", "Les modules s'activent ici quand ils sont disponibles. Aucun n'est encore développé.",
+        ], "libelle", "Les modules s'activent ici quand ils sont disponibles (par exemple la connexion à Claude).",
         AjoutPermis: false, SuppressionPermise: false),
 
         new("parametres", "Paramètres divers", "Système", Param,
