@@ -31,6 +31,10 @@ public static class Migrateur
     }
 
     /// <summary>Crée les rôles, schémas et extensions. Sans effet s'ils existent déjà.</summary>
+    // Les rôles sont communs à tout le serveur PostgreSQL : deux bases amorcées en même temps par ce programme
+    // (essais automatiques, installation) modifieraient les mêmes rôles au même instant. On les fait l'une après l'autre.
+    private static readonly SemaphoreSlim AmorcageEnCours = new(1, 1);
+
     public static async Task AmorcerAsync(NpgsqlConnection cnx, CancellationToken ct = default)
     {
         var sql = $"""
@@ -39,7 +43,9 @@ public static class Migrateur
               if not exists (select from pg_roles where rolname = '{RoleApplication}') then create role {RoleApplication} login; end if;
               if not exists (select from pg_roles where rolname = '{RoleSauvegarde}') then create role {RoleSauvegarde} login; end if;
             end $$;
-            alter role {RoleSauvegarde} bypassrls;
+            do $$ begin
+              if not (select rolbypassrls from pg_roles where rolname = '{RoleSauvegarde}') then alter role {RoleSauvegarde} bypassrls; end if;
+            end $$;
             grant pg_read_all_data to {RoleSauvegarde};
             grant {RoleProprietaire} to current_user;
             create schema if not exists ext authorization {RoleProprietaire};
@@ -60,8 +66,25 @@ public static class Migrateur
             alter table fg.migrations owner to {RoleProprietaire};
             grant select on fg.migrations to {RoleApplication}, {RoleSauvegarde};
             """;
-        await using var cmd = new NpgsqlCommand(sql, cnx);
-        await cmd.ExecuteNonQueryAsync(ct);
+        await AmorcageEnCours.WaitAsync(ct);
+        try
+        {
+            // Un autre programme peut créer le même rôle au même instant (« existe déjà ») : tout est idempotent, on recommence.
+            for (var essai = 1; ; essai++)
+            {
+                try
+                {
+                    await using var cmd = new NpgsqlCommand(sql, cnx);
+                    await cmd.ExecuteNonQueryAsync(ct);
+                    return;
+                }
+                catch (PostgresException e) when (essai < 5 && e.SqlState is "23505" or "42710")
+                {
+                    await Task.Delay(200 * essai, ct);
+                }
+            }
+        }
+        finally { AmorcageEnCours.Release(); }
     }
 
     public static IReadOnlyList<(int Numero, string Nom, string Sql)> MigrationsDisponibles()
