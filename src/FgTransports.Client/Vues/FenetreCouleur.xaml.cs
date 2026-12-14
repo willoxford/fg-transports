@@ -22,6 +22,8 @@ public partial class FenetreCouleur : Window
         "#991B1B", "#9A3412", "#92400E", "#854D0E", "#166534", "#065F46", "#155E75", "#1E40AF", "#5B21B6", "#111827",
     ];
 
+    private FenetreCouleur() : this(null) { }
+
     private FenetreCouleur(string? actuelle)
     {
         InitializeComponent();

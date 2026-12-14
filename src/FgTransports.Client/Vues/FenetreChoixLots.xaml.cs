@@ -28,6 +28,8 @@ public partial class FenetreChoixLots : Window
 
     private readonly List<LotAChoisir> _lots;
 
+    private FenetreChoixLots() : this([]) { }
+
     private FenetreChoixLots(IReadOnlyList<LignePlanning> lignes)
     {
         InitializeComponent();
