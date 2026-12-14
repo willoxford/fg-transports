@@ -132,7 +132,7 @@ public partial class ListeDossiers : UserControl
             var liste = await _ctx.Dossiers.ListerAsync(f);
             // Une recherche plus récente a été lancée pendant celle-ci (filtres changés vite) : on garde la plus récente.
             if (requete != _derniereRequete) return;
-            using (_vue.DeferRefresh())
+            // Pas de DeferRefresh ici : une ListCollectionView refuse que sa source change pendant un report.
             {
                 _lignes.Clear();
                 foreach (var l in liste) _lignes.Add(l);

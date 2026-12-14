@@ -107,7 +107,7 @@ public sealed class ListeEnDirect<T> where T : class
         var selection = _grille.SelectedItems.OfType<T>().Select(_cle).ToHashSet();
         var defilement = Defilement(_grille);
         var (haut, gauche) = defilement is null ? (0d, 0d) : (defilement.VerticalOffset, defilement.HorizontalOffset);
-        using (Vue.DeferRefresh())
+        // Pas de DeferRefresh ici : une ListCollectionView refuse que sa source change pendant un report.
         {
             Lignes.Clear();
             foreach (var l in liste) Lignes.Add(l);

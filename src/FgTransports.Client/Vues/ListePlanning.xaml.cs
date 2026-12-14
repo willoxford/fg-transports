@@ -67,7 +67,7 @@ public partial class ListePlanning : UserControl
             if (requete != _derniereRequete) return;
             if (Grille.ColonneEnManipulation) { _rechargerApresManipulation = true; return; }
             var selection = Grille.SelectedItems.OfType<LignePlanning>().Select(l => l.EtapeId).ToHashSet();
-            using (_vue.DeferRefresh())
+            // Pas de DeferRefresh ici : une ListCollectionView refuse que sa source change pendant un report.
             {
                 _lignes.Clear();
                 foreach (var l in lignes) _lignes.Add(l);

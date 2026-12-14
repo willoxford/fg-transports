@@ -57,7 +57,7 @@ public partial class ListeGroupages : UserControl
         await Dialogues.EssayerAsync(async () =>
         {
             var l = await _ctx.Groupages.ListerAsync(new FiltreGroupages(du, au, string.IsNullOrEmpty(nature) ? null : nature, null, Clotures.IsChecked == true));
-            using (_vue.DeferRefresh())
+            // Pas de DeferRefresh ici : une ListCollectionView refuse que sa source change pendant un report.
             {
                 _lignes.Clear();
                 foreach (var g in l) _lignes.Add(g);
