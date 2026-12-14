@@ -513,6 +513,27 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.31.0 (migration 0036 — retours de test n°3 à 13)
+- Fiche dossier : `AlertesDossier` n'est plus affiché en bandeau pendant la saisie ; les points à vérifier partent dans
+  la notification (non bloquante, qui s'efface seule) après un enregistrement réussi.
+- `fg.tiers.description_marchandises` ; `DescriptionMarchandises.NouvelleLigne` / `Appliquer` : chaque nouvelle ligne
+  reprend la description de l'expéditeur ; au changement d'expéditeur, seules les lignes vides ou portant encore la
+  description de l'ancien expéditeur changent.
+- Métrage : `CalculsDossier.MetrageSaisi(lignes, mlTape)` : calculé si les emballages en donnent un, sinon métrage tapé
+  (`ml_force` = tapé et non nul ; le serveur ne recalcule pas un métrage forcé). La case « saisi à la main », la case
+  Hayon de Marchandises (le hayon reste dans les instructions et la fiche tiers) et le champ Immat. sont retirés de
+  l'écran ; les colonnes restent en base.
+- `DepotGroupages.GroupagesDuDossierAsync` : étapes du dossier + groupage (onglet « Groupages » de la fiche dossier).
+- Archivage : table `fg.dossiers_archives` (un dossier au plus, lecture seule pour le logiciel), écrite seulement par
+  `fg.archiver_dossiers` / `fg.desarchiver_dossiers` (droit `dossiers.archiver`, journal du dossier). Table à part pour
+  ne pas toucher la fiche (version, verrou après facture). `v_planning` exclut les dossiers archivés. Droit donné aux
+  types de compte qui ont `dossiers.modifier`.
+- Groupages : `fg.types_planning.sens_defaut_id` (réglage « Sens des groupages », rempli d'après `regles_etapes` quand
+  toutes les règles du planning ont le même sens) repris à la création depuis un planning. `DatesGroupage` : jours sans
+  heure (minuit local, enregistré en UTC) ; départ aujourd'hui, arrivée demain. Une heure déjà enregistrée reste tant
+  que le jour ne change pas ; le manifeste imprime le jour seul à minuit, sinon jour et heure. Expéditeur et
+  destinataire retirés de la fiche et de la liste (colonnes gardées en base).
+
 ### Version 1.30.0 (migration 0035 — onglets par type de compte)
 - Droits `onglet.<code>` (écran « Onglets ») pour chaque onglet de la fenêtre principale ; reprise du paramètre
   `affichage.onglets_permanents` pour chaque type de compte non administrateur, puis suppression du paramètre.

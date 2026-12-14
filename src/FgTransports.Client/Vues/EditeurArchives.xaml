@@ -1,0 +1,31 @@
+<UserControl x:Class="FgTransports.Client.Vues.EditeurArchives"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Dossiers archivés" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Primaire}" />
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,4,0,10"
+                       Text="Un dossier archivé n'apparaît plus dans les plannings ; il reste dans la liste des dossiers, sans autre changement. On archive depuis l'onglet Dossiers (bouton « Archiver… »). Ici, on remet des dossiers dans les plannings." />
+            <DockPanel Margin="0,0,0,8">
+                <Button x:Name="BoutonDesarchiver" DockPanel.Dock="Right" Content="Désarchiver…" Tag="&#xE777;" Style="{StaticResource BoutonPrincipal}" Click="Desarchiver_Click"
+                        ToolTip="Remet les dossiers sélectionnés dans les plannings" />
+                <TextBlock Text="Rechercher" Style="{StaticResource Libelle}" />
+                <TextBox x:Name="Recherche" Width="260" HorizontalAlignment="Left" TextChanged="Recherche_TextChanged"
+                         ToolTip="N° de dossier, donneur d'ordre, référence, expéditeur, destinataire" />
+            </DockPanel>
+        </StackPanel>
+        <TextBlock x:Name="Compteur" DockPanel.Dock="Bottom" Foreground="{StaticResource TexteDiscret}" Margin="0,6,0,0" />
+        <DataGrid x:Name="Grille" IsReadOnly="True" SelectionMode="Extended">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="N°" Binding="{Binding Numero}" Width="90" />
+                <DataGridTextColumn Header="Donneur d'ordre" Binding="{Binding DoCode}" Width="120" />
+                <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" Width="90" />
+                <DataGridTextColumn Header="Expéditeur" Binding="{Binding ExpNom}" Width="*" />
+                <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" Width="*" />
+                <DataGridTextColumn Header="Statut" Binding="{Binding StatutLibelle}" Width="100" />
+                <DataGridTextColumn Header="Archivé le" Binding="{Binding ArchiveLeLocal, StringFormat=dd/MM/yyyy HH:mm}" Width="120" />
+                <DataGridTextColumn Header="Par" Binding="{Binding ArchivePar}" Width="80" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

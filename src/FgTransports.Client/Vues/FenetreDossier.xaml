@@ -75,12 +75,9 @@
                     <TextBlock x:Name="TexteModifieAilleurs" TextWrapping="Wrap" VerticalAlignment="Center" />
                 </DockPanel>
             </Border>
-            <Border x:Name="BandeauAlertes" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
-                <TextBlock x:Name="TexteAlertes" TextWrapping="Wrap" />
-            </Border>
         </StackPanel>
 
-        <TabControl x:Name="Onglets" Margin="12,4,12,8">
+        <TabControl x:Name="Onglets" Margin="12,4,12,8" SelectionChanged="Onglets_SelectionChanged">
             <!-- ======================= Commande ======================= -->
             <TabItem Header="Commande">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -145,12 +142,10 @@
                                         <TextBox x:Name="ChampPoids" Grid.Column="1" Text="{Binding PoidsKg, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
                                         <TextBlock Grid.Column="2" Text="ml" Style="{StaticResource Libelle}" />
                                         <TextBox x:Name="ChampMl" Grid.Column="3" Text="{Binding Ml, StringFormat=0.00, UpdateSourceTrigger=LostFocus}" LostFocus="ChampMl_LostFocus"
-                                                 ToolTip="Calculé d'après les emballages. Tapez une autre valeur pour le forcer." />
-                                        <CheckBox Grid.Column="4" x:Name="CaseMlForce" Content="saisi à la main" IsChecked="{Binding MlForce}" ToolTip="Coché : le métrage tapé est gardé tel quel. Décoché : il est recalculé tout seul (quantité × mètres linéaires de l'emballage). Se coche tout seul quand vous tapez un métrage différent du calcul." Click="Recalculer" />
+                                                 ToolTip="Calculé tout seul : quantité × mètres linéaires de l'emballage. Si l'emballage n'a pas de mètres linéaires, tapez-le." />
                                         <TextBlock Grid.Column="5" x:Name="TextePoidsTaxable" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" />
                                     </Grid>
                                     <WrapPanel Margin="0,6,0,0">
-                                        <CheckBox Content="Hayon" IsChecked="{Binding Hayon}" />
                                         <CheckBox x:Name="CasePalettes" Content="Palettes consignées (Europe)" IsChecked="{Binding PalettesConsignees}" Click="Recalculer" />
                                         <TextBlock Text="Nombre" Style="{StaticResource Libelle}" />
                                         <TextBox x:Name="ChampPalettesNombre" Width="50" Text="{Binding PalettesNombre, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
@@ -213,9 +208,7 @@
                                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Horaires" Style="{StaticResource Libelle}" />
                                     <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding ImperatifLivraison, UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock Grid.Row="3" Text="Réf. livraison" Style="{StaticResource Libelle}" />
-                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding RefLivraison, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Grid.Row="3" Grid.Column="2" Text="Immat." Style="{StaticResource Libelle}" />
-                                    <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Immatriculation, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding RefLivraison, UpdateSourceTrigger=PropertyChanged}" />
                                     <WrapPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3">
                                         <CheckBox Content="Enlevé sur la route" IsChecked="{Binding EnlOnTruck}" Click="Recalculer"
                                                   ToolTip="L'enlèvement disparaît des plannings (ex. lot annulé mais facturé)" />
@@ -291,6 +284,25 @@
                             <DataGridComboBoxColumn x:Name="ColonneTva" Header="TVA" Width="150" SelectedValueBinding="{Binding TauxTvaId}" SelectedValuePath="Id" DisplayMemberPath="Libelle" />
                             <DataGridTextColumn Header="Prix d'achat" Binding="{Binding PrixAchat, StringFormat=N2, TargetNullValue=''}" Width="95" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                             <DataGridComboBoxColumn x:Name="ColonneSousTraitant" Header="Sous-traitant" Width="170" SelectedValueBinding="{Binding SousTraitantId}" SelectedValuePath="Id" DisplayMemberPath="Code" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ======================= Groupages (retour de test n°13) ======================= -->
+            <TabItem x:Name="OngletGroupages" Header="Groupages">
+                <DockPanel Margin="6,8">
+                    <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8" TextWrapping="Wrap"
+                               Text="Une ligne par étape du dossier (ramasse, traction, livraison) et le groupage où elle se trouve. Double-cliquez sur une ligne pour ouvrir son groupage." />
+                    <DataGrid x:Name="GrilleGroupages" IsReadOnly="True" SelectionMode="Single" MouseDoubleClick="GrilleGroupages_DoubleClick">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Étape" Binding="{Binding EtapeLibelle}" Width="95" />
+                            <DataGridTextColumn Header="Planning" Binding="{Binding Planning}" Width="150" />
+                            <DataGridTextColumn Header="Groupage" Binding="{Binding GroupageAffiche}" Width="150" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding TypeGroupage}" Width="90" />
+                            <DataGridTextColumn Header="Départ" Binding="{Binding DateDepartLocal, StringFormat=dd/MM/yyyy}" Width="90" />
+                            <DataGridTextColumn Header="Arrivée" Binding="{Binding DateArriveeLocal, StringFormat=dd/MM/yyyy}" Width="90" />
+                            <DataGridTextColumn Header="Chauffeur / sous-traitant" Binding="{Binding ChauffeurAffiche}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

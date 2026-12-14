@@ -47,6 +47,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private bool _fermetureAcceptee;
     private bool _trajetAMemoriser;
     private bool _refObligatoire;
+    private string? _descriptionExpediteur;
     private IDisposable? _abonnement;
     private IDisposable? _abonnementVerrou;
     /// <summary>Vrai quand un collègue a la main sur ce dossier : on le consulte sans pouvoir le modifier.</summary>
@@ -70,7 +71,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         _attenteTarif.Tick += async (_, _) => { _attenteTarif.Stop(); await ProposerPrixAsync(); };
         ChampEnlevementPar.Role = ChampLivraisonPar.Role = RoleTiers.SousTraitantOuChauffeur;
         ChampDonneurOrdre.TiersChange += async () => await DonneurOrdreChangeAsync();
-        ChampExpediteur.TiersChange += async () => await AdressesChangeesAsync();
+        ChampExpediteur.TiersChange += async () => { await ExpediteurChangeAsync(); await AdressesChangeesAsync(); };
         ChampDestinataire.TiersChange += async () => await AdressesChangeesAsync();
         ChampEnlevementPar.TiersChange += () => Recalculer(this, new RoutedEventArgs());
         ChampLivraisonPar.TiersChange += () => Recalculer(this, new RoutedEventArgs());
@@ -241,7 +242,8 @@ public partial class FenetreDossier : Window, IEnregistrable
             DataContext = _d;
             _marchandises.Clear();
             foreach (var m in _d.Marchandises) _marchandises.Add(m);
-            if (_marchandises.Count == 0) _marchandises.Add(new MarchandiseDossier());
+            _descriptionExpediteur = _d.ExpediteurId is { } idExp ? (await _ctx.Tiers.LireAsync(idExp))?.DescriptionMarchandises : null;
+            if (_marchandises.Count == 0) _marchandises.Add(DescriptionMarchandises.NouvelleLigne(_descriptionExpediteur));
             _prefact.Clear();
             foreach (var p in _d.Prefacturation) _prefact.Add(p);
             ChampQuai.SelectedValue = _d.QuaiTransbordementAgenceId ?? -1;
@@ -269,13 +271,33 @@ public partial class FenetreDossier : Window, IEnregistrable
     {
         if (_ctx is null) return;
         var existe = _d.Id != 0;
-        OngletHistorique.IsEnabled = existe;
-        if (!existe) { GrilleDocuments.ItemsSource = null; return; }
+        OngletHistorique.IsEnabled = OngletGroupages.IsEnabled = existe;
+        if (!existe) { GrilleDocuments.ItemsSource = GrilleGroupages.ItemsSource = null; return; }
+        await ChargerGroupagesAsync();
         GrilleDocuments.ItemsSource = await _ctx.Documents.ListerAsync("dossiers", _d.Id);
         await AfficherSoldePalettesAsync();
         GrilleStatuts.ItemsSource = await _ctx.Dossiers.HistoriqueStatutsAsync(_d.Id);
         if (_ctx.Droits.A(Droits.JournalConsulter))
             GrilleJournal.ItemsSource = await _ctx.Systeme.JournalAsync(new FiltreJournal(null, null, null, "dossiers", _d.Id, null, 300));
+    }
+
+    private async Task ChargerGroupagesAsync()
+    {
+        if (_ctx is null || _d.Id == 0) return;
+        try { GrilleGroupages.ItemsSource = await _ctx.Groupages.GroupagesDuDossierAsync(_d.Id); }
+        catch (Exception ex) { Dialogues.Erreur(ex); }
+    }
+
+    private async void Onglets_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Les groupages ont pu changer depuis l'ouverture (planning, autre poste) : on relit à chaque passage sur l'onglet.
+        if (ReferenceEquals(e.Source, Onglets) && OngletGroupages.IsSelected) await ChargerGroupagesAsync();
+    }
+
+    private void GrilleGroupages_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_ctx is null || GrilleGroupages.SelectedItem is not EtapeGroupageDossier { GroupageId: { } id }) return;
+        FenetreGroupage.Ouvrir(_ctx, id, this);
     }
 
     /// <summary>Le premier qui ouvre le dossier en a la main ; pour les autres, il est en lecture seule.</summary>
@@ -312,7 +334,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         ContenuCommande.IsEnabled = ContenuPrefact.IsEnabled = ContenuAutres.IsEnabled = !_lectureSeule;
         var figes = _d.Verrouille && !peutModifierFacture;
         GrilleMarchandises.IsReadOnly = GrillePrefact.IsReadOnly = figes;
-        foreach (var c in new UIElement[] { ChampDonneurOrdre, CaseFacturable, ChampPoids, ChampMl, CaseMlForce, CasePalettes, ChampPalettesNombre, ChampVolume,
+        foreach (var c in new UIElement[] { ChampDonneurOrdre, CaseFacturable, ChampPoids, ChampMl, CasePalettes, ChampPalettesNombre, ChampVolume,
                                             BoutonLigneMarchandise, BoutonAjouterPrefact, BoutonRetirerPrefact })
             c.IsEnabled = !figes;
         // Consultation seule (un collègue a la main) : rien ne doit changer le dossier, ni statut, ni pièce jointe, ni déblocage.
@@ -377,6 +399,17 @@ public partial class FenetreDossier : Window, IEnregistrable
         Recalculer(this, new RoutedEventArgs());
     }
 
+    /// <summary>Retour de test n°4 : la description des marchandises de l'expéditeur remplit les lignes vides (jamais un texte tapé).</summary>
+    private async Task ExpediteurChangeAsync()
+    {
+        if (_chargement || _ctx is null) return;
+        var ancienne = _descriptionExpediteur;
+        _descriptionExpediteur = ChampExpediteur.TiersChoisi is { } t ? (await _ctx.Tiers.LireAsync(t.Id))?.DescriptionMarchandises : null;
+        if (GrilleMarchandises.IsReadOnly) return;
+        GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
+        if (DescriptionMarchandises.Appliquer(_marchandises, ancienne, _descriptionExpediteur) > 0) GrilleMarchandises.Items.Refresh();
+    }
+
     private async Task AdressesChangeesAsync()
     {
         if (_chargement || _ctx is null) return;
@@ -417,17 +450,28 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     private void ChampMl_LostFocus(object sender, RoutedEventArgs e)
     {
-        // Taper un métrage différent du calcul le « force ».
-        var calcule = CalculsDossier.MetrageLineaire(LignesCalcul());
-        if (_d.Ml != calcule && !_d.MlForce) { _d.MlForce = true; CaseMlForce.IsChecked = true; }
+        // Retour de test n°5 : métrage calculé (quantité × ml de l'emballage) ; tapé à la main seulement si l'emballage n'en a pas.
+        AppliquerMetrage(_d.Ml);
         Recalculer(sender, e);
+    }
+
+    private void AppliquerMetrage(decimal mlTape)
+    {
+        if (_chargement || _d.Verrouille) return;
+        (_d.Ml, _d.MlForce) = CalculsDossier.MetrageSaisi(LignesCalcul(), mlTape);
+        ChampMl.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
     }
 
     private IEnumerable<LigneMarchandise> LignesCalcul()
         => _marchandises.Select(m => new LigneMarchandise(m.Quantite, m.EmballageId is { } e ? _mlEmballages.GetValueOrDefault(e) : 0m));
 
     private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
-        => Dispatcher.BeginInvoke(() => Recalculer(this, new RoutedEventArgs()));
+        => Dispatcher.BeginInvoke(() =>
+        {
+            // Lignes de marchandise changées : le métrage suit les emballages (un métrage tapé reste si aucun emballage n'en donne).
+            if (ReferenceEquals(sender, GrilleMarchandises)) AppliquerMetrage(_d.MlForce ? _d.Ml : 0m);
+            Recalculer(this, new RoutedEventArgs());
+        });
 
     private void GrilleMarchandises_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -443,11 +487,26 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     private void AjouterMarchandise_Click(object sender, RoutedEventArgs e)
     {
-        var m = new MarchandiseDossier();
+        var m = DescriptionMarchandises.NouvelleLigne(_descriptionExpediteur);
         _marchandises.Add(m);
         GrilleMarchandises.SelectedItem = m;
         GrilleMarchandises.CurrentCell = new DataGridCellInfo(m, GrilleMarchandises.Columns[0]);
         GrilleMarchandises.Focus();
+    }
+
+    /// <summary>
+    /// Points à vérifier (CA à 0, référence manquante…). Retour de test n°3 : plus de bandeau pendant la saisie,
+    /// un message qui disparaît tout seul à l'enregistrement, sans bloquer ni changer la taille de la fenêtre.
+    /// </summary>
+    private IReadOnlyList<string> PointsAVerifier()
+    {
+        var vente = CalculsDossier.MargeTotale(_prefact.Select(l => new LignePrix(l.Quantite, l.PrixVente, l.PrixAchat))).Vente;
+        var enlSt = ChampEnlevementPar.TiersChoisi is { EstSousTraitant: true, EstChauffeur: false };
+        var livSt = ChampLivraisonPar.TiersChoisi is { EstSousTraitant: true, EstChauffeur: false };
+        return AlertesDossier.Calculer(new EtatDossierPourAlertes(
+            _d.Facturable, vente, enlSt, livSt, _prefact.Any(l => l.PrixAchat is > 0), _refObligatoire, _d.RefEnlevement,
+            _d.PalettesConsignees, _d.PalettesNombre, _d.Adr, _d.AdrOnu, ChampDonneurOrdre.TiersChoisi is not null,
+            _d.EnlOnTruck || _d.LivOnTruck, _d.Commentaires));
     }
 
     private void Recalculer(object sender, RoutedEventArgs e)
@@ -478,14 +537,6 @@ public partial class FenetreDossier : Window, IEnregistrable
         EnteteMl.Text = $"{_d.Ml:N2}";
         TotauxPrefact.Text = $"CA {marge.Vente:N2} €   ·   Coût {marge.Achat:N2} €   ·   Marge {marge.Montant:N2} €" + (marge.Pourcentage is { } p2 ? $" ({p2:0.#} %)" : "");
 
-        var enlSt = ChampEnlevementPar.TiersChoisi is { EstSousTraitant: true, EstChauffeur: false };
-        var livSt = ChampLivraisonPar.TiersChoisi is { EstSousTraitant: true, EstChauffeur: false };
-        var alertes = AlertesDossier.Calculer(new EtatDossierPourAlertes(
-            _d.Facturable, marge.Vente, enlSt, livSt, _prefact.Any(l => l.PrixAchat is > 0), _refObligatoire, _d.RefEnlevement,
-            _d.PalettesConsignees, _d.PalettesNombre, _d.Adr, _d.AdrOnu, ChampDonneurOrdre.TiersChoisi is not null,
-            _d.EnlOnTruck || _d.LivOnTruck, _d.Commentaires));
-        BandeauAlertes.Visibility = alertes.Count == 0 || _d.Id == 0 && ChampDonneurOrdre.TiersChoisi is null ? Visibility.Collapsed : Visibility.Visible;
-        TexteAlertes.Text = "À vérifier : " + string.Join("  •  ", alertes);
         DemanderPrixGrille();
     }
 
@@ -876,10 +927,11 @@ public partial class FenetreDossier : Window, IEnregistrable
                 await PrendreMainAsync();
             }
             BandeauModifieAilleurs.Visibility = Visibility.Collapsed;
+            var aVerifier = PointsAVerifier();
             _d = await _ctx.Dossiers.LireAsync(_d.Id) ?? _d;
             await AfficherAsync();
             PrendreInstantane();
-            Notifications.Afficher($"Dossier {_d.Numero} enregistré.");
+            Notifications.Afficher($"Dossier {_d.Numero} enregistré." + (aVerifier.Count == 0 ? "" : "  —  À vérifier : " + string.Join(" • ", aVerifier)), aVerifier.Count > 0);
             _apres?.Invoke(_d.Id);
             return true;
         }

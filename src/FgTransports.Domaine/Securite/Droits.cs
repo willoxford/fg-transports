@@ -22,6 +22,7 @@ public static class Droits
     public const string DossiersCreer = "dossiers.creer";
     public const string DossiersModifier = "dossiers.modifier";
     public const string DossiersSupprimer = "dossiers.supprimer";
+    public const string DossiersArchiver = "dossiers.archiver";
     public const string DossiersStatut = "dossiers.statut";
     public const string DossiersFactures = "dossiers.factures";
     public const string PlanningsConsulter = "plannings.consulter";

@@ -121,13 +121,9 @@ public partial class ListePlanning : UserControl
         if (natures.Contains("TRACTION") && natures.Count > 1) { Dialogues.Erreur("Une traction ne se groupe pas avec des ramasses ou des livraisons."); return; }
         var nature = natures.Count == 1 ? natures[0] : "DISTRIBUTION";
         if (nature == "AFFRETEMENT") { Dialogues.Erreur("L'affrètement ne passe jamais par un groupage : affectez un sous-traitant (clic droit > Affecter)."); return; }
-        var g = new FicheGroupage
-        {
-            Nature = nature,
-            ChauffeurId = DepotPlannings.ChauffeurCommun(sel),   // pré-planning : chauffeur commun repris
-            AgenceId = _type?.AgenceId ?? _ctx.Session.AgenceId,
-            DateDepart = (sel.Min(l => l.DateEtape) ?? DateTime.Today).Date.AddHours(nature == "TRACTION" ? 20 : 7),
-        };
+        // Départ aujourd'hui, arrivée demain (n°12) ; sens réglé sur ce planning (n°10) ; chauffeur commun du pré-planning.
+        var g = FenetreGroupage.NouveauGroupage(nature, _type?.AgenceId ?? _ctx.Session.AgenceId, _type?.SensDefautId);
+        g.ChauffeurId = DepotPlannings.ChauffeurCommun(sel);
         await Dialogues.EssayerAsync(async () =>
         {
             var cree = await _ctx.Groupages.CreerAsync(g, sel.Select(l => l.EtapeId).ToList());

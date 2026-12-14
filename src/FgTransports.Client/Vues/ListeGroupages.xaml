@@ -53,10 +53,8 @@
                 <DataGridTextColumn Header="Sens" Binding="{Binding Sens}" SortMemberPath="Sens" Width="80" />
                 <DataGridTextColumn Header="Chauffeur" Binding="{Binding Chauffeur}" SortMemberPath="Chauffeur" Width="105" />
                 <DataGridTextColumn Header="Relais" Binding="{Binding Correspondant}" SortMemberPath="Correspondant" Width="95" />
-                <DataGridTextColumn Header="Départ" Binding="{Binding DateDepartLocal, StringFormat=dd/MM HH:mm}" SortMemberPath="DateDepart" Width="85" />
-                <DataGridTextColumn Header="Arrivée" Binding="{Binding DateArriveeLocal, StringFormat=dd/MM HH:mm}" SortMemberPath="DateArrivee" Width="85" />
-                <DataGridTextColumn Header="Expéditeur" Binding="{Binding Expediteur}" SortMemberPath="Expediteur" Width="150" />
-                <DataGridTextColumn Header="Destinataire" Binding="{Binding Destinataire}" SortMemberPath="Destinataire" Width="150" />
+                <DataGridTextColumn Header="Départ" Binding="{Binding DateDepartLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="DateDepart" Width="85" />
+                <DataGridTextColumn Header="Arrivée" Binding="{Binding DateArriveeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="DateArrivee" Width="85" />
                 <DataGridTextColumn Header="Tracteur" Binding="{Binding Tracteur}" SortMemberPath="Tracteur" Width="90" />
                 <DataGridTextColumn Header="Semi" Binding="{Binding Remorque}" SortMemberPath="Remorque" Width="90" />
                 <DataGridTextColumn Header="Lots" Binding="{Binding Lots}" SortMemberPath="Lots" Width="45" />

@@ -556,3 +556,21 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 3. Connectez-vous avec un compte Compta : l'onglet Groupages est là. Décochez-le : après reconnexion il a disparu,
    mais Exploitation › Groupages l'ouvre toujours (si Compta a le droit de consulter les groupages).
 4. Dossiers : déplacez une colonne, élargissez-en une autre, plusieurs fois : les en-têtes ne sautent plus.
+
+31. RETOURS DE TEST N°3 À 13 (version 1.31.0)
+1. Alt+A : choisissez le donneur d'ordre. Aucun bandeau n'apparaît, la page ne bouge pas. Enregistrez sans prix :
+   un message « À vérifier : … » s'affiche en bas puis disparaît tout seul.
+2. Fiche d'un tiers (ex. NB DRINK) : « Description des marchandises » = BOISSONS ÉNERGISANTES. Enregistrez.
+   Nouveau dossier avec ce tiers en expéditeur : la ligne de marchandise est remplie. « Ligne » : la nouvelle aussi.
+   Une description tapée à la main n'est jamais remplacée.
+3. Marchandise : 3 palettes 80x120 → métrage 1,20 tout seul. Avec un emballage sans métrage : tapez 4,5, il reste.
+4. Plus de case « Hayon » ni « saisi à la main » dans Marchandises, plus de case « Immat. » ; les deux références ont
+   la même longueur.
+5. Dossier déjà groupé : onglet « Groupages » : chaque étape et son groupage. Double-clic : le groupage s'ouvre.
+6. Groupez la ramasse d'un dossier avec un chauffeur : « Enlèvement par » du dossier se remplit (n°8).
+7. Dossiers › période « Année dernière » › Ctrl+A › « Archiver… » › Oui : ils disparaissent des plannings, leur
+   statut ne change pas, colonne « Archivé ». Paramètres › Dossiers archivés › sélection › « Désarchiver… » : ils
+   reviennent dans les plannings.
+8. Paramètres › Plannings : colonne « Sens des groupages » (déjà remplie quand le planning n'a qu'un sens).
+   Créez un groupage depuis ce planning : le sens est mis, départ aujourd'hui, arrivée demain, sans heure, et plus
+   d'Expéditeur ni de Destinataire.

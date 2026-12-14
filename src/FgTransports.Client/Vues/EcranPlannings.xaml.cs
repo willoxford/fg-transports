@@ -24,7 +24,7 @@ public partial class EcranPlannings : UserControl
         DateFiltre.SelectedDate = DateTime.Today.AddDays(1);
         _attente.Tick += async (_, _) => { _attente.Stop(); await ChargerAsync(); };
         _frappe.Tick += (_, _) => { _frappe.Stop(); foreach (var p in _plannings) p.Liste.FiltrerTexte(); };
-        foreach (var t in new[] { "dossiers", "etapes", "groupages" })
+        foreach (var t in new[] { "dossiers", "etapes", "groupages", "dossiers_archives" })
             ctx.AbonnerTable(t, ch => { if (IsVisible) Relancer(); });
         IsVisibleChanged += (_, _) => { if (IsVisible && _pret) Relancer(); };
         Loaded += async (_, _) =>

@@ -47,7 +47,7 @@
                         <ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="*" />
                         <ColumnDefinition Width="90" /><ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                     <TextBlock Text="Type" Style="{StaticResource LibelleObligatoire}" />
                     <ComboBox x:Name="ChampNature" Grid.Column="1" SelectedValuePath="Tag" SelectedValue="{Binding Nature}">
                         <ComboBoxItem Content="Ramasse" Tag="RAMASSE" />
@@ -64,16 +64,12 @@
                     <TextBlock Grid.Row="1" Grid.Column="4" Text="Semi" Style="{StaticResource LibelleObligatoire}" />
                     <ComboBox x:Name="ChampRemorque" Grid.Row="1" Grid.Column="5" DisplayMemberPath="Libelle" SelectedValuePath="Id" SelectedValue="{Binding RemorqueId}"
                               SelectionChanged="Semi_Changed" />
-                    <TextBlock Grid.Row="2" Text="Expéditeur" Style="{StaticResource Libelle}" />
-                    <c:SelecteurTiers x:Name="ChampExpediteur" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2" />
-                    <TextBlock Grid.Row="2" Grid.Column="3" Text="Destinataire" Style="{StaticResource Libelle}" HorizontalAlignment="Right" />
-                    <c:SelecteurTiers x:Name="ChampDestinataire" Grid.Row="2" Grid.Column="4" Grid.ColumnSpan="2" Margin="0,2" />
-                    <TextBlock Grid.Row="3" Text="Départ (ETD)" Style="{StaticResource Libelle}" />
-                    <TextBox x:Name="ChampDepart" Grid.Row="3" Grid.Column="1" ToolTip="jj/mm/aaaa hh:mm" />
-                    <TextBlock Grid.Row="3" Grid.Column="2" Text="Arrivée (ETA)" Style="{StaticResource Libelle}" />
-                    <TextBox x:Name="ChampArrivee" Grid.Row="3" Grid.Column="3" ToolTip="jj/mm/aaaa hh:mm" />
-                    <TextBlock Grid.Row="3" Grid.Column="4" Text="Relais" Style="{StaticResource Libelle}" />
-                    <c:SelecteurTiers x:Name="ChampCorrespondant" Grid.Row="3" Grid.Column="5" Margin="0,2" />
+                    <TextBlock Grid.Row="2" Text="Départ (ETD)" Style="{StaticResource Libelle}" />
+                    <DatePicker x:Name="ChampDepart" Grid.Row="2" Grid.Column="1" Margin="0,2,8,2" ToolTip="Jour de départ (aujourd'hui par défaut)" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Arrivée (ETA)" Style="{StaticResource Libelle}" />
+                    <DatePicker x:Name="ChampArrivee" Grid.Row="2" Grid.Column="3" Margin="0,2,8,2" ToolTip="Jour d'arrivée (demain par défaut)" />
+                    <TextBlock Grid.Row="2" Grid.Column="4" Text="Relais" Style="{StaticResource Libelle}" />
+                    <c:SelecteurTiers x:Name="ChampCorrespondant" Grid.Row="2" Grid.Column="5" Margin="0,2" />
                 </Grid>
             </Border>
 

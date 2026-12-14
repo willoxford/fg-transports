@@ -136,6 +136,8 @@ public static class DescripteursTables
             new("libelle", "Planning", Obligatoire: true, Largeur: 260),
             new("agence_id", "Agence", TypeColonne.Reference, TableReference: "agences", ColonneReference: "nom", Largeur: 180),
             new("affretement", "Planning de l'affréteur", TypeColonne.Booleen, Largeur: 150, Aide: "Les lots en sortent dès que le chargeur et le livreur sont attribués"),
+            new("sens_defaut_id", "Sens des groupages", TypeColonne.Reference, TableReference: "sens", ColonneReference: "code", Largeur: 130,
+                Aide: "Sens mis par défaut sur un groupage créé depuis ce planning (modifiable sur le groupage)"),
             Ordre, Actif,
         ], "ordre, code", "Les plannings sont des vues sur les étapes des dossiers. Les étapes de chaque sens et service se règlent dans « Étapes par sens et service »."),
 

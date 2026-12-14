@@ -40,6 +40,7 @@ public partial class ListeDossiers : UserControl
         BoutonAjouter.IsEnabled = BoutonDupliquer.IsEnabled = ctx.Droits.A(Droits.DossiersCreer);
         BoutonStatut.IsEnabled = MenuStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
+        BoutonArchiver.Visibility = MenuArchiver.Visibility = ctx.Droits.A(Droits.DossiersArchiver) ? Visibility.Visible : Visibility.Collapsed;
         BoutonSupprimer.Visibility = MenuSupprimer.Visibility = ctx.Droits.A(Droits.DossiersSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         ctx.AbonnerTable("dossiers", async ch => await AppliquerChangementsAsync(ch));
         Grille.ManipulationColonnesTerminee += async (_, _) =>
@@ -315,6 +316,22 @@ public partial class ListeDossiers : UserControl
         if (!await Dialogues.EssayerAsync(async () => r = await _ctx.Dossiers.ChangerFacturableAsync(ids, facturable))) return;
         Notifications.Afficher($"{r.Changes} dossier(s) passé(s) en {mot}." +
             (r.Verrouilles > 0 ? $" {r.Verrouilles} dossier(s) déjà facturé(s) laissé(s) tel(s) quel(s)." : ""));
+    }
+
+    /// <summary>Retour de test n°9 : archiver = retirer des plannings, avec confirmation. Rien d'autre ne change sur le dossier.</summary>
+    private async void Archiver_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.DossiersArchiver)) return;
+        var sel = Grille.SelectedItems.OfType<DossierLigne>().Where(d => !d.Archive).ToList();
+        if (sel.Count == 0) { Dialogues.Info("Sélectionnez les dossiers à archiver (Ctrl+clic pour en prendre plusieurs, Ctrl+A pour toute la liste)."); return; }
+        var quoi = sel.Count == 1 ? $"le dossier {sel[0].Numero}" : $"les {sel.Count} dossiers sélectionnés";
+        if (!Dialogues.Confirmer($"Archiver {quoi} ?\n\nIls disparaîtront des plannings. Ils ne sont ni groupés, ni modifiés, ni changés de statut, " +
+                                 "et restent dans la liste des dossiers.\nPour les remettre dans les plannings : Paramètres > Dossiers archivés.",
+                                 "Archiver des dossiers")) return;
+        var n = 0;
+        if (!await Dialogues.EssayerAsync(async () => n = await _ctx.Dossiers.ArchiverAsync(sel.Select(d => d.Id)))) return;
+        Notifications.Afficher($"{n} dossier(s) archivé(s) : retiré(s) des plannings.");
+        await ChargerAsync();
     }
 
     private async void Supprimer_Click(object sender, RoutedEventArgs e)

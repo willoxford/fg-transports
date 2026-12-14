@@ -7,6 +7,8 @@ internal static class Fmt
     public static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
     public static string Date(DateTime? d) => d?.ToString("dd/MM/yyyy", Fr) ?? "";
     public static string DateHeure(DateTime? d) => d?.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Fr) ?? "";
+    /// <summary>Groupages (1.31.0) : un jour sans heure (minuit) s'imprime en date seule ; une heure saisie avant reste imprimée.</summary>
+    public static string JourOuDateHeure(DateTime? d) => d?.ToLocalTime() is { } l ? l.ToString(l.TimeOfDay == TimeSpan.Zero ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm", Fr) : "";
     public static string N(decimal? v, string f = "N2") => v?.ToString(f, Fr) ?? "";
     public static string Adresse(AdresseDoc a, bool pays = true)
         => string.Join("\n", new[] { a.Nom }.Concat(a.Lignes).Append(a.CpVille).Concat(pays ? [a.PaysLibelle] : Array.Empty<string>())
@@ -148,7 +150,7 @@ public sealed class GabaritManifeste(ManifesteDoc d) : IGabarit
             t.Cadre(215, 19, 70, 5, remplissage: "#D9D9D9", trait: null);
             t.Texte(217, 19.5, 66, 4, "Détails du chargement", Police.Sans(8, true));
             string[] lib = ["ETD :", "ETA :", "Nb colis :", "Poids :", "Mètres linéaires :", "Semi :"];
-            string[] val = [Fmt.DateHeure(d.Etd), Fmt.DateHeure(d.Eta), d.Colis.ToString("0.##", Fmt.Fr), Fmt.N(d.Poids, "N3"), Fmt.N(d.Ml), d.Semi ?? ""];
+            string[] val = [Fmt.JourOuDateHeure(d.Etd), Fmt.JourOuDateHeure(d.Eta), d.Colis.ToString("0.##", Fmt.Fr), Fmt.N(d.Poids, "N3"), Fmt.N(d.Ml), d.Semi ?? ""];
             for (var i = 0; i < lib.Length; i++)
             {
                 t.Texte(217, 26 + i * 4.2, 35, 4, lib[i], Police.Sans(8));

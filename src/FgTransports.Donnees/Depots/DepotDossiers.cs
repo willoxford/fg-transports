@@ -46,6 +46,12 @@ public sealed class DossierLigne
     public bool Verrouille { get; set; }
     public bool EnlOnTruck { get; set; }
     public bool LivOnTruck { get; set; }
+    /// <summary>Archivé : retiré des plannings (retour de test n°9).</summary>
+    public bool Archive { get; set; }
+    public DateTime? ArchiveLe { get; set; }
+    public string? ArchivePar { get; set; }
+    public string ArchiveAffiche => Archive ? "Archivé" : "";
+    public DateTime? ArchiveLeLocal => ArchiveLe?.ToLocalTime();
 
     public decimal Marge => TotalVente - TotalAchat;
     public decimal? MargePourcentage => TotalVente == 0 ? null : Math.Round(Marge / TotalVente * 100m, 1);
@@ -156,8 +162,11 @@ public sealed class DepotDossiers(Base b)
                coalesce(x.pays_code, d.destinataire_ponctuel->>'PaysCode') as des_pays,
                d.date_livraison, d.quantite, d.poids_kg, d.ml, ep.code as enlevement_par, lp.code as livraison_par,
                s.libelle as statut_libelle, s.couleur as statut_couleur, d.total_vente, d.total_achat, u.login as poste, d.cree_par, d.cree_le,
-               sv.code as service, se.code as sens, d.agence_id, d.facturable, d.verrouille, d.enl_on_truck, d.liv_on_truck
+               sv.code as service, se.code as sens, d.agence_id, d.facturable, d.verrouille, d.enl_on_truck, d.liv_on_truck,
+               ar.id is not null as archive, ar.cree_le as archive_le, ua.login as archive_par
           from fg.dossiers d
+          left join fg.dossiers_archives ar on ar.dossier_id = d.id
+          left join fg.utilisateurs ua on ua.id = ar.cree_par
           left join fg.tiers o on o.id = d.donneur_ordre_id
           left join fg.tiers e on e.id = d.expediteur_id
           left join fg.tiers x on x.id = d.destinataire_id
@@ -435,6 +444,25 @@ public sealed class DepotDossiers(Base b)
 
     public Task PoserStatutAsync(long dossierId, long statutId)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.poser_statut(@dossierId, @statutId, 'MANUEL')", new { dossierId, statutId }));
+
+    // ------------------------------------------------------------------ archivage (retour de test n°9)
+
+    /// <summary>Archive les dossiers : ils sortent des plannings, rien d'autre ne change. Renvoie le nombre de dossiers archivés.</summary>
+    public Task<int> ArchiverAsync(IEnumerable<long> dossiers)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.archiver_dossiers(@ids)", new { ids = dossiers.Distinct().ToArray() }));
+
+    /// <summary>Désarchive les dossiers : ils reviennent dans les plannings.</summary>
+    public Task<int> DesarchiverAsync(IEnumerable<long> dossiers)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.desarchiver_dossiers(@ids)", new { ids = dossiers.Distinct().ToArray() }));
+
+    /// <summary>Dossiers archivés (paramètres administrateur), les plus récemment archivés d'abord.</summary>
+    public Task<IReadOnlyList<DossierLigne>> ArchivesAsync(string? recherche = null, int limite = 2000)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<DossierLigne>)(await c.QueryAsync<DossierLigne>(SqlListe + """
+             where ar.id is not null
+               and (@r::text is null or concat_ws(' ', d.numero, o.code, o.raison_sociale, d.ref_enlevement, e.raison_sociale, x.raison_sociale) ilike '%' || @r || '%')
+             order by ar.cree_le desc, d.numero desc
+             limit @limite
+            """, new { r = string.IsNullOrWhiteSpace(recherche) ? null : recherche.Trim(), limite })).AsList());
 
     public Task PoserStatutAsync(IEnumerable<long> dossiers, long statutId)
         => b.EnTransactionAsync(async (c, tx) =>

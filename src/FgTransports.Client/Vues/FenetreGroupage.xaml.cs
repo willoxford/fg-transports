@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using FgTransports.Client.Controles;
 using FgTransports.Client.Services;
+using FgTransports.Domaine.Dossiers;
 using FgTransports.Domaine.Securite;
 using FgTransports.Donnees;
 using FgTransports.Donnees.Depots;
@@ -43,7 +44,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
         _ctx = ctx;
         Grille.ItemsSource = _lots;
         Grille.Contexte = ctx;
-        foreach (var s in new[] { ChampChauffeur, ChampExpediteur, ChampDestinataire, ChampCorrespondant }) s.Contexte = ctx;
+        foreach (var s in new[] { ChampChauffeur, ChampCorrespondant }) s.Contexte = ctx;
         ChampChauffeur.Role = RoleTiers.SousTraitantOuChauffeur;
         ChampCorrespondant.Role = RoleTiers.Correspondant;
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Enregistrer_Click(this, new RoutedEventArgs())), Key.S, ModifierKeys.Control));
@@ -64,6 +65,17 @@ public partial class FenetreGroupage : Window, IEnregistrable
         _ = f.ChargerAsync(id);
     }
 
+    /// <summary>Nouveau groupage : départ aujourd'hui, arrivée demain, sans heure (retour de test n°12).</summary>
+    public static FicheGroupage NouveauGroupage(string nature, long? agenceId, long? sensId = null)
+    {
+        var (depart, arrivee) = DatesGroupage.ParDefaut(DateTime.Today);
+        return new FicheGroupage
+        {
+            Nature = nature, AgenceId = agenceId, SensId = sensId,
+            DateDepart = DatesGroupage.VersStockage(depart), DateArrivee = DatesGroupage.VersStockage(arrivee),
+        };
+    }
+
     public static void Nouveau(Contexte ctx, Window? proprietaire, string nature = "RAMASSE")
     {
         if (_creationEnCours) return;   // double clic sur « Nouveau » : un seul groupage créé
@@ -72,7 +84,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
         {
             try
             {
-                var g = await ctx.Groupages.CreerAsync(new FicheGroupage { Nature = nature, AgenceId = ctx.Session.AgenceId, DateDepart = DateTime.Today.AddHours(7) }, []);
+                var g = await ctx.Groupages.CreerAsync(NouveauGroupage(nature, ctx.Session.AgenceId), []);
                 await Application.Current.Dispatcher.InvokeAsync(() => Ouvrir(ctx, g.Id, proprietaire));
             }
             catch (Exception ex) { await Application.Current.Dispatcher.InvokeAsync(() => Dialogues.Erreur(ex)); }
@@ -108,9 +120,9 @@ public partial class FenetreGroupage : Window, IEnregistrable
         DataContext = _g;
         ChampTracteur.SelectedValue = _g.TracteurId ?? -1;
         ChampRemorque.SelectedValue = _g.RemorqueId ?? -1;
-        ChampDepart.Text = _g.DateDepart?.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture) ?? "";
-        ChampArrivee.Text = _g.DateArrivee?.ToLocalTime().ToString("dd/MM/yyyy HH:mm", CultureInfo.CurrentCulture) ?? "";
-        foreach (var (s, id) in new[] { (ChampChauffeur, _g.ChauffeurId), (ChampExpediteur, _g.ExpediteurId), (ChampDestinataire, _g.DestinataireId), (ChampCorrespondant, _g.CorrespondantId) })
+        ChampDepart.SelectedDate = DatesGroupage.VersJour(_g.DateDepart);
+        ChampArrivee.SelectedDate = DatesGroupage.VersJour(_g.DateArrivee);
+        foreach (var (s, id) in new[] { (ChampChauffeur, _g.ChauffeurId), (ChampCorrespondant, _g.CorrespondantId) })
             s.Choisir(id is { } i ? await _ctx.Tiers.LireLigneAsync(i) : null);
         Title = $"Groupage {_g.Numero}";
         TitreFiche.Text = $"Groupage {_g.Numero}";
@@ -246,23 +258,18 @@ public partial class FenetreGroupage : Window, IEnregistrable
 
     // ------------------------------------------------------------------ enregistrement
 
-    private static DateTime? LireDate(string texte)
-        => DateTime.TryParseExact(texte.Trim(), ["dd/MM/yyyy HH:mm", "dd/MM/yyyy H:mm", "dd/MM/yyyy", "dd/MM/yy HH:mm", "dd/MM HH:mm", "dd/MM"],
-            CultureInfo.CurrentCulture, DateTimeStyles.AssumeLocal, out var d) ? d.ToUniversalTime() : null;
-
     /// <param name="validerSaisie">Pousser dans la fiche le champ en cours de frappe (seulement à l'enregistrement : la
     /// vérification « modifié ? », faite chaque seconde, ne doit pas valider un champ que l'utilisateur est en train de taper).</param>
     private void Synchroniser(bool validerSaisie = false)
     {
         if (validerSaisie && Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         _g.ChauffeurId = ChampChauffeur.TiersChoisi?.Id;
-        _g.ExpediteurId = ChampExpediteur.TiersChoisi?.Id;
-        _g.DestinataireId = ChampDestinataire.TiersChoisi?.Id;
         _g.CorrespondantId = ChampCorrespondant.TiersChoisi?.Id;
         _g.TracteurId = ChampTracteur.SelectedValue is long t && t > 0 ? t : null;
         _g.RemorqueId = ChampRemorque.SelectedValue is long r && r > 0 ? r : null;
-        _g.DateDepart = LireDate(ChampDepart.Text);
-        _g.DateArrivee = LireDate(ChampArrivee.Text);
+        // Retour de test n°12 : des jours, sans heure. Une heure déjà enregistrée n'est pas touchée tant que le jour ne change pas.
+        if (DatesGroupage.VersJour(_g.DateDepart) != ChampDepart.SelectedDate) _g.DateDepart = DatesGroupage.VersStockage(ChampDepart.SelectedDate);
+        if (DatesGroupage.VersJour(_g.DateArrivee) != ChampArrivee.SelectedDate) _g.DateArrivee = DatesGroupage.VersStockage(ChampArrivee.SelectedDate);
     }
 
     private void PrendreInstantane() { Synchroniser(); _instantane = JsonSerializer.Serialize(_g); }
@@ -289,8 +296,7 @@ public partial class FenetreGroupage : Window, IEnregistrable
     {
         if (_ctx is null || !BoutonEnregistrer.IsEnabled || _enregistrementEnCours) return false;
         Synchroniser(validerSaisie: true);
-        if (!string.IsNullOrWhiteSpace(ChampDepart.Text) && _g.DateDepart is null) { Dialogues.Erreur("Date de départ non comprise (exemple : 08/12/2026 20:00)."); return false; }
-        if (!string.IsNullOrWhiteSpace(ChampArrivee.Text) && _g.DateArrivee is null) { Dialogues.Erreur("Date d'arrivée non comprise (exemple : 09/12/2026 05:30)."); return false; }
+        if (_g.DateDepart is { } dep && _g.DateArrivee is { } arr && arr < dep) { Dialogues.Erreur("L'arrivée est avant le départ."); return false; }
         _enregistrementEnCours = true;   // un double clic ou Ctrl+S tapé deux fois n'enregistre qu'une fois
         try
         {

@@ -21,7 +21,7 @@
                 <DataGridTextColumn Header="Semi" Binding="{Binding Semi}" SortMemberPath="Semi" Width="110" FontWeight="SemiBold" />
                 <DataGridTextColumn Header="Traction" Binding="{Binding Groupage}" SortMemberPath="Groupage" Width="85" />
                 <DataGridTextColumn Header="Chauffeur" Binding="{Binding Chauffeur}" SortMemberPath="Chauffeur" Width="100" />
-                <DataGridTextColumn Header="Arrivée" Binding="{Binding DateArriveeLocal, StringFormat=dd/MM HH:mm}" SortMemberPath="DateArrivee" Width="85" />
+                <DataGridTextColumn Header="Arrivée" Binding="{Binding DateArriveeLocal, StringFormat=dd/MM/yyyy}" SortMemberPath="DateArrivee" Width="85" />
                 <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="80" />
                 <DataGridTextColumn Header="Client" Binding="{Binding DoCode}" SortMemberPath="DoCode" Width="100" />
                 <DataGridTextColumn Header="Destinataire" Binding="{Binding DesNom}" SortMemberPath="DesNom" Width="170" />

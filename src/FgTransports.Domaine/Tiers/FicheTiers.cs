@@ -55,6 +55,8 @@ public sealed class FicheTiers
     public bool HayonDefaut { get; set; }
     public bool PalettesEuropeDefaut { get; set; }
     public bool AdrDefaut { get; set; }
+    /// <summary>Description des marchandises reprise sur chaque nouvelle ligne quand ce tiers est l'expéditeur (retour de test n°4).</summary>
+    public string? DescriptionMarchandises { get; set; }
     public bool CmrJointesFactureDefaut { get; set; } = true;
     /// <summary>Les CMR partent dans un mail à part, à l'adresse de contact (sinon avec la facture, à l'adresse de facturation).</summary>
     public bool CmrMailSepare { get; set; }

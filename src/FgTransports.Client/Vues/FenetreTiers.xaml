@@ -199,7 +199,8 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="Valeurs reprises dans les nouveaux dossiers" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
-                        <WrapPanel Grid.Row="1" Grid.ColumnSpan="4">
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="4">
+                        <WrapPanel>
                             <CheckBox Content="Facturable" IsChecked="{Binding FacturableDefaut}" ToolTip="Décochez pour un tiers dont les transports ne sont pas facturés (transport de service)." />
                             <CheckBox Content="Hayon" IsChecked="{Binding HayonDefaut}" />
                             <CheckBox Content="Palettes Europe consignées" IsChecked="{Binding PalettesEuropeDefaut}" />
@@ -210,6 +211,12 @@
                                       IsEnabled="{Binding IsChecked, ElementName=CaseCmr}"
                                       ToolTip="Pour les clients qui veulent recevoir les CMR à une autre adresse que la facture." />
                         </WrapPanel>
+                        <DockPanel Margin="0,4,0,0">
+                            <TextBlock Text="Description des marchandises" Style="{StaticResource Libelle}" Width="190" />
+                            <TextBox Text="{Binding DescriptionMarchandises, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                                     ToolTip="Quand ce tiers est l'expéditeur d'un dossier, chaque nouvelle ligne de marchandise reprend cette description (modifiable)." />
+                        </DockPanel>
+                        </StackPanel>
                         <TextBlock Grid.Row="2" Text="Langue" Style="{StaticResource Libelle}" />
                         <ComboBox Grid.Row="2" Grid.Column="1" Width="140" HorizontalAlignment="Left" SelectedValuePath="Tag" SelectedValue="{Binding Langue}">
                             <ComboBoxItem Content="Français" Tag="FR" />

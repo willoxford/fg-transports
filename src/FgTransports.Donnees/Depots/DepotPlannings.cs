@@ -64,6 +64,8 @@ public sealed class TypePlanning
     public string Libelle { get; set; } = "";
     public long? AgenceId { get; set; }
     public bool Affretement { get; set; }
+    /// <summary>Sens mis par défaut sur un groupage créé depuis ce planning (retour de test n°10).</summary>
+    public long? SensDefautId { get; set; }
     public override string ToString() => $"{Code} — {Libelle}";
 }
 
@@ -72,7 +74,7 @@ public sealed class DepotPlannings(Base b)
 {
     public Task<IReadOnlyList<TypePlanning>> TypesAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<TypePlanning>)(await c.QueryAsync<TypePlanning>(
-            "select id, code, libelle, agence_id, affretement from fg.types_planning where actif order by ordre, code")).AsList());
+            "select id, code, libelle, agence_id, affretement, sens_defaut_id from fg.types_planning where actif order by ordre, code")).AsList());
 
     /// <summary>
     /// Lignes d'un ou plusieurs plannings. Filtre de date : sans « date exacte », toutes les étapes jusqu'à cette date

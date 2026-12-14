@@ -58,7 +58,7 @@ public sealed class GroupageLigne
     public DateTime CreeLeLocal => CreeLe.ToLocalTime();
     public string NatureLibelle => Nature switch { "RAMASSE" => "Ramasse", "TRACTION" => "Traction", "LIVRAISON" => "Livraison", _ => "Distribution" };
     public bool SemiManquante => Nature == "TRACTION" && string.IsNullOrEmpty(Remorque);
-    public override string ToString() => $"{Numero} — {NatureLibelle} — {Chauffeur ?? "sans chauffeur"} — {DateDepartLocal:dd/MM HH:mm}";
+    public override string ToString() => $"{Numero} — {NatureLibelle} — {Chauffeur ?? "sans chauffeur"} — {DateDepartLocal:dd/MM}";
 }
 
 public sealed record FiltreGroupages(DateTime? Du, DateTime? Au, string? Nature = null, long? AgenceId = null, bool InclureClotures = true);
@@ -82,9 +82,47 @@ public sealed class LigneArrivage
     public DateTime? DateArriveeLocal => DateArrivee?.ToLocalTime();
 }
 
+/// <summary>Une étape d'un dossier et son groupage (onglet « Groupages » de la fiche dossier, retour de test n°13).</summary>
+public sealed class EtapeGroupageDossier
+{
+    public long EtapeId { get; set; }
+    public int Ordre { get; set; }
+    public string Nature { get; set; } = "";
+    public string? Planning { get; set; }
+    public long? GroupageId { get; set; }
+    public string? Groupage { get; set; }
+    public string? NatureGroupage { get; set; }
+    public DateTime? DateDepart { get; set; }
+    public DateTime? DateArrivee { get; set; }
+    public string? Chauffeur { get; set; }
+    public string? ChauffeurNom { get; set; }
+    public bool Cloture { get; set; }
+
+    public string EtapeLibelle => Nature switch { "RAMASSE" => "Ramasse", "TRACTION" => "Traction", "LIVRAISON" => "Livraison", "AFFRETEMENT" => "Affrètement", _ => Nature };
+    public string GroupageAffiche => GroupageId is null ? "pas encore groupée" : Groupage + (Cloture ? " (clôturé)" : "");
+    public string? TypeGroupage => NatureGroupage switch { null => null, "RAMASSE" => "Ramasse", "TRACTION" => "Traction", "LIVRAISON" => "Livraison", _ => "Distribution" };
+    public string? ChauffeurAffiche => Chauffeur is null ? null : $"{Chauffeur} — {ChauffeurNom}";
+    public DateTime? DateDepartLocal => DateDepart?.ToLocalTime();
+    public DateTime? DateArriveeLocal => DateArrivee?.ToLocalTime();
+}
+
 /// <summary>Groupages (G-ROUTE) = voyages : ramasse, traction, livraison.</summary>
 public sealed class DepotGroupages(Base b)
 {
+    /// <summary>Les étapes d'un dossier (ramasse, traction, livraison) avec le groupage où chacune se trouve.</summary>
+    public Task<IReadOnlyList<EtapeGroupageDossier>> GroupagesDuDossierAsync(long dossierId)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<EtapeGroupageDossier>)(await c.QueryAsync<EtapeGroupageDossier>("""
+            select e.id as etape_id, e.ordre, e.nature, tp.libelle as planning, g.id as groupage_id, g.numero as groupage,
+                   g.nature as nature_groupage, g.date_depart, g.date_arrivee, ch.code as chauffeur, ch.raison_sociale as chauffeur_nom,
+                   coalesce(g.cloture, false) as cloture
+              from fg.etapes e
+              left join fg.types_planning tp on tp.id = e.type_planning_id
+              left join fg.groupages g on g.id = e.groupage_id
+              left join fg.tiers ch on ch.id = g.chauffeur_id
+             where e.dossier_id = @dossierId
+             order by e.ordre, e.id
+            """, new { dossierId })).AsList());
+
     private static readonly (string Col, string Prop)[] Colonnes =
     [
         ("nature", nameof(FicheGroupage.Nature)), ("agence_id", nameof(FicheGroupage.AgenceId)), ("sens_id", nameof(FicheGroupage.SensId)),

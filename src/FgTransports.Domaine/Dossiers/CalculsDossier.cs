@@ -32,6 +32,18 @@ public static class CalculsDossier
     public static decimal Quantite(IEnumerable<LigneMarchandise> lignes) => lignes.Sum(l => l.Quantite);
 
     /// <summary>
+    /// Métrage du dossier après une saisie (retour de test n°5, plus de case « saisi à la main ») :
+    /// si les emballages donnent un métrage, c'est lui (quantité × ml de l'emballage) ;
+    /// sinon c'est le métrage tapé, gardé tel quel (0 tant que rien n'est tapé).
+    /// Force = le métrage vient de la saisie et le serveur ne doit pas le recalculer.
+    /// </summary>
+    public static (decimal Ml, bool Force) MetrageSaisi(IEnumerable<LigneMarchandise> lignes, decimal mlTape)
+    {
+        var calcule = MetrageLineaire(lignes);
+        return calcule > 0 ? (calcule, false) : (mlTape, mlTape != 0);
+    }
+
+    /// <summary>
     /// Poids taxable, pour information seulement (le prix est saisi d'après la commande) :
     /// le plus élevé entre le poids réel et le métrage × kg par ml (1 000 kg par ml par défaut, paramétrable).
     /// Ex. 1,20 ml → 1 200 kg.

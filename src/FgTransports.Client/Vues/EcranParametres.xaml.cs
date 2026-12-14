@@ -34,6 +34,8 @@ public partial class EcranParametres : UserControl
         }
         if (ctx.Droits.A(Droits.UtilisateursGerer))
             entrees.Add(new Entree("droits", "Droits par type de compte", "Utilisateurs", () => new EditeurDroits(ctx)));
+        if (ctx.Droits.A(Droits.DossiersArchiver))
+            entrees.Add(new Entree("archives", "Dossiers archivés", "Exploitation", () => new EditeurArchives(ctx)));
         if (ctx.Droits.A(Droits.SauvegardesGerer))
             entrees.Add(new Entree("sauvegardes", "Sauvegardes", "Système", () => new EditeurSauvegardes(ctx)));
         if (ctx.Droits.A(Droits.ParametresModifier))
