@@ -55,6 +55,6 @@ Tous les essais automatiques passent (340 règles métier, 276 essais base de do
    catégorie « O » (hors champ) serait peut-être plus juste. À lui faire confirmer.
 
 ## Reste à faire (technique, sans décision de votre part)
-- Publication des versions : si GitHub refuse encore la publication (erreur 403 vue cette nuit sur la 1.38.0), il
-  faudra vérifier les droits du dépôt (Settings › Actions › Workflow permissions : « Read and write »).
+- Publication : le refus passager de GitHub sur la 1.38.0 ne s'est pas reproduit ; 1.39.0 et 1.40.0 sont publiées
+  (la 1.40.0 contient tout).
 - Droits d'exécution par défaut des fonctions de la base (réglage hérité, sans risque aujourd'hui).
