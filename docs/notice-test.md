@@ -124,7 +124,7 @@ Pour avoir des dossiers d'exemple : « Réinitialiser les données de test ».
 10. LOT 3 : PLANNINGS ET GROUPAGES (version 1.3.0)
 -------------------------------------------------
 Pour avoir des exemples : « Réinitialiser les données de test ».
-- Onglet Plannings : cochez « Distribution Bordeaux » et « Traction destination Lille » : ils s'affichent côte à côte.
+- Onglet Plannings : cochez « Distribution Bordeaux » et « Traction vers Lille » : ils s'affichent côte à côte.
 - Sélectionnez plusieurs lignes (Ctrl+clic), clic droit > Affecter un chauffeur (CHRIS33CAZ) : c'est le pré-planning.
 - Clic droit > Créer un groupage : la fiche du groupage s'ouvre avec le chauffeur repris.
 - Dans la fiche groupage : choisissez la semi, glissez les lignes pour changer l'ordre, enregistrez.
@@ -530,7 +530,7 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 28. PARCOURS RAMASSE → TRACTION → LIVRAISON (version 1.28.0)
 1. Alt+A : nouveau dossier Bordeaux → Lille, service STANDARD. Enregistrez.
 2. Plannings : il est dans Distribution Bordeaux (ramasse), et nulle part ailleurs.
-3. Groupez sa ramasse : il apparaît dans Traction destination Lille.
+3. Groupez sa ramasse : il apparaît dans Traction vers Lille.
 4. Groupez sa traction : il apparaît dans Distribution Lille (livraison).
 5. Nouveau dossier STOCK OUT : il arrive directement en livraison.
 
@@ -594,8 +594,14 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    montre la nature de chaque ligne, puis l'ADR complet centré en rouge ; « Réf. enlèvement » à gauche,
    « Réf. livraison » à droite ; « Réserves de chargement supplémentaires » en bas.
 9. Dossier LDK Roncq → NB DRINK Bazas, Bordeaux livraison, STANDARD : il est en ramasse dans « Distribution Lille ».
-   Groupez la ramasse : il quitte « Distribution Lille » et n'apparaît plus que dans « Traction destination Bordeaux ».
+   Groupez la ramasse : il quitte « Distribution Lille » et n'apparaît plus que dans « Traction vers Bordeaux ».
 10. Statistiques › Rapport ADR (ou menu Statistiques › Rapport ADR) : choisissez l'année › Calculer : la liste des
    dossiers ADR. « Export Excel » pour le conseiller sécurité. Un compte Exploitation y a accès.
 11. (1.32.1) Fiche d'un groupage dont un dossier a plusieurs lignes d'instructions : toutes les lignes du tableau ont
    la même hauteur, seule la première ligne des instructions s'affiche ; laissez la souris dessus pour tout lire.
+12. (1.32.2) Imprimez la CMR d'un dossier : case 3 = lieu de prise en charge, « Enlèvement le : » et la réf. d'enlèvement ;
+   case 4 = lieu de livraison, « Livraison le : » et la réf. de livraison ; plus de référence sous le destinataire ni
+   sous les réserves au chargement. Dossier avec 3 palettes consignées : le tableau Palettes Europe affiche Chargées 3
+   et Livrées 3, en gros.
+13. (1.32.2 et 1.32.3) Onglet Plannings : « Traction vers Bordeaux » et « Traction vers Lille » ; la colonne Étape est colorée
+   (ramasse bleu, traction mauve, livraison vert, affrètement sable).

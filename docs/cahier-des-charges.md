@@ -251,8 +251,8 @@ Correspondances actuelles. **Elles doivent être stockées dans une table de par
 
 | Sens | Service | Étapes | Plannings traversés |
 |---|---|---|---|
-| LILLE_LIV | STANDARD | ramasse → traction → livraison | Distri Bordeaux (ramasse) → Traction destination Lille → Distri Lille (livraison) |
-| BORD_LIV | STANDARD | ramasse → traction → livraison | Distri Lille (ramasse) → Traction destination Bordeaux → Distri Bordeaux (livraison) |
+| LILLE_LIV | STANDARD | ramasse → traction → livraison | Distri Bordeaux (ramasse) → Traction vers Lille → Distri Lille (livraison) |
+| BORD_LIV | STANDARD | ramasse → traction → livraison | Distri Lille (ramasse) → Traction vers Bordeaux → Distri Bordeaux (livraison) |
 | BORD_LIV | REGIONAL | ramasse + livraison | Distri Bordeaux uniquement (deux lignes) |
 | LILLE_LIV | REGIONAL | ramasse + livraison | Distri Lille uniquement (deux lignes). Ex. Lille → Arras |
 | BORD_LIV | STOCK IN | ramasse seule | Distri Bordeaux |
@@ -277,8 +277,8 @@ Correspondances actuelles. **Elles doivent être stockées dans une table de par
 - **Plannings actuels**, paramétrables et renumérotés à partir de 01 :
   1. Distribution Bordeaux : ramasses et livraisons de la zone Sud ;
   2. Distribution Lille : zone Nord ;
-  3. Traction destination Bordeaux : traction au départ des quais de Lille ;
-  4. Traction destination Lille : traction au départ des quais de Bordeaux ;
+  3. Traction vers Bordeaux : traction au départ des quais de Lille ;
+  4. Traction vers Lille : traction au départ des quais de Bordeaux ;
   5. Affrètement : le planning de l'affréteur (§12).
 - **Ce qui retire une étape des plannings** :
   - une case ON TRUCK cochée ;
@@ -462,7 +462,7 @@ Les en-têtes et pieds de page reprennent la société : nom, adresse, tél. 05 
 
 | Document | Référence | Contenu clé |
 |---|---|---|
-| **CMR** (par dossier) | `docs/reference/cmr-exemple.pdf`, `cmr-exemple-palettes-europe.pdf` | **reproduire la mise en page**. En-tête : nom du donneur d'ordre + « CMR N° » = n° de dossier + code-barres. Cases 1 à 23 de la lettre de voiture (expéditeur, destinataire + V/REF, lieux et dates de livraison et de prise en charge, n° BL à côté de la date de prise en charge, réserves au chargement à cocher, V/REF = réf. d'enlèvement, colis / emballage / poids / cubage / ml, détail du colisage). Tableau **Palettes Europe** (chargées, rendues, livrées, reçues). Réserves, instructions, heures, signatures. **+ ADR**. |
+| **CMR** (par dossier) | `docs/reference/cmr-exemple.pdf`, `cmr-exemple-palettes-europe.pdf` | **reproduire la mise en page**. En-tête : nom du donneur d'ordre + « CMR N° » = n° de dossier + code-barres. Cases 1 à 23 de la lettre de voiture (1 expéditeur, 2 destinataire, **3 lieu et date de prise en charge** avec « Enlèvement le : » et la réf. d'enlèvement, **4 lieu prévu pour la livraison** avec « Livraison le : » et la réf. de livraison — cases 3 et 4 volontairement inversées par rapport à Winfret —, réserves au chargement à cocher, colis / emballage / poids / cubage / ml, détail du colisage). Chaque référence n'est imprimée qu'une fois. Sur tous les documents : « Enlèvement » et « Livraison », jamais « Chargement le ». Tableau **Palettes Europe** (chargées, rendues, livrées, reçues). Réserves, instructions, heures, signatures. **+ ADR**. |
 | **Manifeste de groupage** | `docs/reference/manifeste-groupage-exemple.pdf` | **reproduire la mise en page**. Code chauffeur en gros, « Manifeste : G-ROUTE / n° » + code-barres, destinataire (agence), ETD, ETA, nb de colis, poids, ml. Puis une ligne par dossier : client + n° de dossier, expéditeur, destinataire, détail (emballage, kg, m3, ml), instructions, cases Livré / Reprise. |
 | **Étiquettes** | `docs/reference/etiquette-exemple.pdf` | **une étiquette par palette ou colis**, numérotée « 1 / n ». Gros n° de département de destination, nom et tél. Mazzariol, code-barres « n° dossier / code destinataire », expéditeur + réf. BL, destinataire + « COMMANDE N° » (réf. d'enlèvement), ville de destination en gros. Impression **pour un dossier ou pour tout un groupage d'un coup**. Format demi-page A4 (à confirmer selon les imprimantes). |
 | **Confirmation d'affrètement** | `docs/reference/confirmation-affretement-exemple.pdf` | **reproduire la mise en page**. N° = n° de dossier. FM = l'exploitant (nom, tél., mail), TO = le sous-traitant. Alerte rouge « ATTENTION x PALETTES EUROPES ». Colonne de conditions générales (re-affrètement interdit, réglementation sociale, loi 92-1445, assurance, stationnement sécurisé…). Expéditeur + date d'enlèvement + réf. + horaires / infos du tiers. Destinataire + date de livraison. Détail. Instructions. **Prix d'achat** (obligatoire quand il est saisi). Mention « prix de gré à gré incluant l'indexation gasoil ». Consignes de facturation (agences à facturer séparément, preuves de livraison obligatoires, paiement en fin de mois, factures reçues avant le 06). Versions enlèvement, livraison ou les deux, et multi-lots. |

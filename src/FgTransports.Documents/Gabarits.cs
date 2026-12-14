@@ -31,115 +31,122 @@ public sealed class GabaritCmr(CmrDoc d) : IGabarit
         t.Texte(110, 8, 45, 6, $"CMR N° : {d.Numero}", Police.Mono(9, true));
         t.CodeBarres(155, 7, 45, 7, d.Numero);
 
-        // 1 Expéditeur / 2 Destinataire / 3 Lieu de livraison / 4 Prise en charge (colonne gauche)
-        t.Cadre(10, 15, 105, 30);
+        // 1 Expéditeur / 2 Destinataire / 3 Prise en charge / 4 Livraison (colonne gauche).
+        // Retour de test n°44 : cases 3 et 4 inversées (prise en charge en 3, livraison en 4), chaque référence
+        // dans sa case (plus de doublon sous le destinataire ni sous les réserves), libellés « Enlèvement le » /
+        // « Livraison le », cases resserrées.
+        t.Cadre(10, 15, 105, 23);
         t.Texte(11, 15.5, 100, 4, "1- Expéditeur / Sender", b);
-        t.Texte(12, 19.5, 100, 25, Fmt.Adresse(d.Expediteur), s);
-        t.Cadre(10, 45, 105, 30);
-        t.Texte(11, 45.5, 100, 4, "2- Destinataire / Consignee", b);
-        t.Texte(12, 49.5, 100, 22, Fmt.Adresse(d.Destinataire), s);
-        // Retour de test n°22 : « V/REF » remplacé par la référence nommée (enlèvement à gauche, livraison à droite).
-        t.Texte(12, 70, 100, 4, string.IsNullOrWhiteSpace(d.RefEnlevement) ? null : $"Réf. enlèvement : {d.RefEnlevement}", s);
-        t.Cadre(10, 75, 105, 18);
-        t.Texte(11, 75.5, 100, 7, "3- Lieu prévu pour la livraison de la marchandise\n    Place of delivery of the goods (place, country)", b);
-        t.Texte(12, 83, 100, 9, $"{d.Destinataire.Ville?.ToUpperInvariant()}\n{Fmt.Date(d.DateLivraison)}", s);
-        t.Cadre(10, 93, 105, 18);
-        t.Texte(11, 93.5, 100, 7, "4- Lieu et date de prise en charge de la marchandise\n    Place and date of taking over the goods", b);
-        t.Texte(12, 101, 100, 5, d.Expediteur.Ville?.ToUpperInvariant(), s);
-        t.Texte(12, 106, 40, 5, Fmt.Date(d.DateEnlevement), Police.Mono(9, true));
+        t.Texte(12, 19.5, 100, 18, Fmt.Adresse(d.Expediteur), s);
+        t.Cadre(10, 38, 105, 23);
+        t.Texte(11, 38.5, 100, 4, "2- Destinataire / Consignee", b);
+        t.Texte(12, 42.5, 100, 18, Fmt.Adresse(d.Destinataire), s);
+        CaseLieu(t, 61, "3- Lieu et date de prise en charge de la marchandise\n    Place and date of taking over the goods",
+            d.Expediteur.Ville, "Enlèvement le", d.DateEnlevement, "Réf. enlèvement", d.RefEnlevement);
+        CaseLieu(t, 78, "4- Lieu prévu pour la livraison de la marchandise\n    Place of delivery of the goods (place, country)",
+            d.Destinataire.Ville, "Livraison le", d.DateLivraison, "Réf. livraison", d.RefBl);
 
         // Transporteur (colonne droite)
-        t.Cadre(115, 15, 85, 30);
+        t.Cadre(115, 15, 85, 23);
         t.Texte(116, 15.5, 83, 7, "LETTRE DE VOITURE INTERNATIONALE\nINTERNATIONAL CONSIGNMENT NOTE", b);
-        t.Texte(116, 23, 83, 20, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n{d.Societe.CodePostal} {d.Societe.Ville}\nTél. : {d.Societe.Telephone}\nTVA {d.Societe.Tva}",
+        t.Texte(116, 22, 83, 16, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n{d.Societe.CodePostal} {d.Societe.Ville}\nTél. : {d.Societe.Telephone}  —  TVA {d.Societe.Tva}",
             Police.Mono(7.5), Alignement.Centre);
 
-        // 12 Réserves au chargement
-        t.Cadre(115, 45, 85, 66);
-        t.Texte(116, 45.5, 83, 4, "18- RÉSERVES AU CHARGEMENT", b);
+        // 18 Réserves au chargement (cases à cocher alignées sur une même grille)
+        t.Cadre(115, 38, 85, 57);
+        t.Texte(116, 38.5, 83, 4, "18- RÉSERVES AU CHARGEMENT", b);
         string[] gauche = ["Emballage insuffisant", "Emballage abîmé", "Marchandises abîmées", "Carton(s) ouvert(s)", "Carton(s) mouillé(s)",
             "Palette(s) instable(s)", "Points de sanglage non protégés", "Conditionnement non adapté"];
         string[] droite = ["Palettes cassées ou non conformes", "Accès au quai interdit pour contrôle", "Espace entre les palettes (risque d'affaissement)",
             "Qualité et quantité non contrôlable", "Chargé par exp."];
-        for (var i = 0; i < gauche.Length; i++) { t.Texte(116, 51 + i * 6.5, 33, 6, gauche[i], p); t.Cadre(151, 51.5 + i * 6.5, 3, 3); }
-        for (var i = 0; i < droite.Length; i++) { t.Texte(157, 51 + i * 8, 36, 8, droite[i], p); t.Cadre(195, 51.5 + i * 8, 3, 3); }
+        for (var i = 0; i < gauche.Length; i++) { t.Texte(116, 43.5 + i * 6.3, 33, 6, gauche[i], p); t.Cadre(151, 43.8 + i * 6.3, 3, 3); }
+        for (var i = 0; i < droite.Length; i++) { t.Texte(157, 43.5 + i * 10, 36, 8, droite[i], p); t.Cadre(195, 43.8 + i * 10, 3, 3); }
 
-        // Références et marchandises
-        t.Texte(116, 106, 83, 5, string.IsNullOrWhiteSpace(d.RefBl) ? null : $"Réf. livraison : {d.RefBl}", Police.Mono(8, true));
-        t.Cadre(10, 111, 190, 60);
-        t.Texte(11, 111.5, 30, 6, "6- Marques et Nos\n    Mark and Nos", p);
-        t.Texte(42, 111.5, 25, 6, "7- Nombre de colis\n    Nber of packages", p);
-        t.Texte(68, 111.5, 30, 6, "8- Mode d'emballage\n    Method of packing", p);
-        t.Texte(100, 111.5, 40, 6, "9- Nature de la marchandise\n    Nature of goods", p);
-        t.Texte(142, 111.5, 18, 6, "11- Poids brut\n    Gross weight", p);
-        t.Texte(161, 111.5, 18, 6, "12- Cubage\n    Volume", p);
-        t.Texte(180, 111.5, 20, 6, "Mètres linéaires\n    Linear meters", p);
-        t.Ligne(10, 118, 200, 118, 0.2);
+        // Marchandises
+        t.Cadre(10, 95, 190, 51);
+        t.Texte(11, 95.5, 30, 6, "6- Marques et Nos\n    Mark and Nos", p);
+        t.Texte(42, 95.5, 25, 6, "7- Nombre de colis\n    Nber of packages", p);
+        t.Texte(68, 95.5, 30, 6, "8- Mode d'emballage\n    Method of packing", p);
+        t.Texte(100, 95.5, 40, 6, "9- Nature de la marchandise\n    Nature of goods", p);
+        t.Texte(142, 95.5, 18, 6, "11- Poids brut\n    Gross weight", p);
+        t.Texte(161, 95.5, 18, 6, "12- Cubage\n    Volume", p);
+        t.Texte(180, 95.5, 20, 6, "Mètres linéaires\n    Linear meters", p);
+        t.Ligne(10, 102, 200, 102, 0.2);
         var detail = string.Join(" + ", d.Colis.Select(c => $"{c.Quantite.ToString("0.##", Fmt.Fr)} {c.Emballage}"));
-        t.Texte(42, 119, 56, 10, detail, s);
-        t.Texte(142, 119, 18, 5, Fmt.N(d.PoidsKg), s, Alignement.Droite);
-        t.Texte(161, 119, 18, 5, Fmt.N(d.VolumeM3), s, Alignement.Droite);
-        t.Texte(180, 119, 19, 5, Fmt.N(d.Ml), s, Alignement.Droite);
+        t.Texte(42, 103, 96, 8, detail, s);
+        t.Texte(142, 103, 18, 5, Fmt.N(d.PoidsKg), s, Alignement.Droite);
+        t.Texte(161, 103, 18, 5, Fmt.N(d.VolumeM3), s, Alignement.Droite);
+        t.Texte(180, 103, 19, 5, Fmt.N(d.Ml), s, Alignement.Droite);
         // Détail du colisage (retour de test n°22) : la nature de chaque ligne, sans répéter les quantités déjà
         // imprimées en case 7 ; puis le détail ADR complet, centré et en rouge.
-        t.Ligne(10, 130, 200, 130, 0.2);
-        t.Texte(10, 131, 190, 5, "DÉTAIL DU COLISAGE", Police.Sans(9, true), Alignement.Centre);
+        t.Ligne(10, 112, 200, 112, 0.2);
+        t.Texte(10, 113, 190, 5, "DÉTAIL DU COLISAGE", Police.Sans(9, true), Alignement.Centre);
         var natures = DetailColisage(d.Colis);
-        var y = 137.0;
-        var basListe = d.Adr is null ? 160.0 : 154.0;
+        var y = 119.0;
+        var basListe = d.Adr is null ? 145.0 : 139.0;
         foreach (var n in natures)
         {
             if (y + 4 > basListe) break;
             t.Texte(12, y, 186, 4, n, Police.Mono(7.5), Alignement.Centre);
             y += 4;
         }
-        if (d.Adr is not null) t.Texte(12, 155, 186, 6, d.Adr.Texte, Police.Sans(8.5, true), Alignement.Centre, couleur: "#B42318");
+        if (d.Adr is not null) t.Texte(12, 140, 186, 6, d.Adr.Texte, Police.Sans(8.5, true), Alignement.Centre, couleur: "#B42318");
 
-        // Palettes Europe
-        t.Cadre(10, 162, 190, 9, remplissage: "#E3E3E3");
-        t.Texte(10, 162.3, 190, 4, "PALETTES EUROPE" + (d.PalettesConsignees ? " (consignées)" : ""), Police.Sans(7, true), Alignement.Centre);
+        // Palettes Europe (retour de test n°45 : cases plus hautes, chiffres plus gros)
+        t.Cadre(10, 146, 190, 12, remplissage: "#E3E3E3");
+        t.Texte(10, 146.4, 190, 4, "PALETTES EUROPE" + (d.PalettesConsignees ? " (consignées)" : ""), Police.Sans(7.5, true), Alignement.Centre);
         string[] colonnes = ["Chargées", "Rendues à l'expéditeur", "Livrées", "Reçues du destinataire"];
         int?[] valeurs = [d.Palettes?.Chargees, d.Palettes?.Rendues, d.Palettes?.Livrees, d.Palettes?.Recues];
         for (var i = 0; i < 4; i++)
         {
-            t.Cadre(10 + i * 47.5, 166, 47.5, 5);
-            t.Texte(11 + i * 47.5, 166.4, 30, 4, colonnes[i], Police.Sans(6.5, true));
-            t.Texte(40 + i * 47.5, 166.4, 16, 4, valeurs[i]?.ToString(Fmt.Fr), Police.Sans(7, true), Alignement.Droite);
+            t.Cadre(10 + i * 47.5, 150.5, 47.5, 7.5, remplissage: "#FFFFFF");
+            t.Texte(11.5 + i * 47.5, 152.3, 32, 4, colonnes[i], Police.Sans(7.5, true));
+            t.Texte(43 + i * 47.5, 151.6, 13, 5, valeurs[i] is > 0 ? valeurs[i]!.Value.ToString(Fmt.Fr) : null, Police.Sans(11, true), Alignement.Droite);
         }
 
-        // Réserves et instructions
-        t.Cadre(10, 172, 105, 30);
-        t.Texte(11, 173, 100, 5, "Réserves de chargement supplémentaires :", Police.Sans(8, true, true));
-        t.Texte(11, 188, 100, 5, "Réserves de déchargement :", Police.Sans(8, true, true));
-        t.Cadre(115, 172, 85, 30);
-        t.Texte(116, 172.5, 83, 7, "13- Instructions de l'expéditeur\n      Sender's instructions", p);
+        // Réserves et instructions (la place gagnée en haut va aux zones écrites à la main)
+        t.Cadre(10, 159, 105, 37);
+        t.Texte(11, 160, 100, 5, "Réserves de chargement supplémentaires :", Police.Sans(8, true, true));
+        t.Texte(11, 177.5, 100, 5, "Réserves de déchargement :", Police.Sans(8, true, true));
+        t.Cadre(115, 159, 85, 37);
+        t.Texte(116, 159.5, 83, 7, "13- Instructions de l'expéditeur\n      Sender's instructions", p);
         // Retour de test n°22 : l'ADR passe en premier, en rouge (UN + classe), avant les autres instructions.
-        var hautInstructions = 180.0;
+        var hautInstructions = 167.0;
         if (d.Adr is not null)
         {
-            t.Texte(117, 180, 81, 4, LigneAdr(d.Adr), Police.Sans(8, true), couleur: "#B42318");
-            hautInstructions = 184.5;
+            t.Texte(117, 167, 81, 4, LigneAdr(d.Adr), Police.Sans(8, true), couleur: "#B42318");
+            hautInstructions = 171.5;
         }
-        t.Texte(117, hautInstructions, 81, 201 - hautInstructions, d.Instructions, Police.Mono(8));
+        t.Texte(117, hautInstructions, 81, 195 - hautInstructions, d.Instructions, Police.Mono(8));
 
         // Heures
-        t.Cadre(10, 203, 190, 9);
-        t.Texte(11, 203.5, 90, 8, "14- Chargement le          à          h\n      Loading on            at         h", p);
-        t.Texte(110, 203.5, 89, 8, "Camion chargé libéré le          à          h\nTruck loaded and released on   at        h", p);
-        t.Cadre(10, 212, 190, 9);
-        t.Texte(11, 212.5, 90, 8, "21- Livraison le          à          h\n      Delivery on           at         h", p);
-        t.Texte(110, 212.5, 89, 8, "Camion livré libéré le          à          h\nTruck delivered and released on   at      h", p);
+        t.Cadre(10, 197, 190, 9);
+        t.Texte(11, 197.5, 90, 8, "14- Enlèvement le          à          h\n      Loading on              at         h", p);
+        t.Texte(110, 197.5, 89, 8, "Camion chargé libéré le          à          h\nTruck loaded and released on   at        h", p);
+        t.Cadre(10, 206, 190, 9);
+        t.Texte(11, 206.5, 90, 8, "21- Livraison le          à          h\n      Delivery on           at         h", p);
+        t.Texte(110, 206.5, 89, 8, "Camion livré libéré le          à          h\nTruck delivered and released on   at      h", p);
 
         // Signatures
-        t.Cadre(10, 221, 63, 45);
-        t.Texte(11, 221.5, 61, 7, "22- Signature et timbre de l'expéditeur\n      Signature and stamp of the sender", p);
-        t.Cadre(73, 221, 64, 45);
-        t.Texte(74, 221.5, 62, 7, "23- Signature et timbre du transporteur\n      Signature and stamp of the carrier", p);
-        t.Texte(75, 230, 60, 25, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n\n{d.Societe.CodePostal} {d.Societe.Ville}\nFRANCE (FR)", Police.Mono(7.5));
-        t.Cadre(137, 221, 63, 45);
-        t.Texte(138, 221.5, 61, 7, "24- Marchandises reçues / Goods received", p);
-        t.Texte(138, 230, 61, 4, "Le / On :", Police.Sans(7));
-        t.Texte(138, 236, 61, 10, "Signature et nom lisible du\ndestinataire + tampon", Police.Sans(8, true), Alignement.Centre);
+        t.Cadre(10, 216, 63, 50);
+        t.Texte(11, 216.5, 61, 7, "22- Signature et timbre de l'expéditeur\n      Signature and stamp of the sender", p);
+        t.Cadre(73, 216, 64, 50);
+        t.Texte(74, 216.5, 62, 7, "23- Signature et timbre du transporteur\n      Signature and stamp of the carrier", p);
+        t.Texte(75, 225, 60, 25, $"{d.Societe.NomComplet}\n{d.Societe.Adresse1}\n\n{d.Societe.CodePostal} {d.Societe.Ville}\nFRANCE (FR)", Police.Mono(7.5));
+        t.Cadre(137, 216, 63, 50);
+        t.Texte(138, 216.5, 61, 7, "24- Marchandises reçues / Goods received", p);
+        t.Texte(138, 225, 61, 4, "Le / On :", Police.Sans(7));
+        t.Texte(138, 231, 61, 10, "Signature et nom lisible du\ndestinataire + tampon", Police.Sans(8, true), Alignement.Centre);
+    }
+
+    /// <summary>Cases 3 et 4 : titre, ville, puis date (« Enlèvement le » / « Livraison le ») et référence sur la même ligne.</summary>
+    private static void CaseLieu(ITraceur t, double y, string titre, string? ville, string libelleDate, DateTime? date, string libelleRef, string? reference)
+    {
+        t.Cadre(10, y, 105, 17);
+        t.Texte(11, y + 0.5, 100, 7, titre, Police.Sans(7, true));
+        t.Texte(12, y + 7.5, 100, 4, ville?.ToUpperInvariant(), Police.Mono(8));
+        t.Texte(12, y + 12, 50, 4, $"{libelleDate} : {Fmt.Date(date)}", Police.Mono(8, true));
+        if (!string.IsNullOrWhiteSpace(reference)) t.Texte(62, y + 12, 52, 4, $"{libelleRef} : {reference}", Police.Mono(8, true));
     }
 
     /// <summary>Ligne ADR courte de la case 13 : « ADR : UN 1203 — classe 3 ».</summary>
