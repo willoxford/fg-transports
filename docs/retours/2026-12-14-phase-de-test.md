@@ -71,3 +71,7 @@ Règle : chaque retour est noté ici d'abord. Aucune correction tant que Ludovic
 
 ### Réponses de Ludovic (troisième session)
 - n°43 (14/12, message vocal) : « les trucs qui sont dans la case d'instruction mis en dernier, oui. En fait, ça ira. » — à confirmer avec lui : garde-t-on l'ordre actuel ou passe-t-on les cases cochées en dernier ?
+- n°31 : « insérer » = insérer le(s) dossier(s) sélectionné(s) dans la liste Dossiers **dans un groupage** (clic droit « Insérer dans un groupage… », comme dans les plannings).
+- n°32 : « la marchandise » obligatoire = au moins une ligne avec **quantité + emballage** (la description peut rester vide).
+- n°35 : « Ajouter » ouvre la **liste des commandes encore à grouper** (planning correspondant), on en **coche** plusieurs ; dans le tableau du groupage, sélection multiple (Ctrl / Maj) pour retirer.
+- n°37 : « dernières commandes en premier » = d'après la **date de livraison** du dossier, la plus récente en haut.
