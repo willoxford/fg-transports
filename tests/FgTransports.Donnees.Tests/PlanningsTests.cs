@@ -33,6 +33,12 @@ public class PlanningsTests(BaseDeTest bdd)
         return await new DepotDossiers(b).CreerAsync(d);
     }
 
+    private static async Task GrouperRamasse(Base b, FicheDossier d)
+    {
+        var ramasse = (await Lignes(b, d)).Single(l => l.Nature == "RAMASSE");
+        await new DepotGroupages(b).CreerAsync(new FicheGroupage { Nature = "RAMASSE", DateDepart = DateTime.Now }, [ramasse.EtapeId]);
+    }
+
     private static async Task<Dictionary<string, long>> Plannings(Base b)
         => (await new DepotPlannings(b).TypesAsync()).ToDictionary(t => t.Code, t => t.Id);
 
@@ -49,8 +55,8 @@ public class PlanningsTests(BaseDeTest bdd)
         var p = await Plannings(e);
 
         var standard = await Lignes(e, await Dossier(e, "LILLE_LIV", "STANDARD"));
-        // La livraison n'apparaît qu'après la traction.
-        Assert.Equal([("RAMASSE", p["01"]), ("TRACTION", p["04"])], standard.Select(l => (l.Nature, l.TypePlanningId!.Value)).OrderBy(x => x.Item1));
+        // Un nouveau dossier arrive d'abord en ramasse : la traction attend que la ramasse soit groupée, la livraison la traction.
+        Assert.Equal([("RAMASSE", p["01"])], standard.Select(l => (l.Nature, l.TypePlanningId!.Value)));
 
         var regional = await Lignes(e, await Dossier(e, "BORD_LIV", "REGIONAL"));
         Assert.Equal(2, regional.Count(l => l.TypePlanningId == p["01"])); // deux lignes dans le même planning
@@ -76,9 +82,11 @@ public class PlanningsTests(BaseDeTest bdd)
         // Exemple du cahier des charges : Bordeaux → Lille STANDARD, notre chauffeur ramasse, un sous-traitant livre au départ de Mazères.
         var d = await Dossier(e, "LILLE_LIV", "STANDARD", x => { x.Transbordement = true; x.EnlevementParId = ch; x.LivraisonParId = st; });
         Assert.Equal(["RAMASSE"], (await Lignes(e, d)).Select(x => x.Nature));
-        // Sans la case transbordement, les étapes viennent du service.
+        // Sans la case transbordement, les étapes viennent du service : ramasse, puis traction une fois la ramasse groupée.
         var sans = await Dossier(e, "LILLE_LIV", "STANDARD", x => { x.EnlevementParId = ch; x.LivraisonParId = st; });
-        Assert.Equal(2, (await Lignes(e, sans)).Count);
+        Assert.Equal(["RAMASSE"], (await Lignes(e, sans)).Select(x => x.Nature));
+        await GrouperRamasse(e, sans);
+        Assert.Equal(["RAMASSE", "TRACTION"], (await Lignes(e, sans)).Select(x => x.Nature).Order());
     }
 
     [Fact]
@@ -100,12 +108,15 @@ public class PlanningsTests(BaseDeTest bdd)
         var chris = await Tiers(e, "CHRIS33TST", chauffeur: true);
         var eddy = await Tiers(e, "EDDYL59TST", chauffeur: true);
         var d = await Dossier(e, "LILLE_LIV", "STANDARD");
-        var lignes = await Lignes(e, d);
-        var ramasse = lignes.Single(l => l.Nature == "RAMASSE");
-        var traction = lignes.Single(l => l.Nature == "TRACTION");
+        var ramasse = Assert.Single(await Lignes(e, d));
+        Assert.Equal("RAMASSE", ramasse.Nature);
         var groupages = new DepotGroupages(e);
 
         var g = await groupages.CreerAsync(new FicheGroupage { Nature = "RAMASSE", ChauffeurId = chris, DateDepart = DateTime.Now }, [ramasse.EtapeId]);
+        // Ramasse groupée : le lot passe dans le planning du quai (traction destination Lille).
+        var traction = (await Lignes(e, d)).Single(l => l.Nature == "TRACTION");
+        Assert.Equal((await Plannings(e))["04"], traction.TypePlanningId);
+        Assert.DoesNotContain(await Lignes(e, d), l => l.Nature == "LIVRAISON");
         Assert.StartsWith("115", g.Numero);
         Assert.Equal(chris, (await new DepotDossiers(e).LireAsync(d.Id))!.EnlevementParId);
 
@@ -140,6 +151,7 @@ public class PlanningsTests(BaseDeTest bdd)
         var tracteur = await Tiers(e, "TRACT33FIL", chauffeur: true);
         var relais = await Tiers(e, "RELAI45FIL", sousTraitant: true);
         var d = await Dossier(e, "LILLE_LIV", "STANDARD");
+        await GrouperRamasse(e, d);
         var traction = (await Lignes(e, d)).Single(l => l.Nature == "TRACTION");
         var dossiers = new DepotDossiers(e);
 
@@ -191,6 +203,7 @@ public class PlanningsTests(BaseDeTest bdd)
         await using var admin = await bdd.ConnecterAsync("admin");
         var semi = await Id(admin, "insert into fg.vehicules (immatriculation, type_vehicule_id) values ('SR-TEST-' || floor(random()*100000)::text, (select id from fg.types_vehicule where code = 'SEMI')) returning id");
         var d = await Dossier(e, "LILLE_LIV", "STANDARD");
+        await GrouperRamasse(e, d);
         var traction = (await Lignes(e, d)).Single(l => l.Nature == "TRACTION");
         var groupages = new DepotGroupages(e);
         var t = await groupages.CreerAsync(new FicheGroupage
@@ -223,6 +236,30 @@ public class PlanningsTests(BaseDeTest bdd)
         var lu = (await new DepotDossiers(e).LireAsync(d.Id))!;
         lu.ServiceId = await Id(e, "select id from fg.services where code = 'STOCK IN'");
         await new DepotDossiers(e).ModifierAsync(lu);
+        Assert.Equal(["RAMASSE"], (await Lignes(e, d)).Select(l => l.Nature));
+    }
+
+    [Fact]
+    public async Task Stock_out_arrive_directement_en_livraison_et_regional_reste_dans_sa_zone()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var p = await Plannings(e);
+        var stockOut = Assert.Single(await Lignes(e, await Dossier(e, "BORD_LIV", "STOCK OUT")));
+        Assert.Equal(("LIVRAISON", p["01"]), (stockOut.Nature, stockOut.TypePlanningId!.Value));
+        var regional = await Lignes(e, await Dossier(e, "LILLE_LIV", "REGIONAL"));
+        Assert.All(regional, l => Assert.Equal(p["02"], l.TypePlanningId));
+        Assert.DoesNotContain(regional, l => l.Nature == "TRACTION");
+    }
+
+    [Fact]
+    public async Task Ramasse_degroupee_la_traction_ressort_du_planning_du_quai()
+    {
+        await using var e = await bdd.ConnecterAsync("exploit");
+        var d = await Dossier(e, "BORD_LIV", "STANDARD");
+        await GrouperRamasse(e, d);
+        Assert.Contains(await Lignes(e, d), l => l.Nature == "TRACTION");
+        var ramasse = (await Lignes(e, d)).Single(l => l.Nature == "RAMASSE");
+        await new DepotGroupages(e).RetirerAsync([ramasse.EtapeId]);
         Assert.Equal(["RAMASSE"], (await Lignes(e, d)).Select(l => l.Nature));
     }
 }

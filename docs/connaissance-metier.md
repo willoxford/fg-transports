@@ -130,6 +130,9 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
 ## 8. Plannings
 
 - ✅ Chaque ligne de planning = **une étape d'une commande** avec son statut. Un régional apparaît deux fois dans le même planning (chargement + livraison).
+- ✅ **Parcours (Ludovic, 14/12/2026)** : un nouveau dossier arrive d'abord en **ramasse** (sauf stock out : livraison
+  seule). Une fois la ramasse groupée, il passe dans le planning du **quai** (traction). Une fois la traction groupée, il
+  arrive dans le planning de **livraison**.
 - ✅ Après mise en groupage de traction, le lot passe dans le planning de livraison de l'autre zone.
 - ✅ Le statut est modifiable depuis le planning (ex. « À CHARGER ») — détail à voir plus tard.
 - 🔎 Types de planning (liste déroulante) : `01-` ? , `02- PLANNING DISTRI BORDEAUX`, `03- PLANNING DISTRI LILLE`, `04- PLANNING TRACTION DESTINATION BORDEAUX`, `05- PLANNING TRACTION DESTINATION LILLE`, `06- PLANNING AFFRETEMENT`. ✅ **Il n'y a pas de planning 01** aujourd'hui (seulement 02 à 06) ; Ludovic est d'accord pour renuméroter à partir de 01. Liste paramétrable, on pourra en ajouter.

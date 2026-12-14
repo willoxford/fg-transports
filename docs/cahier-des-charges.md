@@ -264,6 +264,8 @@ Correspondances actuelles. **Elles doivent être stockées dans une table de par
 
 - **LILLEINTRA** est abandonné : c'était l'ancien équivalent de LILLE_LIV en REGIONAL. À la reprise, ces dossiers deviennent des LILLE_LIV REGIONAL.
 - Les anciens dossiers **STOCK** deviennent des **PRESTA**.
+- **Ordre d'apparition dans les plannings (STANDARD).** Le dossier arrive d'abord en ramasse. Sa traction n'apparaît dans le
+  planning du quai qu'une fois la ramasse groupée ; sa livraison, une fois la traction groupée.
 - **Pas d'exception au STANDARD.** Un gros lot chargé chez le client et tractionné directement reste en STANDARD. Il passe par un groupage de ramasse **puis** un groupage de traction, avec le même chauffeur ou non. Ludovic accepte de grouper deux fois : ça permet de changer de chauffeur.
 
 ---

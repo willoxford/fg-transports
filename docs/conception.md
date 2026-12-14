@@ -513,6 +513,11 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.28.0 (migration 0033 — traction après la ramasse)
+- `fg.v_planning` : une étape TRACTION n'est montrée que si la RAMASSE du dossier est groupée (ou s'il n'y a pas de
+  ramasse faite par nous : on truck ; enlèvement sous-traité en transbordement, cas déjà filtré). La LIVRAISON attend
+  toujours la traction groupée. Les étapes existent toujours en base ; seul l'affichage suit le parcours.
+
 ### Version 1.27.0 (migration 0032 — audit de nuit n°3)
 - Rapport : `docs/audits/2026-12-audit-nuit-3.md`.
 - **Étapes** : 0032 supprime les étapes sans groupage créées par 0028/0030 (repérées par `cree_le` = `appliquee_le` de

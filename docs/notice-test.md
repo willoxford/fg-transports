@@ -526,3 +526,10 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 4. Dans les instructions, tapez « LIVRAISON LE MATIN » puis cochez Hayon : votre ligne reste telle quelle.
 5. Ouvrez un dossier qu'un collègue a déjà ouvert : le statut, « Joindre un fichier » et « Débloquer » sont grisés.
 6. Reprise Winfret > Doublons : seuls les groupes « Très probable » sont cochés ; « Tout cocher » laisse les « À vérifier ».
+
+28. PARCOURS RAMASSE → TRACTION → LIVRAISON (version 1.28.0)
+1. Alt+A : nouveau dossier Bordeaux → Lille, service STANDARD. Enregistrez.
+2. Plannings : il est dans Distribution Bordeaux (ramasse), et nulle part ailleurs.
+3. Groupez sa ramasse : il apparaît dans Traction destination Lille.
+4. Groupez sa traction : il apparaît dans Distribution Lille (livraison).
+5. Nouveau dossier STOCK OUT : il arrive directement en livraison.
