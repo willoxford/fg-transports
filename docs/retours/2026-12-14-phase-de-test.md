@@ -17,3 +17,10 @@ Règle : chaque retour est noté ici d'abord. Aucune correction tant que Ludovic
 | 11 | Fiche groupage (Expéditeur / Destinataire) | Ludovic se demande si on en a besoin : ce sont le dépôt de départ et le dépôt d'arrivée du groupage. | Réponse à donner en fin de liste : ces deux champs viennent de la fiche groupage de Winfret ; chez nous ils s'affichent dans la liste des groupages et servaient à l'écran « Arrivages » (retiré le 11/12). Ils ne servent pas aux plannings ni à la facturation. Décision de Ludovic : **retirer** les champs Expéditeur et Destinataire de la fiche groupage. | Réparé en 1.31.0 |
 | 12 | Fiche groupage (dates de départ et d'arrivée) | Dates vides à la création d'un groupage. | Par défaut : départ = date du jour, arrivée = lendemain. Toujours modifiables à la main. Pas d'heures sur le groupage : seulement les dates. | Réparé en 1.31.0 |
 | 13 | Fiche dossier (onglets du bas : préfacturation, pièces jointes, autres infos…) | Aucun endroit dans le dossier ne montre dans quel(s) groupage(s) il est. | Nouvel onglet « Groupages » : une ligne par étape (ramasse, traction, livraison…) avec le groupage où elle est (n°, type, dates, chauffeur / sous-traitant) ou « pas encore groupée ». Un clic (double-clic) ouvre le groupage. Sert à vérifier d'un coup d'œil que le dossier est bien groupé. | Réparé en 1.31.0 |
+
+## Deuxième session de test (après la version 1.31.1)
+
+| N° | Écran | Ce que Ludovic voit | Ce qui est attendu | État |
+|----|-------|---------------------|--------------------|------|
+| 14 | Fiche dossier (bandeau du haut) | La case « Facturable » est dans la partie Commande, sous le sens et le service. | Déplacer la case « Facturable » dans le bandeau du haut, entre le statut (OTCLIENT…) et les chiffres (CA, coût, marge, mètres linéaires). | Noté |
+| 15 | Fiche dossier (statut, bandeau du haut) | Le statut apparaît deux fois : une pastille à gauche (ex. OTCLIENT) et, à droite, un menu déroulant pour le changer. | Un seul élément : le statut affiché est lui-même un bouton ; un clic dessus ouvre la liste pour le changer. Plus de pastille séparée du menu. | Noté |
