@@ -513,7 +513,7 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 1. Connectez-vous : la rangée d'onglets montre Accueil, Dossiers, Plannings, Tiers, À facturer, et rien d'autre.
 2. Menu Facturation > Suivi des factures : l'écran s'ouvre et son onglet apparaît au bout de la rangée.
 3. Menu ? > Journal des modifications : le journal s'ouvre.
-4. Paramètres > Paramètres divers : « onglets toujours visibles ». Ajoutez « ,GROUPAGES », déconnectez-vous et
+4. (Remplacé en 1.30.0 par Paramètres > Droits par type de compte > Onglets.) Paramètres > Paramètres divers : « onglets toujours visibles ». Ajoutez « ,GROUPAGES », déconnectez-vous et
    reconnectez-vous : l'onglet Groupages est revenu.
 
 
@@ -549,3 +549,10 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 8. Paramètres › Types de compte : « Alerte recouvrement du matin » est cochée pour Compta, Secrétariat, Direction.
    Paramètres divers › « recouvrement.alerte_heure » : mettez l'heure qu'il est. Connectez-vous avec un compte Compta :
    l'alerte s'affiche (s'il y a des relances à faire), une seule fois dans la journée.
+
+30. ONGLETS PAR TYPE DE COMPTE, COLONNES (version 1.30.0)
+1. Connectez-vous en administrateur : tous les écrans sont en onglets.
+2. Paramètres › Droits par type de compte : en bas, la rubrique « Onglets ». Cochez « Groupages » pour Compta.
+3. Connectez-vous avec un compte Compta : l'onglet Groupages est là. Décochez-le : après reconnexion il a disparu,
+   mais Exploitation › Groupages l'ouvre toujours (si Compta a le droit de consulter les groupages).
+4. Dossiers : déplacez une colonne, élargissez-en une autre, plusieurs fois : les en-têtes ne sautent plus.

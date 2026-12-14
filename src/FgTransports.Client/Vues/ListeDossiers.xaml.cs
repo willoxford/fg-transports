@@ -42,6 +42,13 @@ public partial class ListeDossiers : UserControl
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
         BoutonSupprimer.Visibility = MenuSupprimer.Visibility = ctx.Droits.A(Droits.DossiersSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         ctx.AbonnerTable("dossiers", async ch => await AppliquerChangementsAsync(ch));
+        Grille.ManipulationColonnesTerminee += async (_, _) =>
+        {
+            if (_enAttente.Count == 0) return;
+            var ch = _enAttente.ToList();
+            _enAttente.Clear();
+            await AppliquerChangementsAsync(ch);
+        };
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Dupliquer_Click(this, new RoutedEventArgs())), Key.D, ModifierKeys.Control));
         Loaded += async (_, _) =>
         {
@@ -130,9 +137,13 @@ public partial class ListeDossiers : UserControl
         });
     }
 
+    // Changements reçus pendant qu'on tire une colonne : appliqués à la fin du geste.
+    private readonly List<Donnees.Changement> _enAttente = [];
+
     private async Task AppliquerChangementsAsync(IReadOnlyList<Donnees.Changement> changements)
     {
         if (_ctx is null || !_pret) return;
+        if (Grille.ColonneEnManipulation) { _enAttente.AddRange(changements); return; }
         if (changements.Count > 30) { await ChargerAsync(); return; }
         try
         {

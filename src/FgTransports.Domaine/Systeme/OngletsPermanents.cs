@@ -1,19 +1,17 @@
 namespace FgTransports.Domaine.Systeme;
 
-/// <summary>Lecture du paramètre « onglets toujours visibles » de la fenêtre principale.</summary>
+/// <summary>
+/// Onglets affichés en permanence dans la fenêtre principale : un droit « onglet.xxx » par écran, coché par type de compte
+/// dans « Droits par type de compte ». L'administrateur a tous les droits, donc tous les onglets. L'accueil est toujours là.
+/// </summary>
 public static class OngletsPermanents
 {
-    public const string ParDefaut = "ACCUEIL,DOSSIERS,PLANNINGS,TIERS,A_FACTURER";
+    public const string Accueil = "ACCUEIL";
 
-    /// <summary>Codes en majuscules, sans espaces ni doublons. Valeur vide ou absente : la liste par défaut.
-    /// L'accueil est toujours gardé (c'est l'écran d'arrivée).</summary>
-    public static IReadOnlySet<string> Lire(string? valeur)
-    {
-        var codes = (string.IsNullOrWhiteSpace(valeur) ? ParDefaut : valeur)
-            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries)
-            .Select(c => c.Trim().ToUpperInvariant().Replace('-', '_'))
-            .ToHashSet(StringComparer.Ordinal);
-        codes.Add("ACCUEIL");
-        return codes;
-    }
+    /// <summary>Code du droit d'un onglet (« A_FACTURER » → « onglet.a_facturer »).</summary>
+    public static string Droit(string codeOnglet) => "onglet." + codeOnglet.Trim().ToLowerInvariant().Replace('-', '_');
+
+    /// <summary>Vrai si l'onglet reste affiché pour un compte qui a ces droits.</summary>
+    public static bool Affiche(string codeOnglet, Func<string, bool> aLeDroit)
+        => codeOnglet.Equals(Accueil, StringComparison.OrdinalIgnoreCase) || aLeDroit(Droit(codeOnglet));
 }

@@ -505,7 +505,9 @@
         <Setter Property="MinRowHeight" Value="26" />
         <Setter Property="AlternatingRowBackground" Value="#FAFBFD" />
         <Setter Property="EnableRowVirtualization" Value="True" />
-        <Setter Property="EnableColumnVirtualization" Value="True" />
+        <!-- Pas de virtualisation des colonnes : avec beaucoup de colonnes (Dossiers), elle fait sauter les en-têtes
+             quand on déplace ou élargit une colonne. Les lignes, elles, restent virtualisées. -->
+        <Setter Property="EnableColumnVirtualization" Value="False" />
         <Setter Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="True" />
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
         <Setter Property="ClipboardCopyMode" Value="IncludeHeader" />

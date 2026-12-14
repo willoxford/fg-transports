@@ -513,6 +513,15 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.30.0 (migration 0035 — onglets par type de compte)
+- Droits `onglet.<code>` (écran « Onglets ») pour chaque onglet de la fenêtre principale ; reprise du paramètre
+  `affichage.onglets_permanents` pour chaque type de compte non administrateur, puis suppression du paramètre.
+  `OngletsPermanents.Affiche(code, droits)` : l'accueil toujours, sinon le droit ; l'administrateur a tous les droits.
+  L'accès à un écran reste réglé par ses droits de consultation (inchangé).
+- Listes : `EnableColumnVirtualization = False` (en-têtes qui sautent pendant le déplacement / redimensionnement avec
+  beaucoup de colonnes) ; `GrilleTableur.ColonneEnManipulation` et `ManipulationColonnesTerminee` : la liste des
+  dossiers met de côté les changements reçus en temps réel pendant qu'on tire un en-tête et les applique à la fin.
+
 ### Version 1.29.0 (migration 0034 — CMR scannées, envoi facture / CMR, recouvrement)
 - **Lecture des scans** : projet `FgTransports.Scans` (PDFtoImage/PDFium pour le rendu à 200 dpi, ZXing.Net pour les
   codes-barres, PdfPig pour le texte du haut de page, PDFsharp pour extraire chaque page). Règle de rapprochement dans

@@ -277,7 +277,8 @@ public partial class FenetrePrincipale : Window
         FenetreTiers.Ouvrir(_ctx, null, this);
     }
 
-    // Onglets rangés : écrans autorisés mais hors de la liste « toujours visibles ». Leur onglet apparaît quand on les
+    // Onglets rangés : écrans autorisés mais dont l'onglet n'est pas coché pour ce type de compte (droits « onglet.xxx »,
+    // dans Paramètres › Droits par type de compte ; l'administrateur les a tous). Leur onglet apparaît quand on les
     // ouvre par un menu, et reste jusqu'à la fin de la session.
     private readonly HashSet<TabItem> _ongletsRanges = [];
 
@@ -287,9 +288,7 @@ public partial class FenetrePrincipale : Window
     private async Task RangerOngletsAsync()
     {
         if (_ctx is null) return;
-        string? valeur = null;
-        try { valeur = await _ctx.Systeme.ParametreAsync("affichage.onglets_permanents"); } catch { /* liste par défaut */ }
-        var permanents = Domaine.Systeme.OngletsPermanents.Lire(valeur);
+        await Task.CompletedTask;
         var codes = new Dictionary<TabItem, string>
         {
             [OngletDossiers] = "DOSSIERS", [OngletGroupages] = "GROUPAGES", [OngletPlannings] = "PLANNINGS",
@@ -299,7 +298,8 @@ public partial class FenetrePrincipale : Window
         };
         foreach (var (onglet, code) in codes)
         {
-            if (onglet.Visibility != Visibility.Visible || permanents.Contains(code) || onglet == Onglets.SelectedItem) continue;
+            if (onglet.Visibility != Visibility.Visible || Domaine.Systeme.OngletsPermanents.Affiche(code, _ctx.Droits.A)
+                || onglet == Onglets.SelectedItem) continue;
             onglet.Visibility = Visibility.Collapsed;
             _ongletsRanges.Add(onglet);
         }

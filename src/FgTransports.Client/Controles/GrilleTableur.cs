@@ -33,6 +33,20 @@ public class GrilleTableur : DataGrid
 
     private string? _dispositionParDefaut;
 
+    /// <summary>
+    /// Vrai pendant qu'on tire un en-tête (déplacer ou élargir une colonne). Les listes rafraîchies en temps réel
+    /// attendent la fin du geste (<see cref="ManipulationColonnesTerminee"/>) : sinon la colonne saute sous la souris.
+    /// </summary>
+    public bool ColonneEnManipulation { get; private set; }
+    public event EventHandler? ManipulationColonnesTerminee;
+
+    private void FinManipulation()
+    {
+        if (!ColonneEnManipulation) return;
+        ColonneEnManipulation = false;
+        ManipulationColonnesTerminee?.Invoke(this, EventArgs.Empty);
+    }
+
     static GrilleTableur()
     {
         DefaultStyleKeyProperty.OverrideMetadata(typeof(GrilleTableur), new FrameworkPropertyMetadata(typeof(DataGrid)));
@@ -48,6 +62,9 @@ public class GrilleTableur : DataGrid
             AjouterMenuEntetes();
         };
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, (_, e) => { OnExecutedCopy(e); }));
+        PreviewMouseLeftButtonUp += (_, _) => FinManipulation();
+        LostMouseCapture += (_, _) => { if (Mouse.LeftButton != MouseButtonState.Pressed) FinManipulation(); };
+        ColumnReordered += (_, _) => FinManipulation();
     }
 
     protected override void OnLoadingRow(DataGridRowEventArgs e)
@@ -111,6 +128,7 @@ public class GrilleTableur : DataGrid
     {
         var style = new Style(typeof(DataGridColumnHeader), TryFindResource(typeof(DataGridColumnHeader)) as Style);
         style.Setters.Add(new EventSetter(ContextMenuOpeningEvent, new ContextMenuEventHandler(OuvertureMenuEntete)));
+        style.Setters.Add(new EventSetter(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, _) => ColonneEnManipulation = true)));
         style.Setters.Add(new Setter(ContextMenuProperty, new ContextMenu()));
         ColumnHeaderStyle = style;
     }
