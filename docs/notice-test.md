@@ -597,3 +597,5 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    Groupez la ramasse : il quitte « Distribution Lille » et n'apparaît plus que dans « Traction destination Bordeaux ».
 10. Statistiques › Rapport ADR (ou menu Statistiques › Rapport ADR) : choisissez l'année › Calculer : la liste des
    dossiers ADR. « Export Excel » pour le conseiller sécurité. Un compte Exploitation y a accès.
+11. (1.32.1) Fiche d'un groupage dont un dossier a plusieurs lignes d'instructions : toutes les lignes du tableau ont
+   la même hauteur, seule la première ligne des instructions s'affiche ; laissez la souris dessus pour tout lire.

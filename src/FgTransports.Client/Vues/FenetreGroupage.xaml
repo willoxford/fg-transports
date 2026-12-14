@@ -113,7 +113,16 @@
                         <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                         <DataGridTextColumn Header="ml" Binding="{Binding Ml, StringFormat=N2}" Width="55" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                         <DataGridTextColumn Header="CA" Binding="{Binding TotalVente, StringFormat=N2}" Width="70" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
-                        <DataGridTextColumn Header="Instructions" Binding="{Binding Commentaires}" Width="*" />
+                        <!-- Retour de test n°27 : seulement la première ligne des instructions (lignes de même hauteur) ; tout le texte en info-bulle. -->
+                        <DataGridTextColumn Header="Instructions" Binding="{Binding InstructionsPremiereLigne}" Width="*">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="NoWrap" />
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Commentaires}" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
                     </c:GrilleTableur.Columns>
                 </c:GrilleTableur>
             </DockPanel>

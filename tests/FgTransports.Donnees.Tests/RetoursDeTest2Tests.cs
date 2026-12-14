@@ -121,4 +121,13 @@ public class RetoursDeTest2Tests(BaseDeTest bdd)
         Assert.Equal("ADR : UN 1203 — classe 3", GabaritCmr.LigneAdr(new AdrDoc("1203", "3", "II", "ESSENCE", "300 L")));
         Assert.Equal("ADR : UN 1203", GabaritCmr.LigneAdr(new AdrDoc("1203", null, null, null, null)));
     }
+
+    [Fact]
+    public void Le_groupage_ne_montre_que_la_premiere_ligne_des_instructions()
+    {
+        Assert.Equal("LIVRAISON LE 15/01/2027", LignePlanning.PremiereLigne("\r\n  LIVRAISON LE 15/01/2027\r\nHAYON\nCode portail"));
+        Assert.Equal("", LignePlanning.PremiereLigne(null));
+        Assert.Equal("", LignePlanning.PremiereLigne(" \n "));
+        Assert.Equal("HAYON", new LignePlanning { Commentaires = "HAYON" }.InstructionsPremiereLigne);
+    }
 }

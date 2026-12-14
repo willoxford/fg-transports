@@ -513,6 +513,10 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.32.1
+- Fiche groupage : colonne Instructions = `LignePlanning.InstructionsPremiereLigne` (première ligne non vide, sans retour
+  à la ligne), texte complet en info-bulle : lignes de même hauteur (retour de test n°27).
+
 ### Version 1.32.0 (migration 0037 — retours de test n°14 à 26)
 - Instructions : `fg.dossiers.instructions_cochees text[]` (codes des instructions rapides cochées) ; le texte libre
   (`commentaires`) n'est plus jamais réécrit par les cases. Texte imprimé = `fg.texte_instructions(cochees, date_livraison,
