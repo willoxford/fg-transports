@@ -603,3 +603,5 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    case 4 = lieu de livraison, « Livraison le : » et la réf. de livraison ; plus de référence sous le destinataire ni
    sous les réserves au chargement. Dossier avec 3 palettes consignées : le tableau Palettes Europe affiche Chargées 3
    et Livrées 3, en gros.
+13. (1.32.2) Onglet Plannings : « Traction vers Bordeaux » et « Traction vers Lille » ; la colonne Étape est colorée
+   (ramasse bleu, traction mauve, livraison vert, affrètement sable).

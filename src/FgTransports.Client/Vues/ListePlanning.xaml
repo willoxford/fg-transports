@@ -32,7 +32,17 @@
                     </ContextMenu>
                 </c:GrilleTableur.ContextMenu>
                 <c:GrilleTableur.Columns>
-                    <DataGridTextColumn Header="Étape" Binding="{Binding NatureLibelle}" SortMemberPath="Nature" Width="72" />
+                    <!-- Retour de test n°47 : chaque étape a sa couleur discrète (ramasse bleu, traction mauve, livraison vert, affrètement sable). -->
+                    <DataGridTemplateColumn Header="Étape" SortMemberPath="Nature" Width="80">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding NatureCouleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="3" Padding="6,1"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Top">
+                                    <TextBlock Text="{Binding NatureLibelle}" FontSize="11.5" Foreground="{StaticResource Texte}" />
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="78" FontWeight="SemiBold" />
                     <DataGridTemplateColumn Header="Statut" SortMemberPath="StatutLibelle" Width="100" CellTemplate="{StaticResource PastilleStatut}" />
                     <DataGridTextColumn Header="DO" Binding="{Binding DoCode}" SortMemberPath="DoCode" Width="100" />

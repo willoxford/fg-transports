@@ -518,6 +518,7 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   livraison) inversées par rapport à Winfret, dessinées par `CaseLieu` ; plus de référence en double ; cases resserrées.
   Palettes Europe : `DepotImpressions.CmrAsync` imprime chargées = livrées = `palettes_nombre` d'un dossier consigné
   tant que la grille n'est pas enregistrée.
+- Plannings : `LignePlanning.NatureCouleur` colore la case Étape de `ListePlanning` (retour n°47).
 - Migration 0038 : libellés des types de planning (Traction vers Bordeaux / Lille), retour de test n°46.
 
 ### Version 1.32.1
