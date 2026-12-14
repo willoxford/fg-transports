@@ -82,7 +82,7 @@ public static class Migrateur
     }
 
     /// <summary>Applique les migrations manquantes. Retourne celles qui ont été appliquées.</summary>
-    public static async Task<IReadOnlyList<MigrationAppliquee>> MigrerAsync(string chaineAdmin, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<MigrationAppliquee>> MigrerAsync(string chaineAdmin, CancellationToken ct = default, int? jusqua = null)
     {
         await using var cnx = new NpgsqlConnection(chaineAdmin);
         await cnx.OpenAsync(ct);
@@ -105,7 +105,8 @@ public static class Migrateur
         NpgsqlTransaction? tx = null;
         try
         {
-            foreach (var (numero, nom, sql) in disponibles)
+            // « jusqua » : seulement pour les essais de mise à jour (base laissée au niveau d'une version précédente).
+            foreach (var (numero, nom, sql) in disponibles.Where(m => jusqua is null || m.Numero <= jusqua))
             {
                 var empreinte = Empreinte(sql);
                 if (deja.TryGetValue(numero, out var e))
