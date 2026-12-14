@@ -153,7 +153,7 @@ public partial class EcranAFacturer : UserControl
         {
             var factures = (await _ctx.Facturation.SuiviAsync(date, date)).Where(f => emises.Contains(f.Id)).ToList();
             var n = await EnvoiFactures.PreparerMailsAsync(_ctx, factures);
-            Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
+            if (n > 0) Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
             await ActualiserAsync();
         });
     }

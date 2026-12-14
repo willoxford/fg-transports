@@ -633,3 +633,11 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
 12. Instructions : votre texte tapé vient d'abord, puis les lignes des cases (CMR : la ligne ADR rouge reste en tête).
    Les sens s'appellent « Livraison zone Sud (Bordeaux) » / « Livraison zone Nord (Lille) ».
 13. Paramètres › Statuts : cliquez la couleur : une palette s'ouvre avec l'aperçu ; le code reste modifiable.
+
+34. ENVOI DES FACTURES : BILAN ET MAILS DÉCOUPÉS (version 1.34.0)
+1. À facturer › « Factures à envoyer » : sélectionnez des factures › Préparer : un bilan s'affiche (factures, clients,
+   CMR jointes, mails prévus) avec ce qui est à vérifier (« CMR manquante pour … », client sans e-mail). « Non » : rien
+   n'est préparé. « Oui » : les brouillons sont dans Outlook (jamais envoyés tout seuls).
+2. Paramètres › Facturation › « taille maximale d'un mail » : mettez 1 (Mo). Préparez les mails d'un client qui a
+   plusieurs factures avec CMR : plusieurs brouillons « … (1/2) », « … (2/2) », chaque facture avec ses CMR.
+   Remettez 15 ensuite.

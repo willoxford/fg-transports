@@ -318,6 +318,22 @@ public sealed class DepotFacturation(Base b)
         return liste;
     }
 
+    /// <summary>Numéros des dossiers d'une facture qui n'ont pas encore de CMR signée (bilan avant l'envoi).</summary>
+    public Task<IReadOnlyList<string>> DossiersSansCmrAsync(long factureId)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<string>)(await c.QueryAsync<string>(
+            """
+            select distinct d.numero
+              from fg.factures_lignes l
+              join fg.dossiers d on d.id = l.dossier_id
+             where l.facture_id = @factureId
+               and not exists (select 1 from fg.documents x
+                                where x.objet_type = 'dossiers' and x.objet_id = d.id
+                                  and x.categorie_id = (select categorie_document_id from fg.statuts
+                                                         where marque_livre and actif and categorie_document_id is not null
+                                                         order by ordre limit 1))
+             order by d.numero
+            """, new { factureId })).AsList());
+
     /// <summary>Les dossiers d'une facture, avec leur montant HT (pour un avoir partiel).</summary>
     public async Task<IReadOnlyList<DossierFacture>> DossiersAsync(long factureId)
         => (await b.AvecConnexionAsync(c => c.QueryAsync<DossierFacture>(

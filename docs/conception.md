@@ -513,6 +513,19 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.34.0 (migration 0040 — idées de l'outil « Envoi CMR » de Ludovic)
+- Ludovic a fourni l'explicatif de son outil de secrétariat (découpe d'un PDF de factures, recherche des CMR par nom de
+  fichier, brouillons Outlook par client). FG Transports produit lui-même ses factures et range déjà les CMR dans les
+  dossiers (« Ranger les CMR scannées… », « En attente de CMR ») : on ne reprend **que** ce qui manquait, sans fusionner
+  les deux logiciels. Réponses de Ludovic (14/12) : les CMR arrivent en un gros PDF scanné (donc pas de recherche dans un
+  dossier réseau), découpe des mails à 15 Mo, bilan avant les brouillons sans rien bloquer.
+- `RepartitionMails` (domaine) : répartit les pièces d'un client sur plusieurs mails sous `facture.taille_max_mail_mo`
+  (15 par défaut, 0 = pas de limite) ; une facture reste avec ses CMR quand c'est possible, sinon pièce par pièce ;
+  objet suffixé « (1/2) ».
+- `EnvoiFactures.PlanifierAsync` calcule les brouillons et un bilan (factures, clients, CMR jointes, mails prévus,
+  problèmes : client sans e-mail de facturation, `DepotFacturation.DossiersSansCmrAsync`) ; `PreparerMailsAsync` le
+  montre et ne crée les brouillons (jamais envoyés) qu'après « Oui ».
+
 ### Version 1.33.0 (migration 0039 — retours de test n°28 à 43 et 48)
 - **Suppression (n°28).** Déclencheur `fg.dossier_suppression_groupe` : un dossier dont une étape est dans un groupage
   ne se supprime pas (« lot insupprimable »). L'écran le vérifie avant (`DepotDossiers.EstGroupeAsync`).

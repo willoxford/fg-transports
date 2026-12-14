@@ -44,12 +44,11 @@ public partial class FenetreFacturesAEnvoyer : Window
         if (_ctx is null) return;
         var sel = Selection();
         if (sel.Count == 0) return;
-        var sansAdresse = sel.Where(f => f.Envoi.AdresseFacture is null).Select(f => f.TiersCode).Distinct().ToList();
-        if (sansAdresse.Count > 0 && !Dialogues.Confirmer($"Pas d'e-mail sur la fiche de : {string.Join(", ", sansAdresse)}.\n\nPréparer quand même les mails (adresse à saisir dans Outlook) ?")) return;
+        // Clients sans e-mail, CMR manquantes : signalés dans le bilan montré avant de préparer les brouillons.
         await Dialogues.EssayerAsync(async () =>
         {
             var n = await EnvoiFactures.PreparerMailsAsync(_ctx, sel);
-            Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
+            if (n > 0) Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
             await ChargerAsync();
         });
     }

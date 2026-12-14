@@ -103,7 +103,7 @@ public partial class EcranSuiviFactures : UserControl
         await Dialogues.EssayerAsync(async () =>
         {
             var n = await EnvoiFactures.PreparerMailsAsync(_ctx, sel);
-            Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
+            if (n > 0) Notifications.Afficher($"{n} brouillon(s) préparé(s) dans Outlook.");
             await ActualiserAsync();
         });
     }
