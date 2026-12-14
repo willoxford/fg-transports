@@ -599,3 +599,7 @@ Pour chaque point : ça va / ça ne va pas / remarque. Une capture d'écran aide
    dossiers ADR. « Export Excel » pour le conseiller sécurité. Un compte Exploitation y a accès.
 11. (1.32.1) Fiche d'un groupage dont un dossier a plusieurs lignes d'instructions : toutes les lignes du tableau ont
    la même hauteur, seule la première ligne des instructions s'affiche ; laissez la souris dessus pour tout lire.
+12. (1.32.2) Imprimez la CMR d'un dossier : case 3 = lieu de prise en charge, « Enlèvement le : » et la réf. d'enlèvement ;
+   case 4 = lieu de livraison, « Livraison le : » et la réf. de livraison ; plus de référence sous le destinataire ni
+   sous les réserves au chargement. Dossier avec 3 palettes consignées : le tableau Palettes Europe affiche Chargées 3
+   et Livrées 3, en gros.

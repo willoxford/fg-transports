@@ -111,7 +111,10 @@ public sealed class DepotImpressions(Base b)
             d.Marchandises.Where(m => m.Quantite != 0 || m.EmballageId is not null)
                 .Select(m => new LigneColisDoc(m.Quantite, m.EmballageId is { } e ? emb.GetValueOrDefault(e) ?? "" : "colis", m.Description)).ToList(),
             d.Quantite, d.PoidsKg, d.VolumeM3, d.Ml, await InstructionsAsync(d, avecAdr: false), d.PalettesConsignees,
-            m is not null ? new PalettesEuropeDoc(m.Chargees, m.Rendues, m.Livrees, m.Recues) : null,
+            // Retour de test n°45 : tant que la grille n'a pas été enregistrée, la CMR imprime ce qui est prévu au dossier
+            // (palettes consignées : autant de chargées chez l'expéditeur que de livrées au destinataire), comme la grille le propose.
+            m is not null ? new PalettesEuropeDoc(m.Chargees, m.Rendues, m.Livrees, m.Recues)
+                : d.PalettesConsignees && d.PalettesNombre is > 0 ? new PalettesEuropeDoc(d.PalettesNombre, null, d.PalettesNombre, null) : null,
             d.Adr ? new AdrDoc(d.AdrOnu, d.AdrClasse, d.AdrGroupe, d.AdrDesignation, d.AdrQuantite) : null,
             await SocieteAsync());
     }
