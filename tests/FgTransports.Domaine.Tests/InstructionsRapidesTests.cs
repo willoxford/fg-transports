@@ -16,8 +16,8 @@ public class InstructionsRapidesTests
     private static readonly DateTime Le15 = new(2026, 12, 15);
 
     [Fact]
-    public void Les_cases_cochees_viennent_d_abord_dans_l_ordre_des_cases_puis_le_texte_libre()
-        => Assert.Equal("LIVRAISON LE 15/12/2026\nTRANSPALETTE\nRDV 24H AVANT",
+    public void Le_texte_tape_vient_d_abord_puis_les_cases_dans_leur_ordre()
+        => Assert.Equal("RDV 24H AVANT\nLIVRAISON LE 15/12/2026\nTRANSPALETTE",
             InstructionsRapides.TexteComplet(Cases, ["TP", "DATE_LIV"], Le15, " RDV 24H AVANT "));
 
     [Fact]
@@ -33,7 +33,7 @@ public class InstructionsRapidesTests
     {
         // Cocher puis décocher ne change pas le texte libre : il est enregistré à part (plus de ligne en double).
         Assert.Equal("CODE PORTAIL 1234", InstructionsRapides.TexteComplet(Cases, [], Le15, "CODE PORTAIL 1234"));
-        Assert.Equal("HAYON\nCODE PORTAIL 1234", InstructionsRapides.TexteComplet(Cases, ["hayon", "INCONNUE"], Le15, "CODE PORTAIL 1234"));
+        Assert.Equal("CODE PORTAIL 1234\nHAYON", InstructionsRapides.TexteComplet(Cases, ["hayon", "INCONNUE"], Le15, "CODE PORTAIL 1234"));
     }
 
     [Fact]

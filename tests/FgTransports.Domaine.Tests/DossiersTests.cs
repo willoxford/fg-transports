@@ -85,7 +85,8 @@ public class DossierIncompletTests
     private static SaisieDossier Complet(Func<SaisieDossier, SaisieDossier>? changer = null)
     {
         var d = new SaisieDossier(true, true, true, new DateTime(2026, 12, 10),
-            [new MarchandiseDossier { Quantite = 2, EmballageId = 1 }], true, 150m);
+            [new MarchandiseDossier { Quantite = 2, EmballageId = 1 }], true, 150m)
+            { Sens = true, Service = true, PoidsKg = 800m, Ml = 0.8m, DateLivraison = new DateTime(2026, 12, 11) };
         return changer is null ? d : changer(d);
     }
 
@@ -93,11 +94,24 @@ public class DossierIncompletTests
     public void Rien_ne_manque_dans_un_dossier_complet() => Assert.Empty(DossierIncomplet.Manquants(Complet()));
 
     [Fact]
-    public void Dossier_vide_liste_les_six_informations_essentielles()
+    public void Dossier_vide_liste_toutes_les_informations_obligatoires_et_le_prix_a_part()
     {
-        var m = DossierIncomplet.Manquants(new SaisieDossier(false, false, false, null, [new MarchandiseDossier()], true, 0m));
-        Assert.Equal(["le donneur d'ordre", "l'expéditeur", "le destinataire", "la date d'enlèvement",
-            "la marchandise (quantité et emballage)", "le prix de vente"], m);
+        var vide = new SaisieDossier(false, false, false, null, [new MarchandiseDossier()], true, 0m)
+            { };
+        // n°32 : tout ceci bloque l'enregistrement.
+        Assert.Equal(["le sens", "le service", "le donneur d'ordre", "l'expéditeur", "le destinataire",
+            "la marchandise (quantité et emballage)", "le poids", "le métrage", "la date d'enlèvement", "la date de livraison"],
+            DossierIncomplet.Obligatoires(vide));
+        // Le prix de vente est seulement signalé.
+        Assert.Equal(["le prix de vente"], DossierIncomplet.AVerifier(vide));
+    }
+
+    [Fact]
+    public void Poids_ou_metrage_a_zero_bloquent()
+    {
+        Assert.Equal(["le poids"], DossierIncomplet.Obligatoires(Complet(d => d with { PoidsKg = 0m })));
+        Assert.Equal(["le métrage"], DossierIncomplet.Obligatoires(Complet(d => d with { Ml = 0m })));
+        Assert.Empty(DossierIncomplet.Obligatoires(Complet(d => d with { ChiffreAffaires = 0 })));
     }
 
     [Fact]

@@ -200,7 +200,7 @@
                                             <TextBox x:Name="ChampInstructions" Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"
                                                      VerticalContentAlignment="Top" LostFocus="Recalculer"
                                                      ToolTip="Texte libre : contact sur place, numéro, code portail… Entrée = nouvelle ligne. Les cases de gauche ne l'écrivent pas." />
-                                            <TextBlock Text="Imprimé avec, d'après les cases cochées :" Foreground="{StaticResource TexteDiscret}" FontSize="12" Margin="0,4,0,0" />
+                                            <TextBlock Text="Imprimé ensuite, d'après les cases cochées :" Foreground="{StaticResource TexteDiscret}" FontSize="12" Margin="0,4,0,0" />
                                             <TextBlock x:Name="TexteInstructionsAuto" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,1,8,0" />
                                         </StackPanel>
                                     </DockPanel>

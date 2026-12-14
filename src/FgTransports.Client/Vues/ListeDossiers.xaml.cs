@@ -337,6 +337,10 @@ public partial class ListeDossiers : UserControl
     private async void Supprimer_Click(object sender, RoutedEventArgs e)
     {
         if (_ctx is null || Courant is not { } d || !_ctx.Droits.A(Droits.DossiersSupprimer)) return;
+        // Retour n°28 : un lot qui est dans au moins un groupage ne se supprime pas (la base le refuse aussi).
+        bool groupe = false;
+        if (!await Dialogues.EssayerAsync(async () => groupe = await _ctx.Dossiers.EstGroupeAsync(d.Id))) return;
+        if (groupe) { Dialogues.Erreur($"Attention : lot insupprimable, il est inséré dans un groupage.\n\nDossier {d.Numero} : retirez-le d'abord de ses groupages."); return; }
         if (!Dialogues.Confirmer($"Supprimer définitivement le dossier {d.Numero} ({d.DoCode}) ?", "Supprimer un dossier")) return;
         await Dialogues.EssayerAsync(async () =>
         {

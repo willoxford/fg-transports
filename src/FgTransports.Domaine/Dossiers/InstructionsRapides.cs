@@ -30,11 +30,12 @@ public static class InstructionsRapides
         return cases.Where(i => c.Contains(i.Code)).Select(i => Ligne(i, dateLivraison)).OfType<string>().Where(l => l.Length > 0).ToList();
     }
 
-    /// <summary>Texte complet : lignes des cases cochées, puis le texte libre (null si tout est vide).</summary>
+    /// <summary>Texte complet : le texte tapé à la main d'abord, puis les lignes des cases cochées (retour n°43) ; null si tout est vide.</summary>
     public static string? TexteComplet(IEnumerable<InstructionRapide> cases, IEnumerable<string> cochees, DateTime? dateLivraison, string? libre)
     {
-        var lignes = LignesAuto(cases, cochees, dateLivraison).ToList();
+        var lignes = new List<string>();
         if (!string.IsNullOrWhiteSpace(libre)) lignes.Add(libre.Trim());
+        lignes.AddRange(LignesAuto(cases, cochees, dateLivraison));
         return lignes.Count == 0 ? null : string.Join("\n", lignes);
     }
 

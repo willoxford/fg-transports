@@ -32,16 +32,24 @@ public static class CalculsDossier
     public static decimal Quantite(IEnumerable<LigneMarchandise> lignes) => lignes.Sum(l => l.Quantite);
 
     /// <summary>
-    /// Métrage du dossier après une saisie (retour de test n°5, plus de case « saisi à la main ») :
-    /// si les emballages donnent un métrage, c'est lui (quantité × ml de l'emballage) ;
-    /// sinon c'est le métrage tapé, gardé tel quel (0 tant que rien n'est tapé).
-    /// Force = le métrage vient de la saisie et le serveur ne doit pas le recalculer.
+    /// Métrage du dossier quand la quantité ou l'emballage d'une ligne change (retour de test n°30) : calculé une fois
+    /// (quantité × ml de l'emballage) ; si les emballages n'en donnent pas, le métrage déjà là est gardé.
+    /// Force = le métrage n'est pas celui du calcul : le serveur ne doit pas le recalculer.
     /// </summary>
-    public static (decimal Ml, bool Force) MetrageSaisi(IEnumerable<LigneMarchandise> lignes, decimal mlTape)
+    public static (decimal Ml, bool Force) MetrageApresLignes(IEnumerable<LigneMarchandise> lignes, decimal mlActuel)
     {
         var calcule = MetrageLineaire(lignes);
-        return calcule > 0 ? (calcule, false) : (mlTape, mlTape != 0);
+        var ml = calcule > 0 ? calcule : mlActuel;
+        return (ml, ml != calcule);
     }
+
+    /// <summary>Métrage tapé à la main : il reste tel quel tant que la quantité ou l'emballage ne changent pas (n°30).</summary>
+    public static (decimal Ml, bool Force) MetrageTape(IEnumerable<LigneMarchandise> lignes, decimal mlTape)
+        => (mlTape, mlTape != MetrageLineaire(lignes));
+
+    /// <summary>Empreinte « quantité + emballage » des lignes : le métrage se recalcule seulement quand elle change.</summary>
+    public static string EmpreinteLignes(IEnumerable<(decimal Quantite, long? EmballageId)> lignes)
+        => string.Join(";", lignes.Select(l => $"{l.Quantite.ToString(System.Globalization.CultureInfo.InvariantCulture)}x{l.EmballageId}"));
 
     /// <summary>
     /// Poids taxable, pour information seulement (le prix est saisi d'après la commande) :
@@ -110,26 +118,44 @@ public sealed record SaisieDossier(
     DateTime? DateEnlevement,
     IReadOnlyList<MarchandiseDossier> Marchandises,
     bool Facturable,
-    decimal ChiffreAffaires);
+    decimal ChiffreAffaires)
+{
+    public bool Sens { get; init; }
+    public bool Service { get; init; }
+    public decimal? PoidsKg { get; init; }
+    public decimal Ml { get; init; }
+    public DateTime? DateLivraison { get; init; }
+}
 
 /// <summary>
-/// Informations essentielles d'un dossier (choix de Ludovic) : donneur d'ordre, expéditeur, destinataire, date
-/// d'enlèvement, au moins une marchandise (quantité + emballage), prix de vente. Ce qui manque est seulement signalé :
-/// l'utilisateur peut enregistrer quand même.
+/// Informations d'un dossier. Retour de test n°32 : sens, service, donneur d'ordre, expéditeur, destinataire,
+/// marchandise (au moins une ligne avec quantité + emballage), poids, métrage, dates d'enlèvement et de livraison sont
+/// obligatoires : sans eux, le dossier ne s'enregistre pas. Le prix de vente reste seulement signalé.
 /// </summary>
 public static class DossierIncomplet
 {
-    public static IReadOnlyList<string> Manquants(SaisieDossier d)
+    /// <summary>Ce qui empêche d'enregistrer.</summary>
+    public static IReadOnlyList<string> Obligatoires(SaisieDossier d)
     {
         var m = new List<string>();
+        if (!d.Sens) m.Add("le sens");
+        if (!d.Service) m.Add("le service");
         if (!d.DonneurOrdre) m.Add("le donneur d'ordre");
         if (!d.Expediteur) m.Add("l'expéditeur");
         if (!d.Destinataire) m.Add("le destinataire");
-        if (d.DateEnlevement is null) m.Add("la date d'enlèvement");
         if (!d.Marchandises.Any(l => l.Quantite > 0 && l.EmballageId is not null)) m.Add("la marchandise (quantité et emballage)");
-        if (d.Facturable && d.ChiffreAffaires <= 0) m.Add("le prix de vente");
+        if (d.PoidsKg is null or <= 0) m.Add("le poids");
+        if (d.Ml <= 0) m.Add("le métrage");
+        if (d.DateEnlevement is null) m.Add("la date d'enlèvement");
+        if (d.DateLivraison is null) m.Add("la date de livraison");
         return m;
     }
+
+    /// <summary>Ce qui est seulement signalé (on peut enregistrer quand même).</summary>
+    public static IReadOnlyList<string> AVerifier(SaisieDossier d)
+        => d.Facturable && d.ChiffreAffaires <= 0 ? ["le prix de vente"] : [];
+
+    public static IReadOnlyList<string> Manquants(SaisieDossier d) => [.. Obligatoires(d), .. AVerifier(d)];
 }
 
 /// <summary>Clé d'un trajet mémorisé : on ne calcule (ou ne demande) jamais deux fois les km du même trajet.</summary>

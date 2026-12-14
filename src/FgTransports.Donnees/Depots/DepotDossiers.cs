@@ -412,6 +412,11 @@ public sealed class DepotDossiers(Base b)
         foreach (var l in d.Prefacturation) l.Version = 0;
     }
 
+    /// <summary>Vrai si au moins une étape du dossier est dans un groupage : le lot est alors insupprimable (retour n°28).</summary>
+    public Task<bool> EstGroupeAsync(long id)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<bool>(
+            "select exists (select 1 from fg.etapes where dossier_id = @id and groupage_id is not null)", new { id }));
+
     public async Task SupprimerAsync(long id, int version)
     {
         var n = await b.AvecConnexionAsync(c => c.ExecuteAsync("delete from fg.dossiers where id = @id and version = @version", new { id, version }));

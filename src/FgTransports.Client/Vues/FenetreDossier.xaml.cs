@@ -35,6 +35,11 @@ public partial class FenetreDossier : Window, IEnregistrable
     private readonly ObservableCollection<MarchandiseDossier> _marchandises = [];
     private readonly ObservableCollection<PrefacturationDossier> _prefact = [];
     private Dictionary<long, decimal> _mlEmballages = new();
+    /// <summary>Quantités + emballages des lignes au dernier calcul du métrage (retour de test n°30).</summary>
+    private string _empreinteLignes = "";
+    /// <summary>Fond rouge pâle des champs obligatoires encore vides (métrage, poids : n°30).</summary>
+    private static readonly Brush FondManquant = Geler(new SolidColorBrush(Color.FromRgb(0xFD, 0xEC, 0xEC)));
+    private static Brush Geler(Brush b) { b.Freeze(); return b; }
     private Dictionary<long, decimal> _equivEmballages = new();
     private bool _moduleTarifs;
     private long? _articleTransportId;
@@ -268,6 +273,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             await ChargerAnnexesAsync();
         }
         finally { _chargement = false; }
+        _empreinteLignes = EmpreinteLignes();
         MettreAJourEntete();
         Recalculer(this, new RoutedEventArgs());
     }
@@ -461,15 +467,30 @@ public partial class FenetreDossier : Window, IEnregistrable
 
     private void ChampMl_LostFocus(object sender, RoutedEventArgs e)
     {
-        // Retour de test n°5 : métrage calculé (quantité × ml de l'emballage) ; tapé à la main seulement si l'emballage n'en a pas.
-        AppliquerMetrage(_d.Ml);
+        // Retour de test n°30 : le métrage tapé à la main reste, jusqu'au prochain changement de quantité ou d'emballage.
+        if (!_chargement && !_d.Verrouille)
+        {
+            _empreinteLignes = EmpreinteLignes();
+            (_d.Ml, _d.MlForce) = CalculsDossier.MetrageTape(LignesCalcul(), _d.Ml);
+        }
         Recalculer(sender, e);
     }
 
-    private void AppliquerMetrage(decimal mlTape)
+    private static void Signaler(Control champ, bool manquant)
     {
-        if (_chargement || _d.Verrouille) return;
-        (_d.Ml, _d.MlForce) = CalculsDossier.MetrageSaisi(LignesCalcul(), mlTape);
+        if (manquant) champ.Background = FondManquant; else champ.ClearValue(Control.BackgroundProperty);
+    }
+
+    private string EmpreinteLignes()
+        => CalculsDossier.EmpreinteLignes(_marchandises.Select(m => (m.Quantite, m.EmballageId)));
+
+    /// <summary>Métrage recalculé une seule fois, quand une quantité ou un emballage change (n°30).</summary>
+    private void MetrageSiLignesChangees()
+    {
+        var empreinte = EmpreinteLignes();
+        if (empreinte == _empreinteLignes) return;
+        _empreinteLignes = empreinte;
+        (_d.Ml, _d.MlForce) = CalculsDossier.MetrageApresLignes(LignesCalcul(), _d.Ml);
         ChampMl.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
     }
 
@@ -479,8 +500,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
         => Dispatcher.BeginInvoke(() =>
         {
-            // Lignes de marchandise changées : le métrage suit les emballages (un métrage tapé reste si aucun emballage n'en donne).
-            if (ReferenceEquals(sender, GrilleMarchandises)) AppliquerMetrage(_d.MlForce ? _d.Ml : 0m);
+            // Lignes de marchandise changées : Recalculer refait le métrage si une quantité ou un emballage a changé.
             Recalculer(this, new RoutedEventArgs());
         });
 
@@ -527,14 +547,13 @@ public partial class FenetreDossier : Window, IEnregistrable
         if (!_d.Verrouille)
         {
             var lignes = LignesCalcul().ToList();
-            if (!_d.MlForce)
-            {
-                _d.Ml = CalculsDossier.MetrageLineaire(lignes);
-                ChampMl.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
-            }
+            MetrageSiLignesChangees();
             _d.Quantite = CalculsDossier.Quantite(lignes);
             _d.PoidsTaxableKg = CalculsDossier.PoidsTaxable(_d.PoidsKg, _d.Ml, _kgParMl);
         }
+        // n°30 : métrage et poids encore vides en rouge pâle (obligatoires à l'enregistrement, n°32).
+        Signaler(ChampMl, _d.Ml == 0);
+        Signaler(ChampPoids, _d.PoidsKg is null or 0);
         TextePoidsTaxable.Text = $"Qté {_d.Quantite:0.##} · poids taxable {_d.PoidsTaxableKg:N0} kg (information)";
         var indice = _d.ProfilCo2Id is { } p ? _indicesCo2.GetValueOrDefault(p) : (decimal?)null;
         _d.Co2Kg = CalculsDossier.Co2Kg(_d.Km, indice, _d.PoidsKg);
@@ -928,14 +947,10 @@ public partial class FenetreDossier : Window, IEnregistrable
     {
         if (_ctx is null || !BoutonEnregistrerNouveau.IsEnabled) return;
         SynchroniserLignes();
-        var vente = CalculsDossier.MargeTotale(_prefact.Select(l => new LignePrix(l.Quantite, l.PrixVente, l.PrixAchat))).Vente;
-        var manquants = DossierIncomplet.Manquants(new SaisieDossier(
-            ChampDonneurOrdre.TiersChoisi is not null,
-            ChampExpediteur.TiersChoisi is not null || ChampExpediteur.AdressePonctuelle is not null,
-            ChampDestinataire.TiersChoisi is not null || ChampDestinataire.AdressePonctuelle is not null,
-            _d.DateEnlevement, _marchandises.ToList(), _d.Facturable, vente));
-        if (manquants.Count > 0 && !Dialogues.Confirmer(
-                "Il manque des informations dans ce dossier :\n\n• " + string.Join("\n• ", manquants) +
+        if (!ObligatoiresRemplis()) return;
+        var aVerifier = DossierIncomplet.AVerifier(Saisie());
+        if (aVerifier.Count > 0 && !Dialogues.Confirmer(
+                "Il manque des informations dans ce dossier :\n\n• " + string.Join("\n• ", aVerifier) +
                 "\n\nEnregistrer quand même et passer au dossier suivant ?\n(Non = revenir compléter ce dossier)",
                 "Dossier incomplet"))
             return;
@@ -945,10 +960,35 @@ public partial class FenetreDossier : Window, IEnregistrable
         Close();
     }
 
+    private SaisieDossier Saisie() => new(
+        ChampDonneurOrdre.TiersChoisi is not null,
+        ChampExpediteur.TiersChoisi is not null || ChampExpediteur.AdressePonctuelle is not null,
+        ChampDestinataire.TiersChoisi is not null || ChampDestinataire.AdressePonctuelle is not null,
+        _d.DateEnlevement, _marchandises.ToList(), _d.Facturable,
+        CalculsDossier.MargeTotale(_prefact.Select(l => new LignePrix(l.Quantite, l.PrixVente, l.PrixAchat))).Vente)
+    {
+        Sens = _d.SensId is not null, Service = _d.ServiceId is not null,
+        PoidsKg = _d.PoidsKg, Ml = _d.Ml, DateLivraison = _d.DateLivraison,
+    };
+
+    /// <summary>
+    /// Retour de test n°32 : un dossier où manque une information obligatoire ne s'enregistre pas.
+    /// Un dossier facturé (verrouillé) n'est pas concerné : ces informations n'y changent plus.
+    /// </summary>
+    private bool ObligatoiresRemplis()
+    {
+        if (_d.Verrouille) return true;
+        var manquants = DossierIncomplet.Obligatoires(Saisie());
+        if (manquants.Count == 0) return true;
+        Dialogues.Erreur("Ce dossier ne peut pas être enregistré, il manque :\n\n• " + string.Join("\n• ", manquants));
+        return false;
+    }
+
     public async Task<bool> EnregistrerAsync()
     {
         if (_ctx is null || !BoutonEnregistrer.IsEnabled) return false;
         SynchroniserLignes();
+        if (!ObligatoiresRemplis()) return false;
         BoutonEnregistrer.IsEnabled = false;
         try
         {

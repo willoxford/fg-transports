@@ -57,18 +57,18 @@ public class RetoursDeTest2Tests(BaseDeTest bdd)
         // Le texte imprimé (base) = le même que celui du logiciel (domaine).
         var sql = await e.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>(
             "select fg.texte_instructions(@c, @d::date, @l)", new { c = relu.InstructionsCochees, d = relu.DateLivraison, l = relu.Commentaires }));
-        Assert.Equal("LIVRAISON LE 15/01/2027\nTRANSPALETTE\nCode portail 1234", sql);
+        Assert.Equal("Code portail 1234\nLIVRAISON LE 15/01/2027\nTRANSPALETTE", sql);   // 1.33.0 (n°43) : texte tapé d'abord
         var cases = await new DepotDossiers(e).InstructionsRapidesAsync();
         Assert.Equal(sql, InstructionsRapides.TexteComplet(cases, relu.InstructionsCochees, relu.DateLivraison, relu.Commentaires));
 
         // Sans date de livraison, la ligne de date attend ; rien de coché ni tapé : rien.
-        Assert.Equal("TRANSPALETTE\nCode portail 1234", await e.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>(
+        Assert.Equal("Code portail 1234\nTRANSPALETTE", await e.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>(
             "select fg.texte_instructions(@c, null, @l)", new { c = relu.InstructionsCochees, l = relu.Commentaires })));
         Assert.Null(await e.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select fg.texte_instructions('{}', null, '  ')")));
 
         // La CMR imprime les cases puis le texte libre.
         var cmr = await new DepotImpressions(e).CmrAsync(d.Id);
-        Assert.StartsWith("LIVRAISON LE 15/01/2027\nTRANSPALETTE\nCode portail 1234", cmr.Instructions);
+        Assert.StartsWith("Code portail 1234\nLIVRAISON LE 15/01/2027\nTRANSPALETTE", cmr.Instructions);
     }
 
     [Fact]
