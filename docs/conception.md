@@ -518,6 +518,17 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.40.0 (migration 0046 — TVA des avoirs)
+- Nouvelle table `fg.factures_tva` (facture, taux, base, montant) remplie par `facture_totaliser` à l'émission et figée
+  ensuite (déclencheur d'immuabilité). Un avoir qui solde un taux (base d'origine moins tous ses avoirs = 0) prend
+  comme TVA de ce taux exactement la TVA restante (TVA d'origine moins celle des avoirs précédents) : plus d'écart
+  d'un centime après plusieurs avoirs partiels. `fg.tva_facture(id)` rend la TVA par taux (enregistrée si elle
+  porte sur la même base que les lignes, sinon recalculée comme à l'émission : factures plus anciennes, reprises).
+  Le document (PDF, Factur-X) lit cette TVA au lieu de la recalculer en C#.
+- `emettre_avoir` sans liste = « le reste » : dossiers et lignes sans dossier qui n'ont pas encore eu d'avoir.
+- À noter : sur l'avoir qui solde un taux, la TVA peut différer d'un centime de « base × taux » (règle BR-CO-17 de
+  la norme EN 16931) ; c'est le prix de l'exactitude du solde.
+
 ### Version 1.39.0 (migration 0045 — audit de nuit n°5, facturation et déploiement)
 - `v_a_facturer` : anomalie « N° de TVA intracommunautaire du client manquant » (régime UE sans `tva_intra`).
 - `enregistrer_reglement` refuse plus de deux décimales ; `fg_app` n'écrit plus directement dans `reglements` et

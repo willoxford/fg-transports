@@ -278,7 +278,10 @@ public sealed class DepotFacturation(Base b)
         string? S(string k) => cl.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         var adresse = new AdresseDoc(S("nom"), new[] { S("adresse1"), S("adresse2"), S("adresse3") }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList(),
             S("code_postal"), S("ville"), S("pays"));
-        var tva = RegleFacturation.Tva(lignes.Select(l => (l.MontantHt, l.TauxTva))).Select(x => new TvaFactureDoc(x.Taux, x.Base, x.Montant)).ToList();
+        // TVA par taux telle qu'enregistrée à l'émission (l'avoir qui solde un taux reprend la TVA restante au centime près).
+        var tva = (await c.QueryAsync<(decimal Taux, decimal Base, decimal Montant)>(
+                "select taux, base, montant from fg.tva_facture(@id) order by taux desc", new { id }, tx))
+            .Select(x => new TvaFactureDoc(x.Taux, x.Base, x.Montant)).ToList();
         var soc = await c.QueryFirstAsync<SocieteSql>("select * from fg.societes order by par_defaut desc, id limit 1", transaction: tx);
         var conditions = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'facture.conditions'", transaction: tx);
         return new FactureDoc(e.Numero, e.Nature == "AVOIR", e.DateFacture, e.DateEcheance,

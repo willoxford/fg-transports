@@ -714,3 +714,9 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
    comme en comptabilité.
 4. « Revenir à la version précédente » : le message explique comment retrouver la copie de sécurité.
 5. Rien à faire : les mises à jour de la base passent maintenant en un seul bloc (tout ou rien).
+
+40. TVA DES AVOIRS (version 1.40.0)
+1. Facturez deux dossiers à 10,03 € HT (TVA 20 %) sur une même facture : TVA 4,01 €.
+2. Avoir sur le premier dossier seulement : TVA −2,01 €. Puis avoir « sur le reste » (sans choisir de dossier) :
+   TVA −2,00 €. Suivi des factures : la facture d'origine est soldée à 0,00 € (avant, un centime restait).
+3. Après un avoir partiel, un avoir « sur le reste » reprend aussi les lignes sans dossier (factures reprises).

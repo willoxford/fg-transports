@@ -61,4 +61,27 @@ public class AuditNuit5Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         }
         finally { Executer("update fg.migrations set empreinte = @avant where numero = @numero", new { avant, numero }); }
     }
+
+    [Fact]
+    public async Task Deux_avoirs_partiels_soldent_la_TVA_au_centime_pres()
+    {
+        await using var e = await bdd.ConnecterAsync("admin");
+        var client = await Tiers(e, "AN5T" + Hasard()[..4]);
+        var a = await Livre(e, client, 10.03m);
+        var b = await Livre(e, client, 10.03m);
+        var depot = new DepotFacturation(e);
+        var facture = await depot.EmettreAsync(client, [a.Id, b.Id], DateTime.Today, false);
+        Assert.Equal(4.01m, Valeur<decimal>("select total_tva from fg.factures where id = @facture", new { facture }));
+        var avoirA = await depot.AvoirAsync(facture, [a.Id], DateTime.Today, "Erreur de prix");
+        Assert.Equal(-2.01m, Valeur<decimal>("select total_tva from fg.factures where id = @avoirA", new { avoirA }));
+        // Sans liste : « le reste » de la facture (le dossier B), et l'avoir solde la TVA restante (-2,00 et non -2,01).
+        var avoirB = await depot.AvoirAsync(facture, [], DateTime.Today, "Annulation du reste");
+        Assert.Equal(-2.00m, Valeur<decimal>("select total_tva from fg.factures where id = @avoirB", new { avoirB }));
+        Assert.Equal(0m, Valeur<decimal>("select reste from fg.v_factures_suivi where id = @facture", new { facture }));
+        // Le document (PDF, Factur-X) montre la même TVA que la base.
+        var doc = await depot.DocumentAsync(avoirB);
+        Assert.Equal(-2.00m, doc.Tva.Sum(t => t.Montant));
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => depot.AvoirAsync(facture, [], DateTime.Today, "Encore"));
+        Assert.Contains("rien à créditer", ex.Message);
+    }
 }
