@@ -16,6 +16,12 @@ public sealed record ResumeExport(int Fichiers, int Lignes, int Dossiers, int En
         || (TotalDossiersWinfret == Lignes && TotalCaWinfret is { } ca && Math.Abs(ca - CaToutesLignes) < 0.01m);
     /// <summary>Chiffre d'affaires de toutes les lignes lues, doublons compris (à comparer aux totaux de Winfret).</summary>
     public decimal CaToutesLignes { get; init; }
+
+    /// <summary>Fiches de l'export des tiers (une par code), codes présents deux fois, total donné par Winfret en bas du fichier.</summary>
+    public int Tiers { get; init; }
+    public int TiersEnDouble { get; init; }
+    public int? TotalTiersWinfret { get; init; }
+    public bool TiersConformes => TotalTiersWinfret is null || TotalTiersWinfret == Tiers + TiersEnDouble;
 }
 
 /// <summary>
@@ -28,8 +34,20 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
     private Dictionary<string, List<LigneSource>>? _donnees;
 
     public string Nom => "Winfret (exports Excel)";
-    public IReadOnlyList<Entite> EntitesLues => Entites.Exports;
-    public IReadOnlyList<string> EtapesIntegration => Entites.IntegrationExports;
+    // Les sortes de données dépendent des fichiers donnés (lus par VerifierAsync, avant la reprise) :
+    // export des tiers, exports des dossiers, ou les deux.
+    public IReadOnlyList<Entite> EntitesLues =>
+        !AvecTiers ? Entites.Exports
+        : !AvecDossiers ? [Entites.Par("tiers"), Entites.Par("controles")]
+        : [Entites.Par("tiers"), .. Entites.Exports];
+
+    public IReadOnlyList<string> EtapesIntegration =>
+        !AvecTiers ? Entites.IntegrationExports
+        : !AvecDossiers ? Entites.IntegrationTiersExport
+        : [.. Entites.IntegrationTiersExport, .. Entites.IntegrationExports];
+
+    private bool AvecTiers => Resume is { Tiers: > 0 };
+    private bool AvecDossiers => Resume is null || Resume.Lignes > 0 || Resume.Tiers == 0;
     public bool UtiliseRequetes => false;
     public ResumeExport? Resume { get; private set; }
 
@@ -105,7 +123,7 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
         {
             if (!r.Read()) continue;
             var entetes = Enumerable.Range(0, r.FieldCount).Select(i => Convert.ToString(r.GetValue(i), CultureInfo.InvariantCulture)?.Trim() ?? "").ToList();
-            if (!EstExport(entetes)) continue;
+            if (!EstExport(entetes) && !EstExportTiers(entetes)) continue;
             var lignes = new List<Dictionary<string, object?>>();
             while (r.Read())
             {
@@ -116,7 +134,8 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
             }
             return lignes;
         } while (r.NextResult());
-        throw new ErreurMetier($"Le fichier {Path.GetFileName(chemin)} n'est pas un export de la liste des dossiers de Winfret (colonnes Dossier, Do_Code, Enlevement introuvables).");
+        throw new ErreurMetier($"Le fichier {Path.GetFileName(chemin)} n'est ni un export de la liste des dossiers de Winfret (colonnes Dossier, Do_Code, Enlevement), " +
+                               "ni un export des tiers (colonnes Tiers, Nom, DO, Correspondant).");
     }
 
     public static List<Dictionary<string, object?>> LireCsv(byte[] octets)
@@ -128,8 +147,9 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
         var premiere = texte.Split('\n', 2)[0];
         var sep = new[] { ';', '\t', ',' }.OrderByDescending(c => premiere.Count(x => x == c)).First();
         var lignes = ChampsCsv(texte, sep).ToList();
-        if (lignes.Count == 0 || !EstExport(lignes[0]))
-            throw new ErreurMetier("Ce fichier n'est pas un export de la liste des dossiers de Winfret (colonnes Dossier, Do_Code, Enlevement introuvables).");
+        if (lignes.Count == 0 || (!EstExport(lignes[0]) && !EstExportTiers(lignes[0])))
+            throw new ErreurMetier("Ce fichier n'est ni un export de la liste des dossiers de Winfret (colonnes Dossier, Do_Code, Enlevement), " +
+                                   "ni un export des tiers (colonnes Tiers, Nom, DO, Correspondant).");
         var entetes = lignes[0].Select(e => e.Trim()).ToList();
         var res = new List<Dictionary<string, object?>>(lignes.Count);
         foreach (var champs in lignes.Skip(1))
@@ -171,6 +191,13 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
         var e = new HashSet<string>(entetes.Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
         return e.Contains("Dossier") && e.Contains("Do_Code") && e.Contains("Enlevement");
     }
+
+    /// <summary>Export de la liste des tiers de Winfret (feuille « TmpExportXLSTiers »).</summary>
+    public static bool EstExportTiers(IEnumerable<string> entetes)
+    {
+        var e = new HashSet<string>(entetes.Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
+        return e.Contains("Tiers") && e.Contains("Nom") && e.Contains("DO") && e.Contains("Correspondant") && !e.Contains("Dossier");
+    }
 }
 
 /// <summary>
@@ -193,6 +220,11 @@ public sealed partial class AnalyseExport
     public void AjouterFichier(IReadOnlyList<Dictionary<string, object?>> lignes, string nom = "")
     {
         _fichiers++;
+        if (lignes.Count > 0 && SourceExportWinfret.EstExportTiers(lignes[0].Keys))
+        {
+            foreach (var l in lignes) AjouterTiers(l);
+            return;
+        }
         var moisDabord = MoisDabord(lignes);
         foreach (var l in lignes) Ajouter(l, moisDabord);
     }
@@ -307,16 +339,16 @@ public sealed partial class AnalyseExport
 
     public (Dictionary<string, List<LigneSource>> Donnees, ResumeExport Resume) Terminer()
     {
-        var controles = new List<LigneSource>
-        {
-            new() { ["indicateur"] = "NB_DOSSIERS", ["valeur"] = _dossiers.Count },
-        };
+        var controles = new List<LigneSource>();
+        if (_lignes > 0 || _fiches.Count == 0) controles.Add(new() { ["indicateur"] = "NB_DOSSIERS", ["valeur"] = _dossiers.Count });
+        if (_fiches.Count > 0) controles.Add(new() { ["indicateur"] = "NB_TIERS", ["valeur"] = _fiches.Count });
         controles.AddRange(_caParAnnee.Select(kv => new LigneSource
         {
             ["indicateur"] = "CA_DOSSIERS", ["cle"] = kv.Key.ToString(CultureInfo.InvariantCulture), ["valeur"] = kv.Value,
         }));
         var donnees = new Dictionary<string, List<LigneSource>>
         {
+            ["tiers"] = _fiches.Values.ToList(),
             ["tiers_partiels"] = _tiers.Values.ToList(),
             ["dossiers"] = _dossiers,
             ["dossiers_marchandises"] = _marchandises,
@@ -326,8 +358,93 @@ public sealed partial class AnalyseExport
         var resume = new ResumeExport(_fichiers, _lignes, _dossiers.Count, _doublons, _sansNumero, _ca, _totalDossiers, _totalCa, _premiere, _derniere)
         {
             CaToutesLignes = _caLignes,
+            Tiers = _fiches.Count, TiersEnDouble = _tiersEnDouble, TotalTiersWinfret = _totalTiers,
         };
         return (donnees, resume);
+    }
+
+    // ------------------------------------------------------------------ export des tiers
+
+    private readonly Dictionary<string, LigneSource> _fiches = new(StringComparer.OrdinalIgnoreCase);
+    private int _tiersEnDouble;
+    private int? _totalTiers;
+
+    /// <summary>
+    /// Une ligne de l'export des tiers = une fiche complète. La dernière ligne (seulement la colonne « Tiers ») est le
+    /// nombre de tiers donné par Winfret. Les colonnes sans équivalent dans FG Transports sont laissées de côté.
+    /// </summary>
+    private void AjouterTiers(Dictionary<string, object?> l)
+    {
+        var code = Texte(l, "Tiers");
+        if (code is null) return;
+        if (Texte(l, "Nom") is null && Texte(l, "Pays") is null && Texte(l, "DO") is null && Texte(l, "Ville") is null)
+        {
+            if (int.TryParse(code, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) _totalTiers = (_totalTiers ?? 0) + n;
+            return;
+        }
+        if (_fiches.ContainsKey(code)) { _tiersEnDouble++; return; }
+
+        var nom = Texte(l, "Nom");
+        if (nom is not null && string.Equals(nom, code, StringComparison.OrdinalIgnoreCase)) nom = null;
+        var cp = Texte(l, "CP");
+        var bloque = Oui(l, "Fiche_Bloque");
+        var etat = Texte(l, "Etat_Tiers");
+        var memo = Texte(l, "Memo_Interne");
+        // Remarque d'état d'un tiers non bloqué (ex. « PAS D ECHANGE PALETTE ») : gardée dans le mémo interne.
+        if (!bloque && etat is not null) memo = memo is null ? $"État Winfret : {etat}" : $"{memo}\nÉtat Winfret : {etat}";
+        var (modeC, joursC, finMoisC) = Reglement(Texte(l, "Mode_ReglC"));
+        var (modeF, joursF, _) = Reglement(Texte(l, "Mode_ReglF"));
+
+        _fiches[code] = new LigneSource
+        {
+            ["cle"] = code, ["code"] = code, ["raison_sociale"] = nom ?? code,
+            ["adresse1"] = Texte(l, "Adresse1"), ["adresse2"] = Texte(l, "Adresse2"), ["adresse3"] = Texte(l, "Adresse3"),
+            ["code_postal"] = CodePostal(cp), ["ville"] = Texte(l, "Ville"),
+            // Code ISO quand Winfret le donne (« BELGIUM (BE) », lettre devant le code postal), sinon le nom (converti par la base).
+            ["pays"] = Pays(cp, Texte(l, "Pays")) ?? Texte(l, "Pays"),
+            ["telephone"] = Texte(l, "Tel"), ["portable"] = Texte(l, "Portable"), ["fax"] = Texte(l, "Fax"),
+            ["email"] = Texte(l, "Email"), ["site_web"] = Texte(l, "Http"),
+            ["siren"] = Siren(Texte(l, "Siren")), ["tva_intra"] = Texte(l, "NTVA")?.Replace(" ", "").Replace(".", "").ToUpperInvariant(),
+            ["memo_interne"] = memo, ["info_documents"] = Texte(l, "Memo_BL"),
+            ["est_donneur_ordre"] = Oui(l, "DO"), ["est_sous_traitant"] = Oui(l, "Fournisseur"),
+            ["est_chauffeur"] = Oui(l, "Chauffeur"), ["est_correspondant"] = Oui(l, "Correspondant"),
+            ["ref_facture_obligatoire"] = Oui(l, "Ref_Sur_Facture"),
+            ["mode_reglement"] = modeC, ["delai_paiement_jours"] = joursC, ["fin_de_mois"] = finMoisC,
+            ["compte_auxiliaire_client"] = Texte(l, "cpt_Cauxil"), ["compte_auxiliaire_fournisseur"] = Texte(l, "cpt_Fauxil"),
+            ["bloque"] = bloque, ["motif_blocage"] = bloque ? etat : null,
+            ["hayon_defaut"] = Oui(l, "Tiers_Hayon"), ["palettes_europe_defaut"] = Oui(l, "Tiers_PalEur"), ["adr_defaut"] = Oui(l, "Marchandises_ADR"),
+            ["service_defaut"] = Texte(l, "Service_Pdf"),
+            ["mode_reglement_fournisseur"] = modeF, ["delai_paiement_fournisseur_jours"] = joursF,
+        };
+    }
+
+    private static bool Oui(Dictionary<string, object?> l, string col)
+        => l.TryGetValue(col, out var v) && v switch
+        {
+            bool b => b,
+            double d => d != 0,
+            _ => Texte(l, col) is { } s && (s.Equals("True", StringComparison.OrdinalIgnoreCase) || s.Equals("Vrai", StringComparison.OrdinalIgnoreCase)
+                                             || s == "1" || s.Equals("Oui", StringComparison.OrdinalIgnoreCase)),
+        };
+
+    /// <summary>
+    /// Code de règlement Winfret « C030F00T » : lettre du moyen de paiement (C chèque, V virement, L LCR, T traite —
+    /// convertie par la table des conversions), nombre de jours (030), « F » = fin de mois (« 0 » = date de facture).
+    /// </summary>
+    public static (string? Mode, int? Jours, bool? FinDeMois) Reglement(string? code)
+    {
+        if (code is null) return (null, null, null);
+        var m = CodeReglement().Match(code.Trim().ToUpperInvariant());
+        if (!m.Success) return (null, null, null);
+        return (m.Groups[1].Value, int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), m.Groups[3].Value == "F");
+    }
+
+    /// <summary>SIREN (9 chiffres) ; un SIRET (14 chiffres) donne son SIREN. Sinon la valeur est gardée telle quelle.</summary>
+    public static string? Siren(string? brut)
+    {
+        if (brut is null) return null;
+        var chiffres = new string(brut.Where(char.IsDigit).ToArray());
+        return chiffres.Length switch { 9 => chiffres, 14 => chiffres[..9], _ => brut.Trim() };
     }
 
     // ------------------------------------------------------------------ petites conversions
@@ -426,6 +543,9 @@ public sealed partial class AnalyseExport
 
     [GeneratedRegex(@"\(([A-Za-z]{2})\)")]
     private static partial Regex ParenthesesPays();
+
+    [GeneratedRegex(@"^([A-Z])(\d{3})([F0])\d{2}[A-Z]$")]
+    private static partial Regex CodeReglement();
 
     [GeneratedRegex(@"^(\d{1,2})/(\d{1,2})/\d{4}")]
     private static partial Regex DateTexte();

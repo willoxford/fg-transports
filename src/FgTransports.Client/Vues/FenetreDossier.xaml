@@ -120,18 +120,18 @@
                                     <TextBlock Grid.Column="2" Text="Service" Style="{StaticResource LibelleObligatoire}" />
                                     <ComboBox x:Name="ChampService" Grid.Column="3" DisplayMemberPath="Code" SelectedValuePath="Id" SelectedValue="{Binding ServiceId}" />
                                     <TextBlock Grid.Row="1" Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
-                                    <c:SelecteurTiers x:Name="ChampDonneurOrdre" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
+                                    <c:SelecteurTiers x:Name="ChampDonneurOrdre" RefuseTiersBloques="True" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
                                     <TextBlock Grid.Row="2" Text="Expéditeur" Style="{StaticResource LibelleObligatoire}" />
                                     <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3">
                                         <Button x:Name="BoutonTransformerExp" DockPanel.Dock="Right" Content="→ tiers" MinWidth="0" Visibility="Collapsed"
                                                 ToolTip="Transformer cette adresse ponctuelle en fiche tiers" Click="TransformerExp_Click" />
-                                        <c:SelecteurTiers x:Name="ChampExpediteur" Margin="0,2" AccepteAdressePonctuelle="True" />
+                                        <c:SelecteurTiers x:Name="ChampExpediteur" RefuseTiersBloques="True" Margin="0,2" AccepteAdressePonctuelle="True" />
                                     </DockPanel>
                                     <TextBlock Grid.Row="3" Text="Destinataire" Style="{StaticResource LibelleObligatoire}" />
                                     <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3">
                                         <Button x:Name="BoutonTransformerDes" DockPanel.Dock="Right" Content="→ tiers" MinWidth="0" Visibility="Collapsed"
                                                 ToolTip="Transformer cette adresse ponctuelle en fiche tiers" Click="TransformerDes_Click" />
-                                        <c:SelecteurTiers x:Name="ChampDestinataire" Margin="0,2" AccepteAdressePonctuelle="True" />
+                                        <c:SelecteurTiers x:Name="ChampDestinataire" RefuseTiersBloques="True" Margin="0,2" AccepteAdressePonctuelle="True" />
                                     </DockPanel>
                                 </Grid>
                             </Border>
@@ -256,9 +256,9 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="120" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Enlèvement par" Style="{StaticResource Libelle}" />
-                                    <c:SelecteurTiers x:Name="ChampEnlevementPar" Grid.Column="1" Margin="0,2" />
+                                    <c:SelecteurTiers x:Name="ChampEnlevementPar" RefuseTiersBloques="True" Grid.Column="1" Margin="0,2" />
                                     <TextBlock Grid.Row="1" Text="Livraison par" Style="{StaticResource Libelle}" />
-                                    <c:SelecteurTiers x:Name="ChampLivraisonPar" Grid.Row="1" Grid.Column="1" Margin="0,2" />
+                                    <c:SelecteurTiers x:Name="ChampLivraisonPar" RefuseTiersBloques="True" Grid.Row="1" Grid.Column="1" Margin="0,2" />
                                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
                                         <CheckBox Content="Transbordement" IsChecked="{Binding Transbordement}"
                                                   ToolTip="Quel que soit le service, se fier à « Enlèvement par » et « Livraison par »" />

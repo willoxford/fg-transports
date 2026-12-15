@@ -28,6 +28,12 @@ public partial class SelecteurTiers : UserControl
     /// <summary>Vrai pour un expéditeur ou un destinataire ; jamais pour le donneur d'ordre.</summary>
     public bool AccepteAdressePonctuelle { get; set; }
 
+    /// <summary>
+    /// Vrai dans un dossier : un tiers bloqué (par la Compta ou le Secrétariat) ne peut pas y être choisi.
+    /// Un tiers déjà présent dans un dossier enregistré reste affiché : seul un nouveau choix est refusé.
+    /// </summary>
+    public bool RefuseTiersBloques { get; set; }
+
     public TiersLigne? TiersChoisi { get; private set; }
     public AdressePonctuelle? AdressePonctuelle { get; private set; }
 
@@ -48,11 +54,28 @@ public partial class SelecteurTiers : UserControl
         _miseAJourInterne = true;
         Saisie.Text = t?.Code ?? "";
         _miseAJourInterne = false;
-        Libelle.Text = t is null ? "" : $"{t.RaisonSociale} — {t.CodePostal} {t.Ville}";
-        Libelle.ToolTip = t?.InfoInfobulle ?? Libelle.Text;
-        Libelle.Foreground = (System.Windows.Media.Brush)FindResource("Texte");
+        Libelle.Text = t is null ? "" : $"{t.RaisonSociale} — {t.CodePostal} {t.Ville}" + (t.Bloque ? "  — BLOQUÉ" : "");
+        Libelle.ToolTip = t is { Bloque: true } ? $"Tiers bloqué{(string.IsNullOrWhiteSpace(t.MotifBlocage) ? "" : " : " + t.MotifBlocage)}" : t?.InfoInfobulle ?? Libelle.Text;
+        Libelle.Foreground = (System.Windows.Media.Brush)FindResource(t is { Bloque: true } ? "Danger" : "Texte");
         Propositions.IsOpen = false;
         TiersChange?.Invoke();
+    }
+
+    /// <summary>Choix fait par l'utilisateur : refusé (message bloquant) si le tiers est bloqué et que le champ les refuse.</summary>
+    private bool ChoisirSaisi(TiersLigne t)
+    {
+        if (RefuseTiersBloques && t.Bloque)
+        {
+            Propositions.IsOpen = false;
+            var motif = string.IsNullOrWhiteSpace(t.MotifBlocage) ? "" : $"\n\nMotif : {t.MotifBlocage}";
+            Dialogues.Erreur($"Le tiers {t.Code} ({t.RaisonSociale}) est bloqué : il ne peut pas être pris dans un dossier.{motif}\n\nVoyez avec la Compta ou le Secrétariat.");
+            Choisir(TiersChoisi is { } avant && avant.Id != t.Id ? avant : null);
+            Saisie.Focus();
+            Saisie.SelectAll();
+            return false;
+        }
+        Choisir(t);
+        return true;
     }
 
     /// <summary>Double-clic sur le code ou le nom : ouvre la fiche du tiers choisi (pour la consulter ou la modifier).</summary>
@@ -166,12 +189,12 @@ public partial class SelecteurTiers : UserControl
             }
             return;
         }
-        if (Propositions.IsOpen && Liste.SelectedItem is TiersLigne s) { Choisir(s); Avancer(); return; }
+        if (Propositions.IsOpen && Liste.SelectedItem is TiersLigne s) { if (ChoisirSaisi(s)) Avancer(); return; }
         if (TiersChoisi is not null && TiersChoisi.Code == Saisie.Text.Trim()) { Avancer(); return; }
         if (Saisie.Text.Trim().Length == 0) { Choisir(null); Avancer(); return; }
         var r = await RechercherAsync(true);
         var exact = r.FirstOrDefault(t => t.Code == Saisie.Text.Trim());
-        if (exact is not null || r.Count == 1) { Choisir(exact ?? r[0]); Avancer(); }
+        if (exact is not null || r.Count == 1) { if (ChoisirSaisi(exact ?? r[0])) Avancer(); }
     }
 
     private void Avancer() => Saisie.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
@@ -181,7 +204,7 @@ public partial class SelecteurTiers : UserControl
         if (e.Key == Key.Enter && Liste.SelectedItem is TiersLigne t)
         {
             e.Handled = true;
-            Choisir(t);
+            if (!ChoisirSaisi(t)) return;
             Saisie.Focus();
             Avancer();
         }
@@ -199,7 +222,7 @@ public partial class SelecteurTiers : UserControl
         if (e.OriginalSource is not DependencyObject o
             || ItemsControl.ContainerFromElement(Liste, o) is not ListBoxItem { DataContext: TiersLigne t }) return;
         e.Handled = true;
-        Choisir(t);
+        if (!ChoisirSaisi(t)) return;
         Saisie.Focus();
         Avancer();
     }

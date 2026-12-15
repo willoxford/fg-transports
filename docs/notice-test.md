@@ -720,3 +720,16 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
 2. Avoir sur le premier dossier seulement : TVA −2,01 €. Puis avoir « sur le reste » (sans choisir de dossier) :
    TVA −2,00 €. Suivi des factures : la facture d'origine est soldée à 0,00 € (avant, un centime restait).
 3. Après un avoir partiel, un avoir « sur le reste » reprend aussi les lignes sans dossier (factures reprises).
+
+41. TIERS BLOQUÉS ET REPRISE DES TIERS WINFRET (version 1.41.0)
+1. En exploitation (JORDAN) : ouvrez une fiche tiers, onglet de l'état : la case « Bloqué » et son motif sont grisés.
+2. En Compta : cochez « Bloqué » sur un client avec le motif « Impayés », enregistrez.
+3. En exploitation : nouveau dossier, tapez le code de ce client en donneur d'ordre puis Entrée : un message bloquant
+   indique qu'il est bloqué et pourquoi, et le client n'est pas pris. Pareil en expéditeur ou destinataire.
+   Un ancien dossier de ce client s'ouvre et s'enregistre normalement ; son nom s'affiche en rouge « BLOQUÉ ».
+4. Administrateur : Paramètres › Reprise Winfret › « Reprendre depuis les exports Excel de Winfret (tiers, dossiers) » :
+   choisissez l'export de la liste des tiers. Le message annonce le nombre de fiches et vérifie le total de Winfret.
+   Après la reprise : les tiers bloqués dans Winfret sont bloqués avec leur remarque ; les comptes 411/401, le SIREN,
+   la TVA et le mode de règlement (ex. chèque à 30 jours fin de mois) sont sur les fiches.
+5. Puis « Doublons » : les groupes très probables sont cochés d'office ; après « Fusionner les groupes cochés », une
+   fiche absorbée qui était bloquée laisse la fiche gardée bloquée, et son compte client est noté au mémo interne.

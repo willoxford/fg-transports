@@ -188,7 +188,7 @@ public partial class EcranReprise : UserControl
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Choisir les exports de la liste des dossiers Winfret (vous pouvez en choisir plusieurs)",
+            Title = "Choisir les exports Winfret : liste des tiers et/ou liste des dossiers (vous pouvez en choisir plusieurs)",
             Filter = "Exports Winfret (*.xls;*.xlsx;*.csv)|*.xls;*.xlsx;*.csv|Tous les fichiers (*.*)|*.*",
             Multiselect = true,
         };
@@ -205,6 +205,23 @@ public partial class EcranReprise : UserControl
         finally { BoutonExports.IsEnabled = true; }
         Progression.Text = "";
         if (r is null) return;
+        var tiers = r.Tiers == 0 ? "" :
+            $"Tiers : {r.Tiers:N0} fiches" + (r.TiersEnDouble > 0 ? $" ({r.TiersEnDouble:N0} code(s) en double : repris une seule fois)" : "") + ". " +
+            (r.TotalTiersWinfret is null ? "" : r.TiersConformes
+                ? "Le nombre donné par Winfret en bas du fichier correspond.\n"
+                : $"ATTENTION : Winfret annonce {r.TotalTiersWinfret:N0} tiers en bas du fichier, {r.Tiers + r.TiersEnDouble:N0} ont été lus.\n") +
+            "Les doublons se traitent ensuite avec « Doublons » (rien n'est fusionné tout seul).\n\n";
+        if (r.Lignes == 0 && r.Tiers > 0)
+        {
+            if (!Dialogues.Confirmer(
+                    $"{r.Fichiers} fichier(s) lu(s).\n\n{tiers}" +
+                    "Lancer la reprise des tiers ?\n\n" +
+                    "Le fichier est seulement lu. Un tiers déjà repris est mis à jour avec la fiche de Winfret, sans rien doubler. " +
+                    "Les tiers bloqués dans Winfret arrivent bloqués, avec leur remarque comme motif. Cela peut durer quelques minutes.",
+                    "Reprise des tiers Winfret")) return;
+            await LancerAsync(src);
+            return;
+        }
         var periode = r.PremiereDate is { } p1 && r.DerniereDate is { } p2 ? $"du {p1:dd/MM/yyyy} au {p2:dd/MM/yyyy}" : "";
         var controle = r.TotalDossiersWinfret is null
             ? "Aucune ligne de total Winfret trouvée en bas des fichiers : le contrôle se fera sur les lignes lues."
@@ -213,7 +230,7 @@ public partial class EcranReprise : UserControl
                 : $"ATTENTION : les totaux de Winfret ({r.TotalDossiersWinfret:N0} dossiers, {r.TotalCaWinfret:N2} €) ne correspondent pas à ce qui a été lu " +
                   $"({r.Lignes:N0} lignes, {r.CaToutesLignes:N2} €). Un fichier est peut-être coupé.";
         if (!Dialogues.Confirmer(
-                $"{r.Fichiers} fichier(s) lu(s) : {r.Dossiers:N0} dossiers {periode}, chiffre d'affaires {r.ChiffreAffaires:N2} € HT." +
+                $"{r.Fichiers} fichier(s) lu(s) : {tiers}{r.Dossiers:N0} dossiers {periode}, chiffre d'affaires {r.ChiffreAffaires:N2} € HT." +
                 (r.EnDouble > 0 ? $"\n{r.EnDouble:N0} dossier(s) présent(s) dans deux fichiers : repris une seule fois." : "") +
                 (r.SansNumero > 0 ? $"\n{r.SansNumero:N0} ligne(s) sans numéro de dossier : ignorée(s)." : "") +
                 $"\n\n{controle}\n\n" +

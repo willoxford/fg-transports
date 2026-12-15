@@ -260,6 +260,10 @@ public partial class FenetreTiers : Window, IEnregistrable
         BoutonEnregistrer.IsEnabled = editable && !_lectureSeule;
         if (!editable) BoutonEnregistrer.ToolTip = "Vous n'avez pas le droit de modifier les tiers.";
         AppliquerLectureSeule();
+        // Bloquer ou débloquer : droit à part (Compta et Secrétariat par défaut), contrôlé aussi par la base.
+        var peutBloquer = _ctx is not null && _ctx.Droits.A(Droits.TiersBloquer);
+        CaseBloque.IsEnabled = ChampMotifBlocage.IsEnabled = peutBloquer && !_lectureSeule;
+        if (!peutBloquer) CaseBloque.ToolTip = ChampMotifBlocage.ToolTip = "Seules la Compta et le Secrétariat peuvent bloquer ou débloquer un tiers.";
     }
 
     // ------------------------------------------------------------------ code tiers et doublons

@@ -104,7 +104,8 @@ Règles :
 - Seuls **Compta et Secrétariat** peuvent :
   - toucher un dossier déjà facturé (le débloquer, le corriger, faire un avoir) ;
   - émettre des factures ;
-  - modifier un RIB.
+  - modifier un RIB ;
+  - **bloquer ou débloquer un tiers** (décision du 15/12/2026). Un tiers bloqué ne peut pas être pris dans un dossier : un message bloquant l'empêche et donne le motif du blocage.
 - Chaque dossier et chaque groupage garde son **« Poste »**, c'est-à-dire l'utilisateur qui l'a créé.
 - **Journal d'audit non modifiable** : qui a créé, modifié ou supprimé quoi, et quand. Il couvre les dossiers, groupages, factures, règlements, RIB, hausses gasoil, fusions de tiers et exports.
 - **Verrou** (décision du 11/12/2026) : le premier qui ouvre un **dossier, un groupage ou une fiche tiers** en a la main. Les autres l'ouvrent **en lecture seule**, avec « Ouvert par X », comme un fichier Word déjà ouvert. Le verrou **ne se libère jamais avec le temps** : seulement quand la personne ferme la fiche ou le logiciel (ou si son PC s'arrête). Au besoin, on va voir la personne.

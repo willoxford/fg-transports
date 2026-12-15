@@ -81,7 +81,8 @@ public sealed class DepotReprise(Base b)
             try
             {
                 return await c.ExecuteScalarAsync<string>(new CommandDefinition(
-                    Entites.EtapeExports(entite) ? "select fg.reprise_integrer_exports(@execution, @entite)::text" : "select fg.reprise_integrer(@execution, @entite)::text",
+                    entite == "tiers_complements" ? "select fg.reprise_tiers_complements(@execution)::text"
+                    : Entites.EtapeExports(entite) ? "select fg.reprise_integrer_exports(@execution, @entite)::text" : "select fg.reprise_integrer(@execution, @entite)::text",
                     new { execution, entite }, commandTimeout: 0, cancellationToken: ct));
             }
             finally { await c.ExecuteAsync("reset enable_seqscan; reset jit"); }

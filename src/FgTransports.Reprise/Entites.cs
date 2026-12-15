@@ -40,7 +40,9 @@ public static class Entites
           "telephone, portable, fax, email, email_facturation, site_web, siren, tva_intra, ape, contact, horaires, memo_interne, info_documents, " +
           "est_donneur_ordre, est_sous_traitant, est_chauffeur, est_correspondant, ref_facture_obligatoire, delai_paiement_jours, fin_de_mois, " +
           "mode_reglement, compte_general_client, compte_auxiliaire_client, compte_general_fournisseur, compte_auxiliaire_fournisseur, " +
-          "latitude, longitude, actif, date_creation"),
+          "latitude, longitude, actif, date_creation, " +
+          // complétés par l'étape « tiers_complements » (export Excel des tiers)
+          "bloque, motif_blocage, hayon_defaut, palettes_europe_defaut, adr_defaut, service_defaut, mode_reglement_fournisseur, delai_paiement_fournisseur_jours"),
         E("dossiers", "Dossiers", "cle, donneur_code",
           "numero, agence, sens, service, terme, expediteur_code, exp_nom, exp_adresse1, exp_adresse2, exp_cp, exp_ville, exp_pays, " +
           "destinataire_code, des_nom, des_adresse1, des_adresse2, des_cp, des_ville, des_pays, quantite, poids_kg, poids_taxable_kg, ml, volume_m3, " +
@@ -85,6 +87,13 @@ public static class Entites
     ];
 
     /// <summary>
+    /// Export Excel des tiers de Winfret (fiches complètes) : il passe avant les tiers des exports de dossiers, qui ne font
+    /// alors que se relier aux fiches complètes. Seul, il ne fait pas l'étape « fin » : sans dossiers repris, tous les
+    /// tiers paraîtraient inactifs.
+    /// </summary>
+    public static readonly IReadOnlyList<string> IntegrationTiersExport = ["tiers", "tiers_complements"];
+
+    /// <summary>
     /// Ce dont chaque étape d'intégration a besoin : les données lues (une lecture ratée l'empêche) et les étapes précédentes
     /// (une étape sautée l'empêche aussi). Sans cela, une lecture ratée des lignes de factures donnerait des factures vides,
     /// figées pour toujours.
@@ -99,6 +108,7 @@ public static class Entites
         ["reglements"] = ["reglements", "reglements_affectations", "factures"],
         ["palettes_soldes"] = ["palettes_soldes", "tiers"],
         ["preparer_exports"] = ["tiers_partiels", "dossiers"],
+        ["tiers_complements"] = ["tiers"],
         ["finir_exports"] = ["preparer_exports", "dossiers"],
         ["fin"] = ["tiers", "dossiers", "factures"],
     };
@@ -131,6 +141,7 @@ public static class Entites
         "fin" => "Finitions (tiers inactifs, numérotation)",
         "preparer_exports" => "Vérification des numéros de dossiers",
         "finir_exports" => "Historique déjà facturé dans Winfret, numérotation",
+        "tiers_complements" => "Tiers : blocage, valeurs par défaut, règlement fournisseur",
         _ => "Intégration : " + Par(code).Libelle,
     };
 

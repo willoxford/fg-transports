@@ -518,6 +518,31 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.41.0 (migrations 0047 et 0048 — tiers bloqués, reprise de l'export des tiers)
+- Droit `tiers.bloquer` (Compta et Secrétariat par défaut, réglable par type de compte). Déclencheur `b_blocage_droit`
+  sur `fg.tiers` : changer `bloque` ou `motif_blocage` sans ce droit est refusé (sauf reprise et fusion).
+- Déclencheur `b_tiers_bloques` sur `fg.dossiers` : un tiers bloqué ne peut pas devenir donneur d'ordre, expéditeur,
+  destinataire, enlèvement par ou livraison par (message avec le motif, `fg.tiers_bloque_message`). Seul un changement
+  de tiers est contrôlé : un dossier qui l'avait déjà reste modifiable. Écran : `SelecteurTiers.RefuseTiersBloques`
+  (champs tiers de la fiche dossier) refuse le choix avec un message bloquant et affiche « BLOQUÉ » en rouge.
+- `fusionner_tiers` : la fiche gardée devient bloquée si l'absorbée l'était (motifs réunis) ; SIREN, TVA, comptes
+  comptables, téléphone, portable, fax et e-mails vides sont complétés par l'absorbée ; deux comptes auxiliaires
+  différents, ou un mémo de l'absorbée : notés dans le mémo interne de la fiche gardée.
+- Reprise : `SourceExportWinfret` reconnaît aussi l'export de la liste des tiers (`TmpExportXLSTiers`, 60 colonnes ;
+  colonnes Tiers, Nom, DO, Correspondant). Une ligne = une fiche complète (entité `tiers`) ; dernière ligne = nombre de
+  tiers donné par Winfret (contrôle `NB_TIERS`). Correspondances : Fournisseur → sous-traitant, DO → donneur d'ordre,
+  NTVA → TVA, SIRET → SIREN, cpt_Cauxil / cpt_Fauxil → comptes auxiliaires, Memo_BL → infos documents,
+  Fiche_Bloque + Etat_Tiers → blocage et motif (remarque d'un tiers non bloqué → mémo interne), code de règlement
+  « C030F00T » → lettre du moyen (convertie par `reprise_conversions`, domaine MODE_REGLEMENT : C chèque, V virement,
+  L LCR, T traite), délai (030) et fin de mois (F). Colonnes laissées de côté (sans équivalent ou inutilisées) :
+  Lieu, Prospect, Compagnie, affacturage (Facto_C, plus utilisé), devises, articles par défaut, Fond, Info4, Solde_C.
+- Étape `tiers_complements` (`fg.reprise_tiers_complements`) après `tiers` : blocage, hayon / palettes Europe / ADR
+  par défaut, service par défaut (conversion SERVICE, AFFT → AFFRETEMENT), mode et délai de règlement fournisseur.
+  Seul, l'export des tiers ne fait pas l'étape `fin` (sans dossiers repris, tous les tiers deviendraient inactifs) ;
+  avec des exports de dossiers, il passe avant eux (les tiers des dossiers se relient aux fiches complètes).
+- Essai sur l'export réel (en mémoire, rien d'enregistré) : 59 659 fiches lues en 3 s, total Winfret conforme ;
+  4 817 groupes de doublons probables (13 277 tiers) trouvés en 30 s.
+
 ### Version 1.40.0 (migration 0046 — TVA des avoirs)
 - Nouvelle table `fg.factures_tva` (facture, taux, base, montant) remplie par `facture_totaliser` à l'émission et figée
   ensuite (déclencheur d'immuabilité). Un avoir qui solde un taux (base d'origine moins tous ses avoirs = 0) prend

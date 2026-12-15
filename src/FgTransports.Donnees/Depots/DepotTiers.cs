@@ -25,6 +25,7 @@ public sealed class TiersLigne
     public bool EstAgence { get; set; }
     public bool Actif { get; set; }
     public bool Bloque { get; set; }
+    public string? MotifBlocage { get; set; }
     public string? InfoInfobulle { get; set; }
     public string? FusionneDansCode { get; set; }
     public DateTime CreeLe { get; set; }
@@ -95,7 +96,7 @@ public sealed class DepotTiers(Base b)
     private const string SqlListe = """
         select t.id, t.code, t.raison_sociale, t.adresse1, t.code_postal, t.ville, t.pays_code, t.telephone, t.email, t.siren, t.tva_intra,
                t.est_donneur_ordre, t.est_sous_traitant, t.est_chauffeur, t.est_correspondant, t.est_agence,
-               t.actif, t.bloque, t.info_infobulle, f.code as fusionne_dans_code, t.cree_le
+               t.actif, t.bloque, t.motif_blocage, t.info_infobulle, f.code as fusionne_dans_code, t.cree_le
           from fg.tiers t left join fg.tiers f on f.id = t.fusionne_dans_id
         """;
 
