@@ -127,7 +127,7 @@ public static class OutilsWindows
                 using var p = Process.GetProcessById(pid);
                 if (p.ProcessName.Equals("FgPoste", StringComparison.OrdinalIgnoreCase) && p.Id != Environment.ProcessId)
                 {
-                    p.Kill();
+                    p.Kill(entireProcessTree: true);   // et la copie pg_dump en cours, qui sinon continuerait seule
                     p.WaitForExit(10_000);
                 }
             }
@@ -139,7 +139,7 @@ public static class OutilsWindows
             foreach (var p in Process.GetProcessesByName("FgPoste"))
             {
                 if (p.Id == Environment.ProcessId) continue;
-                try { p.Kill(); p.WaitForExit(10_000); } catch { }
+                try { p.Kill(entireProcessTree: true); p.WaitForExit(10_000); } catch { }
             }
         }
         return true;
@@ -198,5 +198,22 @@ public static class OutilsWindows
         }
     }
 
-    public static string Telechargements => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    /// <summary>Dossier « Téléchargements » réglé dans Windows (il peut avoir été déplacé, sur D: par exemple).</summary>
+    public static string Telechargements
+    {
+        get
+        {
+            try
+            {
+                if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out var chemin) == 0
+                    && !string.IsNullOrWhiteSpace(chemin)) return chemin;
+            }
+            catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { }
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHGetKnownFolderPath(Guid rfid, uint dwFlags, IntPtr hToken,
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] out string pszPath);
 }

@@ -10,7 +10,7 @@
  ┌───────────────────────────────┐                        ┌────────────────────────────────────────┐
  │ FgTransports.exe (lanceur)    │── copie la version ───▶│ \\SERVEUR\FgTransports                  │
  │   └ FgTransports.Client.exe   │   active au démarrage  │   versions\1.0.0\…  versions\version.json│
- │       (WPF, .NET 8)           │                        │   connexion.json   Documents\  Sauvegardes\│
+ │       (WPF, .NET 10)          │                        │   connexion.json   Documents\  Sauvegardes\│
  │                               │── SQL (port 5432) ────▶│ PostgreSQL 16 : base « fgtransports »   │
  │                               │◀─ LISTEN/NOTIFY ───────│   (temps réel)                          │
  └───────────────────────────────┘                        │ Service « FG Transports - Sauvegarde »  │
@@ -363,7 +363,7 @@ Registre : `.security-audit/` (constats, corrections, preuves). Rapport design :
   copie nettoyé, chemin contenu dans le dossier des documents) ; contrainte `documents_chemin_range` en base.
 - **Mise à jour** : téléchargement limité à `github.com/willoxford/fg-transports/releases/download/`, empreinte SHA-256
   comparée au `digest` publié par GitHub pour le fichier ; fichier local non vérifiable installé seulement après accord.
-- **Dépendances** : `System.IO.Packaging` 8.0.1 imposé (ClosedXML tirait la 6.0.0 vulnérable).
+- **Dépendances** : `System.IO.Packaging` imposé (8.0.1 à l'époque, 10.0.16 depuis .NET 10) (ClosedXML tirait la 6.0.0 vulnérable).
 - **CI** : écriture sur le dépôt réservée à l'étape de publication.
 - Restent à faire **au passage serveur** : certificat PostgreSQL et `Ssl = Require`, droits du dossier de configuration.
 
@@ -517,6 +517,34 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
 - **Conditions de paiement (P12).** `RegleFacturation.Conditions` remplace `{echeance}` dans `facture.conditions` par
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
+
+### Version 1.44.0 (migration 0051 — corrections de l'audit de nuit n°6)
+Rapport : `docs/audits/2026-12-audit-nuit-6.md`.
+- **Fusion et tiers bloqués** : `dossier_tiers_bloques` laisse passer les écritures de la fusion (`fg.en_fusion_tiers()`) :
+  rattacher des dossiers à une fiche gardée bloquée n'est pas un choix de tiers. `fusionner_tiers` retire sa marque de
+  `fusion_transactions` en fin de fonction (elle restait valable jusqu'à la fin de la transaction).
+  `DepotTiers.FusionnerGroupeAsync` fusionne un groupe dans une seule transaction (tout ou rien).
+- **Identifiants « bidon »** : `Identifiants.SirenComparable` / `TvaComparable` (SIREN valide et pas un seul chiffre répété ;
+  TVA valide, avec des chiffres) servent aux deux recherches de doublons. Clé « code » de la recherche rapide : 3 caractères
+  (les codes sont proches dès 3 caractères communs). Le test d'équivalence couvre codes courts, accents, valeurs bidon.
+- **Reprise de l'export des tiers** : `AnalyseExport` retire d'une fiche les champs dont la colonne est absente du fichier
+  (`ColonnesDesChamps`), et `ResumeExport.ColonnesTiersAbsentes` les liste. L'étape `tiers` de `reprise_integrer` n'écrit
+  une colonne que si la clé est présente dans la ligne (`case when j ? 'cle' …`) : la reprise par la base donne toujours
+  toutes les clés (valeurs nulles comprises), rien ne change pour elle. Zéros de tête remis (code postal 4 chiffres et SIREN
+  8 chiffres lus comme nombres). « -1 » et « O » valent « oui ».
+- **Claude et la hausse gasoil** : `claude_sans_facturation` laisse passer les écritures faites par les déclencheurs de la base
+  (`pg_trigger_depth() > 1`) et la suppression d'une ligne de hausse (refaite aussitôt). L'ajout de lignes n'est permis qu'à un
+  dossier créé dans la même opération (`xmin` **et** `cree_le = now()`).
+- **Écrans** : `SelecteurTiers.Choisir` (chargement par le programme) retient le tiers déjà enregistré, qui peut être re-choisi
+  même bloqué ; le bouton « + » passe par le contrôle du blocage. `FenetreDossier.RetirerTiersBloquesDeLaCopie` à la
+  duplication. `EcranReprise` : fusion des groupes cochés sans arrêt au premier échec.
+- **Poste** : `ReinitialiserAsync` remet la copie de sécurité en cas d'échec ; `CopieAvantImpossibleException` permet de
+  restaurer sans copie (après confirmation) quand la base est absente ou abîmée ; bouton « Choisir un autre fichier… » ;
+  `RevenirAsync` écrit l'état avant de recopier l'outil ; planificateur arrêté avec ses processus enfants (pg_dump) ;
+  `Telechargements` lu par `SHGetKnownFolderPath` ; `pg_terminate_backend(pid, 5000)` avant l'échange de bases.
+  `Restauration` (FgOutils) supprime la base cible si la restauration échoue ou est refusée.
+- **Npgsql** : `GssEncryptionMode = Disable` (pas de tentative Kerberos à chaque connexion), `TimeSpanTypeHandler`
+  (`time` → `TimeSpan`).
 
 ### Version 1.43.0 (migration 0050 — corrections de l'audit de sécurité R2)
 Registre : `.security-audit/` (SEC-014 à SEC-033). Principe rappelé : chaque poste connaît le mot de passe de `fg_app`,

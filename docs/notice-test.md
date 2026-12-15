@@ -756,3 +756,15 @@ Rien ne change dans les écrans. Vérifiez que tout marche comme avant, et quelq
    « Mode protégé » (cliquez « Activer la modification » si besoin). Un fichier .docm ou .xlsm est refusé.
 6. « Sauvegarder » puis « Restaurer une sauvegarde » : tout revient, comme avant.
 
+44. CORRECTIONS DE L'AUDIT DE NUIT N°6 (version 1.44.0)
+Rien ne change dans les écrans habituels. À vérifier :
+1. « Mettre à jour », puis lancez FG Transports : connexion, un dossier, une facture, comme d'habitude.
+2. Tiers bloqué : ouvrez un dossier enregistré dont le client a été bloqué depuis. Effacez son code et retapez-le,
+   Entrée : le client reste (pas de message). Faites « Dupliquer » sur ce dossier : un message dit que le client est
+   bloqué et le champ est vidé.
+3. Reprise Winfret › Doublons (après avoir repris l'export des tiers) : cochez quelques groupes et « Fusionner les groupes
+   cochés ». Si un groupe ne peut pas être fusionné, un message le dit à la fin ; les autres sont faits.
+4. Si vous rejouez l'export des tiers : ce que vous avez saisi dans FG Transports et qui n'est pas dans l'export
+   (contact, horaires, adresse de facturation…) reste en place.
+5. « Restaurer une sauvegarde » : le bouton « Choisir un autre fichier… » permet de prendre une sauvegarde rangée
+   ailleurs (par exemple « FG Transports - copie des données de test » dans Documents).

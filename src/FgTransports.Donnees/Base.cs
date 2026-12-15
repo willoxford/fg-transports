@@ -38,16 +38,37 @@ internal sealed class DateTimeTypeHandler : SqlMapper.TypeHandler<DateTime>
     }
 }
 
+/// <summary>
+/// Même chose pour <c>time</c> (lu comme <see cref="TimeOnly"/> depuis Npgsql 10) : le logiciel travaille en
+/// <see cref="TimeSpan"/>. Aucune colonne <c>time</c> aujourd'hui ; le convertisseur évite le piège le jour où il y en aura.
+/// </summary>
+internal sealed class TimeSpanTypeHandler : SqlMapper.TypeHandler<TimeSpan>
+{
+    public override TimeSpan Parse(object value) => value switch
+    {
+        TimeOnly t => t.ToTimeSpan(),
+        TimeSpan ts => ts,
+        _ => TimeSpan.Parse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture)!, System.Globalization.CultureInfo.InvariantCulture),
+    };
+
+    public override void SetValue(IDbDataParameter parameter, TimeSpan value) => parameter.Value = value;
+}
+
 /// <summary>Réglages de Dapper, faits une seule fois au chargement de la bibliothèque.</summary>
 internal static class ReglagesDapper
 {
+    // Voulu : les réglages doivent être en place avant toute lecture faite par cette bibliothèque, quel que soit le
+    // programme qui l'utilise (logiciel, outils, sauvegarde, FgClaude).
+#pragma warning disable CA2255
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Appliquer()
     {
         DefaultTypeMap.MatchNamesWithUnderscores = true;
         SqlMapper.AddTypeHandler(new JsonTypeHandler<Domaine.Tiers.AdressePonctuelle>());
         SqlMapper.AddTypeHandler(new DateTimeTypeHandler());
+        SqlMapper.AddTypeHandler(new TimeSpanTypeHandler());
     }
+#pragma warning restore CA2255
 }
 
 /// <summary>L'utilisateur connecté et ses droits.</summary>

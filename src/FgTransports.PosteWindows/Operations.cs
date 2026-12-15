@@ -79,10 +79,10 @@ public static class Operations
     }
 
     /// <summary>Les sauvegardes programmées sont suspendues pendant une restauration ou une réinitialisation.</summary>
-    public static async Task RestaurerAsync(InstallationLocale inst, string fichier, IProgress<string> p)
+    public static async Task RestaurerAsync(InstallationLocale inst, string fichier, IProgress<string> p, bool sansCopieAvant = false)
     {
         var relancer = OutilsWindows.ArreterPlanificateur(inst);
-        try { await new GestionnaireLocal(inst).RestaurerAsync(fichier, p); }
+        try { await new GestionnaireLocal(inst).RestaurerAsync(fichier, p, sansCopieAvant: sansCopieAvant); }
         finally { if (relancer) OutilsWindows.DemarrerPlanificateur(inst); }
     }
 

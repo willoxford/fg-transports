@@ -8,12 +8,43 @@ public class RechercheDoublonsTiersTests
     private static EmpreinteTiers T(long id, string code, string nom, string cp, string ville, string? siren = null, string? tva = null)
         => new(id, code, nom, null, cp, ville, "FR", siren, tva);
 
+    /// <summary>SIREN inventés mais valides (clé de Luhn), pour que la TVA et le SIREN soient pris en compte.</summary>
+    private static readonly string[] SirensValides = Enumerable.Range(100000000, 400).Select(n => n.ToString())
+        .Where(Identifiants.SirenValide).Take(30).ToArray();
+
+    private static string TvaDe(string siren) => $"FR{(12 + 3 * (long.Parse(siren) % 97)) % 97:00}{siren}";
+
+    [Theory]
+    [InlineData(null, "NEANT", null, "néant")]
+    [InlineData(null, "EN COURS", null, "en cours")]
+    [InlineData(null, "FR00000000000", null, "FR 00 000000000")]
+    [InlineData("000000000", null, "000 000 000", null)]
+    [InlineData("123456789", null, "123456789", null)]
+    public void Un_siren_ou_une_tva_bidon_ne_fait_pas_un_doublon(string? sirenA, string? tvaA, string? sirenB, string? tvaB)
+    {
+        var a = T(1, "ALPHA", "Alpha", "33000", "BORDEAUX", sirenA, tvaA);
+        var b = T(2, "BETA", "Beta", "59000", "LILLE", sirenB, tvaB);
+        Assert.Null(RechercheDoublonsTiers.Comparer(a, b));
+        Assert.Empty(RechercheDoublonsTiers.Chercher([a, b]));
+        Assert.Null(DetectionDoublons.Comparer(a, b));
+        Assert.Empty(DetectionDoublons.Regrouper([a, b]));
+    }
+
+    [Fact]
+    public void Un_code_de_3_caracteres_est_proche_d_un_code_plus_long_dans_la_recherche_rapide()
+    {
+        var a = T(1, "DUP", "Dupuis transports", "", "");
+        var b = T(2, "DUPUIS33", "Dupuis transports", "33000", "BORDEAUX");
+        Assert.NotNull(RechercheDoublonsTiers.Comparer(a, b));
+        Assert.Single(RechercheDoublonsTiers.Chercher([a, b]));
+    }
+
     [Fact]
     public void Meme_siren_est_propose_tout_de_suite_meme_si_rien_d_autre_ne_ressemble()
     {
         var p = RechercheDoublonsTiers.Comparer(
-            T(1, "LOGIBRU", "Logiplus Bruges", "33520", "BRUGES", siren: "123456789"),
-            T(2, "LPMERI", "Logiplus Mérignac", "33700", "MERIGNAC", siren: "123456789"));
+            T(1, "LOGIBRU", "Logiplus Bruges", "33520", "BRUGES", siren: "100000009"),
+            T(2, "LPMERI", "Logiplus Mérignac", "33700", "MERIGNAC", siren: "100000009"));
         Assert.NotNull(p);
         Assert.True(p!.Immediat);
         Assert.Contains("même SIREN", p.Criteres);
@@ -23,8 +54,8 @@ public class RechercheDoublonsTiersTests
     public void Meme_tva_est_propose_tout_de_suite()
     {
         var p = RechercheDoublonsTiers.Comparer(
-            T(1, "AAA", "Alpha", "33000", "BORDEAUX", tva: "FR12 123456789"),
-            T(2, "ZZZ", "Zeta", "59000", "LILLE", tva: "fr12123456789"));
+            T(1, "AAA", "Alpha", "33000", "BORDEAUX", tva: "FR88 100000009"),
+            T(2, "ZZZ", "Zeta", "59000", "LILLE", tva: "fr88100000009"));
         Assert.True(p?.Immediat);
     }
 
@@ -67,8 +98,8 @@ public class RechercheDoublonsTiersTests
         {
             T(1, "DUPTRA", "Transports Dupuis", "33000", "BORDEAUX"),
             T(2, "TDUP33", "Dupuis Transports", "33000", "BORDEAUX"),
-            T(3, "LOGIBRU", "Logiplus Bruges", "33520", "BRUGES", siren: "123456789"),
-            T(4, "LPMERI", "Logiplus Mérignac", "33700", "MERIGNAC", siren: "123456789"),
+            T(3, "LOGIBRU", "Logiplus Bruges", "33520", "BRUGES", siren: "100000009"),
+            T(4, "LPMERI", "Logiplus Mérignac", "33700", "MERIGNAC", siren: "100000009"),
             T(5, "OMEGA", "Oméga Bois", "59000", "LILLE"),
         };
         var paires = RechercheDoublonsTiers.Chercher(tiers);
@@ -97,10 +128,14 @@ public class RechercheDoublonsTiersTests
         {
             var nom = (formes[r.Next(formes.Length)] + " " + Nom() + (r.Next(3) == 0 ? " " + Nom() : "")).Trim();
             var v = r.Next(25);
-            tiers.Add(new EmpreinteTiers(i, Nom() + i.ToString("000"), r.Next(15) == 0 ? "" : nom, null,
-                r.Next(10) == 0 ? null : (33000 + v % 12).ToString(), r.Next(10) == 0 ? null : "VILLE " + v, "FR",
-                r.Next(8) == 0 ? (100000000 + r.Next(30)).ToString() : null,
-                r.Next(12) == 0 ? "FR12" + (100000000 + r.Next(30)) : null));
+            var racine = Nom();
+            var code = r.Next(6) == 0 ? racine[..Math.Min(3, racine.Length)] + (r.Next(2) == 0 ? "" : "-" + i) : racine + i.ToString("000");
+            var ville = r.Next(10) == 0 ? null : (r.Next(4) == 0 ? "Saint-Médard " : "VILLE ") + v;
+            var tva = r.Next(12) == 0 ? TvaDe(SirensValides[r.Next(SirensValides.Length)])
+                    : r.Next(40) == 0 ? "NEANT" : null;
+            tiers.Add(new EmpreinteTiers(i, code, r.Next(15) == 0 ? "" : r.Next(20) == 0 ? "A" : nom, null,
+                r.Next(10) == 0 ? null : (33000 + v % 12).ToString(), ville, "FR",
+                r.Next(8) == 0 ? SirensValides[r.Next(SirensValides.Length)] : r.Next(40) == 0 ? "000000000" : null, tva));
         }
 
         var attendu = new List<string>();

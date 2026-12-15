@@ -130,7 +130,9 @@ ni le journal.
 ## 7. Pièges connus
 
 - **Dates** : Npgsql 10 lit les colonnes `date` en `DateOnly`. Un convertisseur Dapper (`DateTimeTypeHandler`, dans
-  `Base.cs`) garde `DateTime` partout. Une lecture sans Dapper (`DataTable`, `GetValue`) recevrait `DateOnly`.
+  `Base.cs`) garde `DateTime` partout ; de même `time` (lu en `TimeOnly`) est rendu en `TimeSpan` (`TimeSpanTypeHandler`).
+  Une lecture sans Dapper (`DataTable`, `GetValue`) recevrait `DateOnly`/`TimeOnly`. Non couverts : `date[]` (lu en
+  `DateOnly[]`) et une `date` lue dans un `string` (refusée par Dapper) : convertir côté SQL (`::timestamp`, `to_char`).
 - **Droits par défaut de PostgreSQL** : un `alter default privileges … in schema …` ne retire rien de ce qui est donné
   globalement (c'était le cas avant la migration 0049).
 - **Rôles partagés par tout le serveur** : plusieurs bases de test en parallèle créent les mêmes rôles ; l'amorçage

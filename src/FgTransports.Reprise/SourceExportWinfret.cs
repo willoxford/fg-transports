@@ -22,6 +22,8 @@ public sealed record ResumeExport(int Fichiers, int Lignes, int Dossiers, int En
     public int TiersEnDouble { get; init; }
     public int? TotalTiersWinfret { get; init; }
     public bool TiersConformes => TotalTiersWinfret is null || TotalTiersWinfret == Tiers + TiersEnDouble;
+    /// <summary>Colonnes attendues absentes de l'export des tiers : les champs correspondants ne sont pas changés.</summary>
+    public IReadOnlyList<string> ColonnesTiersAbsentes { get; init; } = [];
 }
 
 /// <summary>
@@ -222,6 +224,7 @@ public sealed partial class AnalyseExport
         _fichiers++;
         if (lignes.Count > 0 && SourceExportWinfret.EstExportTiers(lignes[0].Keys))
         {
+            foreach (var col in ColonnesTiersAbsentes(lignes[0].Keys)) _colonnesTiersAbsentes.Add(col);
             foreach (var l in lignes) AjouterTiers(l);
             return;
         }
@@ -359,6 +362,7 @@ public sealed partial class AnalyseExport
         {
             CaToutesLignes = _caLignes,
             Tiers = _fiches.Count, TiersEnDouble = _tiersEnDouble, TotalTiersWinfret = _totalTiers,
+            ColonnesTiersAbsentes = [.. _colonnesTiersAbsentes.Order(StringComparer.OrdinalIgnoreCase)],
         };
         return (donnees, resume);
     }
@@ -368,6 +372,7 @@ public sealed partial class AnalyseExport
     private readonly Dictionary<string, LigneSource> _fiches = new(StringComparer.OrdinalIgnoreCase);
     private int _tiersEnDouble;
     private int? _totalTiers;
+    private readonly HashSet<string> _colonnesTiersAbsentes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Une ligne de l'export des tiers = une fiche complète. La dernière ligne (seulement la colonne « Tiers ») est le
@@ -387,6 +392,11 @@ public sealed partial class AnalyseExport
         var nom = Texte(l, "Nom");
         if (nom is not null && string.Equals(nom, code, StringComparison.OrdinalIgnoreCase)) nom = null;
         var cp = Texte(l, "CP");
+        // Une cellule Excel numérique perd ses zéros de tête (01000 → 1000, SIREN 0xx xxx xxx → 8 chiffres).
+        if (l.TryGetValue("CP", out var cpBrut) && cpBrut is double && cp is { Length: 4 } && cp.All(char.IsAsciiDigit)) cp = "0" + cp;
+        var sirenBrut = Texte(l, "Siren");
+        if (l.TryGetValue("Siren", out var sb) && sb is double && sirenBrut is { Length: 8 or 13 } && sirenBrut.All(char.IsAsciiDigit))
+            sirenBrut = "0" + sirenBrut;
         var bloque = Oui(l, "Fiche_Bloque");
         var etat = Texte(l, "Etat_Tiers");
         var memo = Texte(l, "Memo_Interne");
@@ -404,7 +414,7 @@ public sealed partial class AnalyseExport
             ["pays"] = Pays(cp, Texte(l, "Pays")) ?? Texte(l, "Pays"),
             ["telephone"] = Texte(l, "Tel"), ["portable"] = Texte(l, "Portable"), ["fax"] = Texte(l, "Fax"),
             ["email"] = Texte(l, "Email"), ["site_web"] = Texte(l, "Http"),
-            ["siren"] = Siren(Texte(l, "Siren")), ["tva_intra"] = Texte(l, "NTVA")?.Replace(" ", "").Replace(".", "").ToUpperInvariant(),
+            ["siren"] = Siren(sirenBrut), ["tva_intra"] = Texte(l, "NTVA")?.Replace(" ", "").Replace(".", "").ToUpperInvariant(),
             ["memo_interne"] = memo, ["info_documents"] = Texte(l, "Memo_BL"),
             ["est_donneur_ordre"] = Oui(l, "DO"), ["est_sous_traitant"] = Oui(l, "Fournisseur"),
             ["est_chauffeur"] = Oui(l, "Chauffeur"), ["est_correspondant"] = Oui(l, "Correspondant"),
@@ -416,6 +426,32 @@ public sealed partial class AnalyseExport
             ["service_defaut"] = Texte(l, "Service_Pdf"),
             ["mode_reglement_fournisseur"] = modeF, ["delai_paiement_fournisseur_jours"] = joursF,
         };
+        // Une colonne absente du fichier (export réglé autrement, autre version de Winfret) ne change rien à la fiche :
+        // sans cela, une case absente serait lue « non » et, par exemple, débloquerait tous les tiers.
+        foreach (var (champ, colonne) in ColonnesDesChamps)
+            if (!l.ContainsKey(colonne)) _fiches[code].Remove(champ);
+    }
+
+    /// <summary>Colonne de l'export des tiers d'où vient chaque champ repris (sauf le code et le nom, obligatoires).</summary>
+    private static readonly (string Champ, string Colonne)[] ColonnesDesChamps =
+    [
+        ("adresse1", "Adresse1"), ("adresse2", "Adresse2"), ("adresse3", "Adresse3"), ("code_postal", "CP"), ("ville", "Ville"),
+        ("pays", "Pays"), ("telephone", "Tel"), ("portable", "Portable"), ("fax", "Fax"), ("email", "Email"), ("site_web", "Http"),
+        ("siren", "Siren"), ("tva_intra", "NTVA"), ("memo_interne", "Memo_Interne"), ("info_documents", "Memo_BL"),
+        ("est_donneur_ordre", "DO"), ("est_sous_traitant", "Fournisseur"), ("est_chauffeur", "Chauffeur"),
+        ("est_correspondant", "Correspondant"), ("ref_facture_obligatoire", "Ref_Sur_Facture"),
+        ("mode_reglement", "Mode_ReglC"), ("delai_paiement_jours", "Mode_ReglC"), ("fin_de_mois", "Mode_ReglC"),
+        ("compte_auxiliaire_client", "cpt_Cauxil"), ("compte_auxiliaire_fournisseur", "cpt_Fauxil"),
+        ("bloque", "Fiche_Bloque"), ("motif_blocage", "Fiche_Bloque"),
+        ("hayon_defaut", "Tiers_Hayon"), ("palettes_europe_defaut", "Tiers_PalEur"), ("adr_defaut", "Marchandises_ADR"),
+        ("service_defaut", "Service_Pdf"), ("mode_reglement_fournisseur", "Mode_ReglF"), ("delai_paiement_fournisseur_jours", "Mode_ReglF"),
+    ];
+
+    /// <summary>Colonnes de l'export des tiers attendues mais absentes du fichier (affichées dans le résumé).</summary>
+    public static IReadOnlyList<string> ColonnesTiersAbsentes(IEnumerable<string> entetes)
+    {
+        var e = new HashSet<string>(entetes.Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
+        return ColonnesDesChamps.Select(c => c.Colonne).Distinct().Where(c => !e.Contains(c)).ToList();
     }
 
     private static bool Oui(Dictionary<string, object?> l, string col)
@@ -424,7 +460,8 @@ public sealed partial class AnalyseExport
             bool b => b,
             double d => d != 0,
             _ => Texte(l, col) is { } s && (s.Equals("True", StringComparison.OrdinalIgnoreCase) || s.Equals("Vrai", StringComparison.OrdinalIgnoreCase)
-                                             || s == "1" || s.Equals("Oui", StringComparison.OrdinalIgnoreCase)),
+                                             || s == "1" || s == "-1" || s.Equals("Oui", StringComparison.OrdinalIgnoreCase)
+                                             || s.Equals("O", StringComparison.OrdinalIgnoreCase)),
         };
 
     /// <summary>

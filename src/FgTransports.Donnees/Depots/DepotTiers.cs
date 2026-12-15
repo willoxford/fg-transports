@@ -246,6 +246,17 @@ public sealed class DepotTiers(Base b)
         => b.EnTransactionAsync(async (c, tx) => (IReadOnlyList<ResultatFusion>)(await c.QueryAsync<ResultatFusion>(
             "select table_nom as table, lignes from fg.fusionner_tiers(@conserveId, @absorbeId)", new { conserveId, absorbeId }, tx)).AsList());
 
+    /// <summary>
+    /// Fusionne un groupe de doublons en une seule opération : soit toutes les fiches sont rattachées à la fiche gardée,
+    /// soit aucune (un groupe ne reste jamais fusionné à moitié).
+    /// </summary>
+    public Task FusionnerGroupeAsync(long conserveId, IReadOnlyList<long> absorbes)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            foreach (var absorbeId in absorbes)
+                await c.ExecuteAsync("select count(*) from fg.fusionner_tiers(@conserveId, @absorbeId)", new { conserveId, absorbeId }, tx);
+        });
+
     // ----- RIB (réservés aux droits « tiers.rib » : Compta et Secrétariat) -----
 
     public Task<IReadOnlyList<RibTiers>> ListerRibAsync(long tiersId)

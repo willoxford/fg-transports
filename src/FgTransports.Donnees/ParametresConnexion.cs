@@ -84,6 +84,9 @@ public sealed class ParametresConnexion
             // Heure de Paris sur chaque connexion, quel que soit le réglage du serveur ou de la base (restauration,
             // serveur réglé en UTC…) : « aujourd'hui » de la base est le même que celui des postes.
             Timezone = "Europe/Paris",
+            // Le serveur n'utilise pas Kerberos : depuis Npgsql 9, sans ce réglage, chaque nouvelle connexion d'un PC du
+            // domaine Windows tenterait d'abord une négociation Kerberos inutile.
+            GssEncryptionMode = GssEncryptionMode.Disable,
         };
         if (CheminCertificatRacine is { } racine && b.SslMode is SslMode.VerifyCA or SslMode.VerifyFull) b.RootCertificate = racine;
         return b;

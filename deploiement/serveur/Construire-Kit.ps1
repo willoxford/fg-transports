@@ -1,4 +1,4 @@
-﻿# Construit le kit d'installation Windows de FG Transports (à lancer sur Windows avec le SDK .NET 8).
+﻿# Construit le kit d'installation Windows de FG Transports (à lancer sur Windows avec le SDK .NET 10).
 # Résultat : artefacts\FgTransports-<version>-kit.zip
 param([string]$Version = "1.0.0")
 $ErrorActionPreference = "Stop"

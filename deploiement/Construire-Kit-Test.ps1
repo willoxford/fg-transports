@@ -1,7 +1,7 @@
 ﻿# Construit les deux fichiers de la version de test locale (§3 bis du cahier des charges) :
 #   artefacts\FG-Transports-Test-<version>.zip      installation complète (avec la base de données)
 #   artefacts\FG-Transports-MiseAJour-<version>.zip mise à jour (sans la base, plus léger)
-# À lancer sur Windows avec le SDK .NET 8. Utilisé par l'intégration continue.
+# À lancer sur Windows avec le SDK .NET 10. Utilisé par l'intégration continue.
 param([Parameter(Mandatory = $true)][string]$Version)
 $ErrorActionPreference = "Stop"
 $racine = Split-Path -Parent $PSScriptRoot

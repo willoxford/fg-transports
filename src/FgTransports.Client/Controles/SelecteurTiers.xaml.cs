@@ -47,7 +47,19 @@ public partial class SelecteurTiers : UserControl
         _frappe.Tick += async (_, _) => { _frappe.Stop(); await RechercherAsync(false); };
     }
 
+    /// <summary>
+    /// Tiers mis par le programme (dossier enregistré qu'on ouvre) : s'il est bloqué, le choisir de nouveau dans la liste
+    /// est permis (on remet ce qui était déjà là, ce n'est pas un nouveau choix).
+    /// </summary>
     public void Choisir(TiersLigne? t)
+    {
+        _dejaEnregistre = t?.Id;
+        Afficher(t);
+    }
+
+    private long? _dejaEnregistre;
+
+    private void Afficher(TiersLigne? t)
     {
         TiersChoisi = t;
         AdressePonctuelle = null;
@@ -64,17 +76,17 @@ public partial class SelecteurTiers : UserControl
     /// <summary>Choix fait par l'utilisateur : refusé (message bloquant) si le tiers est bloqué et que le champ les refuse.</summary>
     private bool ChoisirSaisi(TiersLigne t)
     {
-        if (RefuseTiersBloques && t.Bloque)
+        if (RefuseTiersBloques && t.Bloque && t.Id != _dejaEnregistre)
         {
             Propositions.IsOpen = false;
             var motif = string.IsNullOrWhiteSpace(t.MotifBlocage) ? "" : $"\n\nMotif : {t.MotifBlocage}";
             Dialogues.Erreur($"Le tiers {t.Code} ({t.RaisonSociale}) est bloqué : il ne peut pas être pris dans un dossier.{motif}\n\nVoyez avec la Compta ou le Secrétariat.");
-            Choisir(TiersChoisi is { } avant && avant.Id != t.Id ? avant : null);
+            Afficher(TiersChoisi is { } avant && avant.Id != t.Id ? avant : null);
             Saisie.Focus();
             Saisie.SelectAll();
             return false;
         }
-        Choisir(t);
+        Afficher(t);
         return true;
     }
 
@@ -90,9 +102,10 @@ public partial class SelecteurTiers : UserControl
             // Fiche enregistrée : le nom et la ville affichés suivent, sans rien changer d'autre au dossier.
             if (TiersChoisi?.Id == id && await ctx.Tiers.LireLigneAsync(id) is { } t)
             {
-                TiersChoisi = t;
-                Libelle.Text = $"{t.RaisonSociale} — {t.CodePostal} {t.Ville}";
-                Libelle.ToolTip = t.InfoInfobulle ?? Libelle.Text;
+                // La fiche a pu être bloquée ou débloquée : la marque « BLOQUÉ » et la couleur suivent.
+                var signaler = TiersChange;
+                TiersChange = null;
+                try { Afficher(t); } finally { TiersChange = signaler; }
             }
         });
     }
@@ -191,7 +204,7 @@ public partial class SelecteurTiers : UserControl
         }
         if (Propositions.IsOpen && Liste.SelectedItem is TiersLigne s) { if (ChoisirSaisi(s)) Avancer(); return; }
         if (TiersChoisi is not null && TiersChoisi.Code == Saisie.Text.Trim()) { Avancer(); return; }
-        if (Saisie.Text.Trim().Length == 0) { Choisir(null); Avancer(); return; }
+        if (Saisie.Text.Trim().Length == 0) { Afficher(null); Avancer(); return; }
         var r = await RechercherAsync(true);
         var exact = r.FirstOrDefault(t => t.Code == Saisie.Text.Trim());
         if (exact is not null || r.Count == 1) { if (ChoisirSaisi(exact ?? r[0])) Avancer(); }
@@ -247,7 +260,7 @@ public partial class SelecteurTiers : UserControl
         };
         FenetreTiers.OuvrirNouveau(Contexte, fiche, Window.GetWindow(this), async id =>
         {
-            if (await Contexte.Tiers.LireLigneAsync(id) is { } t) Choisir(t);
+            if (await Contexte.Tiers.LireLigneAsync(id) is { } t) ChoisirSaisi(t);
         });
     }
 }

@@ -10,6 +10,10 @@ using Npgsql;
 namespace FgTransports.Poste;
 
 /// <summary>Une sauvegarde de la base de test, telle qu'on la présente à l'utilisateur.</summary>
+/// <summary>La copie de l'état actuel, faite avant une restauration, est impossible (base absente ou abîmée).</summary>
+public sealed class CopieAvantImpossibleException(string detail, Exception interne)
+    : InvalidOperationException("La copie de sécurité des données actuelles est impossible : la base est peut-être absente ou abîmée.\n\nDétail : " + detail, interne);
+
 public sealed record SauvegardeLocale(string Fichier, DateTime Date, long Taille, string Libelle)
 {
     public string TailleLisible => Taille < 1024 * 1024 ? $"{Taille / 1024.0:0} Ko" : $"{Taille / 1024.0 / 1024.0:0.0} Mo";
@@ -385,11 +389,16 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     /// une sauvegarde abîmée ou d'une version plus récente du logiciel ne fait rien perdre.
     /// Une sauvegarde d'une version plus ancienne est mise à jour (<paramref name="migrer"/>). Le logiciel doit être fermé.
     /// </summary>
-    public async Task<string> RestaurerAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default)
+    /// <param name="sansCopieAvant">
+    /// Vrai seulement quand l'utilisateur l'a confirmé après <see cref="CopieAvantImpossibleException"/> : la base actuelle
+    /// est absente ou abîmée (c'est justement le cas où l'on a besoin de restaurer).
+    /// </param>
+    public async Task<string> RestaurerAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default,
+        bool sansCopieAvant = false)
     {
         ExigerModeLocal("Restaurer une sauvegarde");
         using var verrou = PrendreVerrouOperation();   // jamais pendant une mise à jour ou une autre restauration
-        return await RestaurerSansVerrouAsync(fichier, p, ct);
+        return await RestaurerSansVerrouAsync(fichier, p, ct, copieAvant: !sansCopieAvant);
     }
 
     private async Task<string> RestaurerSansVerrouAsync(string fichier, IProgress<string>? p = null, CancellationToken ct = default,
@@ -400,7 +409,11 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         if (copieAvant)
         {
             p?.Report("Copie de sécurité de l'état actuel…");
-            securite = await SauvegarderBaseTestAsync("avant restauration", ct: ct);
+            try { securite = await SauvegarderBaseTestAsync("avant restauration", ct: ct); }
+            catch (Exception ex) when (ex is InvalidOperationException or NpgsqlException)
+            {
+                throw new CopieAvantImpossibleException(ex.Message, ex);
+            }
         }
         p?.Report("Restauration…");
         var etat = inst.LireEtat();
@@ -473,7 +486,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             {
                 // Plus aucune connexion possible (logiciel, sauvegarde programmée) le temps de l'échange.
                 await c.ExecuteAsync($"alter database {InstallationLocale.NomBase} allow_connections false");
-                await c.ExecuteAsync("select pg_terminate_backend(pid) from pg_stat_activity where datname = @n and pid <> pg_backend_pid()", new { n = InstallationLocale.NomBase });
+                await c.ExecuteAsync("select pg_terminate_backend(pid, 5000) from pg_stat_activity where datname = @n and pid <> pg_backend_pid()", new { n = InstallationLocale.NomBase });
             }
             try
             {
@@ -570,10 +583,20 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         p?.Report("Copie de sécurité des données actuelles…");
         var securite = await SauvegarderBaseTestAsync("avant reinitialisation", ct: ct);
         var etat = inst.LireEtat();
-        p?.Report("Effacement des données…");
-        await RecreerBaseVideAsync(etat, ct);
-        p?.Report("Remise des données d'exemple…");
-        await PreparerBaseAsync(etat, ct);
+        try
+        {
+            p?.Report("Effacement des données…");
+            await RecreerBaseVideAsync(etat, ct);
+            p?.Report("Remise des données d'exemple…");
+            await PreparerBaseAsync(etat, ct);
+        }
+        catch (Exception ex)
+        {
+            // Jamais de base absente ou à moitié remplie : on remet les données d'avant.
+            p?.Report("Échec : remise des données d'avant…");
+            await RestaurerSansVerrouAsync(securite, p, CancellationToken.None, copieAvant: false, migrer: false, controler: false);
+            throw new InvalidOperationException("La réinitialisation n'a pas pu se faire : vos données d'avant ont été remises.\n\nDétail : " + ex.Message, ex);
+        }
         inst.Noter("Réinitialisation des données de test.");
         p?.Report("Données de test remises à neuf.");
         return securite;
@@ -754,7 +777,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         }
         catch (IOException)
         {
-            throw new InvalidOperationException("Une mise à jour est en cours sur ce PC : attendez qu'elle soit terminée, puis relancez FG Transports.");
+            throw new InvalidOperationException("Une autre opération de FG Transports (mise à jour, sauvegarde, restauration…) est en cours sur ce PC : attendez qu'elle soit terminée, puis recommencez.");
         }
     }
 
@@ -805,13 +828,17 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             throw new InvalidOperationException($"Le retour à la version {retour.Version} a échoué ; la version actuelle reste en place " +
                 $"et vos données actuelles sont gardées dans « {Path.GetFileName(securite)} ».\n\nDétail : {ex.Message}", ex);
         }
-        var precedent = Path.Combine(inst.DossierOutilsPrecedents, NomOutils);
-        if (File.Exists(precedent)) File.Copy(precedent, ProgrammeOutils, overwrite: true);
+        // La base est déjà celle d'avant : l'état est écrit tout de suite, pour que Lancer ouvre la bonne version même si
+        // la copie de l'outil ci-dessous échoue (fichier verrouillé, antivirus).
         var abandonnee = etat.VersionActuelle;
         etat.VersionActuelle = retour.Version;
         etat.VersionPrecedente = null;
         etat.SauvegardeAvantMiseAJour = null;
         inst.EcrireEtat(etat);
+        var precedent = Path.Combine(inst.DossierOutilsPrecedents, NomOutils);
+        try { if (File.Exists(precedent)) File.Copy(precedent, ProgrammeOutils, overwrite: true); }
+        catch (IOException ex) { inst.Noter($"Retour : copie de l'outil précédent impossible ({ex.Message})."); }
+        catch (UnauthorizedAccessException ex) { inst.Noter($"Retour : copie de l'outil précédent impossible ({ex.Message})."); }
         try { Directory.Delete(inst.DossierVersion(abandonnee), true); } catch { }
         inst.Noter($"Retour à la version {retour.Version} (abandon de {abandonnee}).");
         p?.Report($"Version {retour.Version} remise.");

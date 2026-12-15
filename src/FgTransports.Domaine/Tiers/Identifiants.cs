@@ -63,6 +63,32 @@ public static class Identifiants
         return t.Length == 13 && t.StartsWith("FR", StringComparison.Ordinal) ? t[4..] : string.Empty;
     }
 
+    /// <summary>
+    /// N° de TVA utilisable pour reconnaître un doublon : valide, avec des chiffres, et pas fait d'un seul chiffre répété.
+    /// Les valeurs « bidon » reprises de Winfret (« NEANT », « EN COURS », « FR00000000000 ») donnent une chaîne vide :
+    /// sinon toutes les fiches qui les portent seraient proposées comme un seul et même tiers.
+    /// </summary>
+    public static string TvaComparable(string? tva)
+    {
+        var t = NormaliserTva(tva);
+        if (!TvaValide(t)) return string.Empty;
+        var chiffres = Normalisation.Chiffres(t[2..]);
+        return chiffres.Length == 0 || UnSeulChiffre(chiffres) ? string.Empty : t;
+    }
+
+    /// <summary>
+    /// SIREN utilisable pour reconnaître un doublon : le SIREN (ou SIRET) s'il est valide et pas fait d'un seul chiffre
+    /// répété (« 000000000 » passe la clé de Luhn), sinon celui d'un n° de TVA français utilisable, sinon chaîne vide.
+    /// </summary>
+    public static string SirenComparable(string? siren, string? tva)
+    {
+        var s = NormaliserSiren(siren);
+        if (s.Length == 9 && SirenValide(s) && !UnSeulChiffre(s)) return s;
+        return SirenDepuisTva(TvaComparable(tva));
+    }
+
+    private static bool UnSeulChiffre(string chiffres) => chiffres.All(c => c == chiffres[0]);
+
     /// <summary>IBAN normalisé, sans espaces.</summary>
     public static string NormaliserIban(string? saisie) => Normalisation.Compacte(saisie);
 

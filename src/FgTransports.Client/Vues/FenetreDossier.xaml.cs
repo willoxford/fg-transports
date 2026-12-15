@@ -176,6 +176,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             _instructionsDefaut = id is null && modeleId is null;
             await AfficherAsync();
             _instructionsDefaut = false;
+            if (modeleId is not null) RetirerTiersBloquesDeLaCopie();
             PrendreInstantane();
             ChampSens.Focus();
         }
@@ -190,6 +191,25 @@ public partial class FenetreDossier : Window, IEnregistrable
             _chargement = false;
             Mouse.OverrideCursor = null;
         }
+    }
+
+    /// <summary>
+    /// Copie d'un dossier : un tiers bloqué depuis ne peut pas être repris dans le nouveau dossier. On le dit tout de suite
+    /// (et non à l'enregistrement, une fois tout saisi) et on vide le champ pour qu'un autre tiers soit choisi.
+    /// </summary>
+    private void RetirerTiersBloquesDeLaCopie()
+    {
+        var retires = new List<string>();
+        foreach (var (champ, nom) in new[] { (ChampDonneurOrdre, "donneur d'ordre"), (ChampExpediteur, "expéditeur"),
+                     (ChampDestinataire, "destinataire"), (ChampEnlevementPar, "enlèvement par"), (ChampLivraisonPar, "livraison par") })
+            if (champ.TiersChoisi is { Bloque: true } t)
+            {
+                retires.Add($"• {nom} : {t.Code} ({t.RaisonSociale}){(string.IsNullOrWhiteSpace(t.MotifBlocage) ? "" : " — " + t.MotifBlocage)}");
+                champ.Choisir(null);
+            }
+        if (retires.Count > 0)
+            Dialogues.Erreur("Dans la copie, ces tiers sont bloqués et ont été retirés : choisissez-en un autre.\n\n"
+                             + string.Join("\n", retires) + "\n\nVoyez avec la Compta ou le Secrétariat.");
     }
 
     // ------------------------------------------------------------------ instructions rapides

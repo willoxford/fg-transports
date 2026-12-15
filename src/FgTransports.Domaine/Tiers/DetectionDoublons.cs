@@ -101,8 +101,8 @@ public static class DetectionDoublons
         var sirenB = SirenEffectif(candidat);
         if (sirenA.Length == 9 && sirenA == sirenB) raisons.Add(RaisonDoublon.MemeSiren);
 
-        var tvaA = Identifiants.NormaliserTva(nouveau.Tva);
-        var tvaB = Identifiants.NormaliserTva(candidat.Tva);
+        var tvaA = Identifiants.TvaComparable(nouveau.Tva);
+        var tvaB = Identifiants.TvaComparable(candidat.Tva);
         if (tvaA.Length >= 4 && tvaA == tvaB) raisons.Add(RaisonDoublon.MemeTva);
 
         var ressemblance = RessemblanceNoms(nouveau.RaisonSociale, candidat.RaisonSociale);
@@ -122,11 +122,7 @@ public static class DetectionDoublons
         return raisons.Count == 0 ? null : new DoublonProbable(candidat, raisons, ressemblance, cpConnus && cpA != cpB);
     }
 
-    private static string SirenEffectif(EmpreinteTiers t)
-    {
-        var s = Identifiants.NormaliserSiren(t.Siren);
-        return s.Length == 9 ? s : Identifiants.SirenDepuisTva(t.Tva);
-    }
+    private static string SirenEffectif(EmpreinteTiers t) => Identifiants.SirenComparable(t.Siren, t.Tva);
 
     /// <summary>Doublons probables d'un tiers parmi des candidats, les plus sûrs d'abord.</summary>
     public static IReadOnlyList<DoublonProbable> Rechercher(EmpreinteTiers nouveau, IEnumerable<EmpreinteTiers> candidats)
@@ -153,7 +149,7 @@ public static class DetectionDoublons
         {
             var t = tiers[i];
             var s = SirenEffectif(t); if (s.Length == 9) Ajouter("S" + s, i);
-            var v = Identifiants.NormaliserTva(t.Tva); if (v.Length >= 4) Ajouter("T" + v, i);
+            var v = Identifiants.TvaComparable(t.Tva); if (v.Length >= 4) Ajouter("T" + v, i);
             var a = AdresseComparable(t.Adresse1, t.CodePostal); if (a.Length > 0) Ajouter("A" + a, i);
             var ville = Normalisation.Compacte(t.Ville); if (ville.Length > 0) Ajouter("V" + ville, i);
         }
@@ -285,8 +281,8 @@ public static class RechercheDoublonsTiers
         var criteres = new List<string>();
         var sa = Siren(a);
         if (sa.Length == 9 && sa == Siren(b)) criteres.Add("même SIREN");
-        var ta = Identifiants.NormaliserTva(a.Tva);
-        if (ta.Length >= 4 && ta == Identifiants.NormaliserTva(b.Tva)) criteres.Add("même n° de TVA");
+        var ta = Identifiants.TvaComparable(a.Tva);
+        if (ta.Length >= 4 && ta == Identifiants.TvaComparable(b.Tva)) criteres.Add("même n° de TVA");
         var immediat = criteres.Count > 0;
 
         var similaires = 0;
@@ -415,7 +411,7 @@ public static class RechercheDoublonsTiers
         public static TiersPrepare Creer(EmpreinteTiers t, Dictionary<string, int> numeros)
         {
             var siren = RechercheDoublonsTiers.Siren(t);
-            var tva = Identifiants.NormaliserTva(t.Tva);
+            var tva = Identifiants.TvaComparable(t.Tva);
             var ville = Normalisation.Compacte(t.Ville);
             var cp = Normalisation.Compacte(t.CodePostal);
             var code = Normalisation.Compacte(t.Code);
@@ -428,14 +424,12 @@ public static class RechercheDoublonsTiers
             if (tva.Length >= 4) cles.Add("T" + tva);
             if (ville.Length > 0) cles.Add("V" + ville);
             if (cp.Length > 0) cles.Add("P" + cp);
-            if (code.Length >= 3) cles.Add("C" + code[..Math.Min(4, code.Length)]);
+            // Deux codes sont « proches » dès 3 caractères communs (« DUP » et « DUPUIS33 ») : la clé ne prend donc que les
+            // 3 premiers, le contrôle exact se fait ensuite.
+            if (code.Length >= 3) cles.Add("C" + code[..3]);
             return new TiersPrepare(siren, tva, ville, cp, code, nom, trigrammes, [.. cles]);
         }
     }
 
-    internal static string Siren(EmpreinteTiers t)
-    {
-        var s = Identifiants.NormaliserSiren(t.Siren);
-        return s.Length == 9 ? s : Identifiants.SirenDepuisTva(t.Tva);
-    }
+    internal static string Siren(EmpreinteTiers t) => Identifiants.SirenComparable(t.Siren, t.Tva);
 }

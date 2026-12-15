@@ -310,18 +310,40 @@ public partial class FenetreAction : Window
     private void PreparerRestauration()
     {
         var liste = new GestionnaireLocal(_inst!).ListerSauvegardes();
+        // Une sauvegarde gardée ailleurs (copie faite en désinstallant, clé USB…) se choisit avec ce bouton.
+        Secondaire("Choisir un autre fichier…", async () => await RestaurerAutreFichierAsync());
         if (liste.Count == 0)
         {
-            Configurer("Restaurer une sauvegarde", "Il n'y a encore aucune sauvegarde.", null);
+            Configurer("Restaurer une sauvegarde", "Il n'y a encore aucune sauvegarde dans le dossier des sauvegardes.\n\n" +
+                "Si vous avez gardé une copie ailleurs (par exemple « FG Transports - copie des données de test » dans Documents, " +
+                "après une désinstallation), choisissez-la avec « Choisir un autre fichier… ».", null);
             return;
         }
         Configurer("Restaurer une sauvegarde",
             "Choisissez la sauvegarde à remettre. Les données actuelles seront remplacées par celles de cette sauvegarde.\n" +
-            "Une copie de l'état actuel est faite avant, au cas où.",
+            "Une copie de l'état actuel est faite avant, au cas où. Une copie gardée ailleurs se choisit avec « Choisir un autre fichier… ».",
             "Restaurer", RestaurerAsync);
         ListeSauvegardes.ItemsSource = liste;
         ListeSauvegardes.Visibility = Visibility.Visible;
         ListeSauvegardes.SelectedIndex = 0;
+    }
+
+    private async Task RestaurerAutreFichierAsync()
+    {
+        if (_enCours || _termine) return;
+        var copie = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FG Transports - copie des données de test");
+        var choix = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Choisir une sauvegarde de FG Transports",
+            Filter = "Sauvegardes FG Transports (*.dump)|*.dump",
+            InitialDirectory = Directory.Exists(copie) ? copie : _inst!.DossierSauvegardes,
+        };
+        if (choix.ShowDialog(this) != true) return;
+        var f = new FileInfo(choix.FileName);
+        if (MessageBox.Show(this, $"Remettre les données de la sauvegarde « {f.Name} » ({f.LastWriteTime:dd/MM/yyyy à HH:mm}) ?\n\n" +
+                                  "Les données actuelles seront remplacées (une copie en est faite avant).",
+                "Restaurer", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        await RestaurerFichierAsync(f.FullName, $"Les données de la sauvegarde « {f.Name} » sont remises.");
     }
 
     private void ListeSauvegardes_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -338,12 +360,28 @@ public partial class FenetreAction : Window
         if (MessageBox.Show(this, $"Remettre les données du {s.Date:dd/MM/yyyy à HH:mm} ({s.Libelle}) ?\n\n" +
                                   "Les données actuelles seront remplacées (une copie en est faite avant).",
                 "Restaurer", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        await Executer(async p =>
-        {
-            await Operations.RestaurerAsync(_inst!, s.Fichier, p);
-            return $"Les données du {s.Date:dd/MM/yyyy à HH:mm} sont remises.";
-        }, fermerLogiciel: true, lancerApres: true);
+        await RestaurerFichierAsync(s.Fichier, $"Les données du {s.Date:dd/MM/yyyy à HH:mm} sont remises.");
     }
+
+    /// <summary>
+    /// Restaure un fichier. Si la copie de l'état actuel est impossible (base absente ou abîmée, justement le cas où l'on
+    /// a besoin de restaurer), on demande si l'on restaure quand même.
+    /// </summary>
+    private Task RestaurerFichierAsync(string fichier, string message)
+        => Executer(async p =>
+        {
+            try { await Operations.RestaurerAsync(_inst!, fichier, p); }
+            catch (CopieAvantImpossibleException ex)
+            {
+                // Le travail tourne hors de la fenêtre (Task.Run) : la question est posée par la fenêtre elle-même.
+                var reponse = Dispatcher.Invoke(() => MessageBox.Show(this,
+                    ex.Message + "\n\nRestaurer quand même cette sauvegarde, sans copie des données actuelles ?",
+                    "Restaurer", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No));
+                if (reponse != MessageBoxResult.Yes) throw;
+                await Operations.RestaurerAsync(_inst!, fichier, p, sansCopieAvant: true);
+            }
+            return message;
+        }, fermerLogiciel: true, lancerApres: true);
 
     private void PreparerReinitialisation()
     {
@@ -586,6 +624,8 @@ public partial class FenetreAction : Window
         Message.Text = message;
         PanneauMessage.Visibility = Visibility.Visible;
     }
+
+    private void Secondaire(string texte, Func<Task> action) => Secondaire(texte, () => { _ = action(); });
 
     private void Secondaire(string texte, Action action)
     {

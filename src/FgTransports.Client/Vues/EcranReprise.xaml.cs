@@ -210,6 +210,8 @@ public partial class EcranReprise : UserControl
             (r.TotalTiersWinfret is null ? "" : r.TiersConformes
                 ? "Le nombre donné par Winfret en bas du fichier correspond.\n"
                 : $"ATTENTION : Winfret annonce {r.TotalTiersWinfret:N0} tiers en bas du fichier, {r.Tiers + r.TiersEnDouble:N0} ont été lus.\n") +
+            (r.ColonnesTiersAbsentes.Count == 0 ? "" :
+                $"Colonnes absentes du fichier (ces informations des fiches ne seront pas changées) : {string.Join(", ", r.ColonnesTiersAbsentes)}.\n") +
             "Les doublons se traitent ensuite avec « Doublons » (rien n'est fusionné tout seul).\n\n";
         if (r.Lignes == 0 && r.Tiers > 0)
         {
@@ -345,7 +347,7 @@ public partial class EcranReprise : UserControl
     private static async Task FusionnerGroupeAsync(DepotTiers d, GroupeDoublons g)
     {
         var garde = g.Tiers.First(t => t.Garder);
-        foreach (var a in g.Tiers.Where(t => t != garde)) await d.FusionnerAsync(garde.Id, a.Id);
+        await d.FusionnerGroupeAsync(garde.Id, [.. g.Tiers.Where(t => t != garde).Select(t => t.Id)]);
     }
 
     private async void Fusionner_Click(object sender, RoutedEventArgs e)
@@ -373,15 +375,20 @@ public partial class EcranReprise : UserControl
         var faits = 0;
         var d = new DepotTiers(_ctx.Base);
         BoutonFusionCoches.IsEnabled = false;
-        await Dialogues.EssayerAsync(async () =>
+        // Un groupe qui échoue n'arrête pas les autres : on dit à la fin lesquels n'ont pas été fusionnés et pourquoi.
+        var echecs = new List<string>();
+        foreach (var g in coches)
         {
-            foreach (var g in coches)
+            try { await FusionnerGroupeAsync(d, g); faits++; }
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                await FusionnerGroupeAsync(d, g);
-                faits++;
-                TexteDoublons.Text = $"Fusion en cours : {faits} / {coches.Count}…";
+                echecs.Add($"• {string.Join(", ", g.Tiers.Select(t => t.Code))} : {ex.Message}");
             }
-        });
+            TexteDoublons.Text = $"Fusion en cours : {faits + echecs.Count} / {coches.Count}…";
+        }
+        if (echecs.Count > 0)
+            Dialogues.Erreur($"{echecs.Count} groupe(s) n'ont pas été fusionnés (rien n'a changé pour eux) :\n\n"
+                             + string.Join("\n", echecs.Take(15)) + (echecs.Count > 15 ? $"\n… et {echecs.Count - 15} autre(s)." : ""));
         Notifications.Afficher($"{faits} groupe(s) de tiers fusionné(s).");
         await ChercherDoublonsAsync();
     }
