@@ -21,6 +21,8 @@ jobs:
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -45,6 +47,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -58,7 +62,9 @@ jobs:
         run: dotnet test tests/FgTransports.Domaine.Tests
       - name: Construction du kit
         shell: pwsh
-        run: ./deploiement/Construire-Kit-Test.ps1 -Version ${{ steps.version.outputs.version }}
+        env:
+          VERSION_FG: ${{ steps.version.outputs.version }}
+        run: ./deploiement/Construire-Kit-Test.ps1 -Version $env:VERSION_FG
       - name: Vérification de tous les écrans
         shell: pwsh
         run: |
@@ -70,8 +76,10 @@ jobs:
       - name: Essai complet, comme Ludovic (installer, lancer, sauvegarder, mettre à jour, revenir, réinitialiser, restaurer, désinstaller)
         shell: pwsh
         timeout-minutes: 40
+        env:
+          VERSION_FG: ${{ steps.version.outputs.version }}
         run: |
-          $v = "${{ steps.version.outputs.version }}"
+          $v = $env:VERSION_FG
           $racine = "C:\FG-Transports-Test"
           $resultat = Join-Path $env:TEMP "fgposte-resultat.txt"
           function Outil([string]$exe, [string[]]$arguments) {
@@ -173,6 +181,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: FG-Transports-version-de-test
@@ -180,8 +190,10 @@ jobs:
       - name: Publier
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_FG: ${{ needs.windows.outputs.version }}
         run: |
-          V="${{ needs.windows.outputs.version }}"
+          V="$VERSION_FG"
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Numéro de version invalide : $V"; exit 1; fi
           if gh release view "v$V" > /dev/null 2>&1; then
             echo "La version $V est déjà publiée : rien à faire (changez le numéro de version pour publier)."
             exit 0

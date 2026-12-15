@@ -743,3 +743,16 @@ Rien ne change dans les écrans. Vérifiez simplement que tout marche comme avan
    « Désinstaller » (la case « Garder une copie » peut rester cochée), réinstallez depuis le kit, recopiez le contenu du dossier
    « Sauvegardes » de la clé dans le dossier « Sauvegardes » de C:\FG-Transports-Test, puis « Restaurer une sauvegarde »
    et choisissez la plus récente : vos dossiers, tiers et factures reviennent, ainsi que les CMR scannées et les PDF joints.
+
+43. CORRECTIONS DE SÉCURITÉ (version 1.43.0)
+Rien ne change dans les écrans. Vérifiez que tout marche comme avant, et quelques nouveautés :
+1. « Mettre à jour », puis lancez FG Transports : connexion, un dossier, une facture, comme d'habitude.
+2. Connectez-vous avec un compte Exploitation (par exemple JORDAN) : dossiers, plannings, statistiques fonctionnent
+   comme avant ; les écrans de facturation restent invisibles, comme avant.
+3. Avec un compte Compta (COLINE) : suivi des factures, règlements, export EBP fonctionnent comme avant.
+4. Si Claude est branché : demandez-lui de créer un dossier. Claude Desktop vous demande maintenant de confirmer avant
+   d'enregistrer. Demandez-lui de changer le prix d'un dossier : il doit refuser (« Claude ne modifie pas la facturation »).
+5. Joignez à un dossier un fichier Word ou Excel ordinaire, puis ouvrez-le : il s'ouvre avec le bandeau jaune
+   « Mode protégé » (cliquez « Activer la modification » si besoin). Un fichier .docm ou .xlsm est refusé.
+6. « Sauvegarder » puis « Restaurer une sauvegarde » : tout revient, comme avant.
+

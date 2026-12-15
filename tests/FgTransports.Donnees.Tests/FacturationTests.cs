@@ -160,7 +160,7 @@ public class FacturationTests(BaseDeTest bdd)
         try
         {
             var ids = await Task.WhenAll(dossiers.Select((d, i) => new DepotFacturation(postes[i]).EmettreAsync(client, [d], DateTime.Today, false)));
-            var numeros = await e.AvecConnexionAsync(cx => cx.QueryAsync<long>("select numero::bigint from fg.factures where id = any(@ids) order by 1", new { ids }));
+            var numeros = await postes[0].AvecConnexionAsync(cx => cx.QueryAsync<long>("select numero::bigint from fg.factures where id = any(@ids) order by 1", new { ids }));
             var l = numeros.ToList();
             Assert.Equal(6, l.Distinct().Count());
             Assert.Equal(l[0] + 5, l[^1]);                    // suite continue, sans trou

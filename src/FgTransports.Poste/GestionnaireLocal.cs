@@ -351,7 +351,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
 
     /// <summary>Tables qui changent d'elles-mêmes (connexions, verrous, journal, suivi des sauvegardes) : seulement comptées à part.</summary>
     private static readonly HashSet<string> TablesVivantes =
-        ["sessions", "verrous", "journal", "sauvegardes", "echecs_connexion", "facturation_transactions", "reprise_transactions"];
+        ["sessions", "verrous", "journal", "sauvegardes", "echecs_connexion", "facturation_transactions", "reprise_transactions", "fusion_transactions"];
 
     /// <summary>
     /// Empreinte des données : pour chaque table, le nombre de lignes et un contrôle de tout son contenu.
@@ -412,13 +412,29 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             await c.ExecuteAsync($"drop database if exists {BaseTemporaire} with (force)");
             await c.ExecuteAsync($"create database {BaseTemporaire} encoding 'UTF8' template template0");
         }
+        await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, BaseTemporaire)))
+        {
+            await c.OpenAsync(ct);
+            await RestaurationSure.PreparerAsync(c, ct);   // relue avec le rôle propriétaire, pas le super-administrateur (SEC-019)
+        }
         var (code, sortie) = await Serveur.ExecuterAsync("pg_restore",
             ["--exit-on-error", "--host", "localhost", "--port", ServeurLocal.Port(etat.Port), "--username", "postgres",
-             "--dbname", BaseTemporaire, "--no-password", fichier], etat.MotDePasseAdmin, ct);
+             "--dbname", BaseTemporaire, "--no-password", .. RestaurationSure.ArgumentsPgRestore, fichier], etat.MotDePasseAdmin, ct);
         if (code != 0)
         {
             await SupprimerBaseTemporaireAsync(etat);
             throw new InvalidOperationException("Cette sauvegarde n'a pas pu être relue : vos données actuelles n'ont pas été touchées.\n\nDétail : " + sortie);
+        }
+        try
+        {
+            await using var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, BaseTemporaire));
+            await c.OpenAsync(ct);
+            await RestaurationSure.VerifierAsync(c, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await SupprimerBaseTemporaireAsync(etat);
+            throw new InvalidOperationException(ex.Message + "\nVos données actuelles n'ont pas été touchées.");
         }
         if (controler && await ControlerVersionSauvegardeAsync(etat) is { } refus)
         {

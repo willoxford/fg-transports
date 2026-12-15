@@ -24,30 +24,25 @@ public static class Restauration
                 throw new InvalidOperationException($"La base {nomBaseCible} existe déjà : choisissez un autre nom pour restaurer à côté.");
         }
         await Migrateur.CreerBaseSiAbsenteAsync(admin.ConnectionString, nomBaseCible, ct);
-        // Les rôles (fg_proprietaire, fg_app, fg_sauvegarde) doivent exister avant la restauration.
+        // Les rôles (fg_proprietaire, fg_app, fg_sauvegarde) doivent exister avant la restauration, qui se fait avec le
+        // rôle propriétaire et non le super-administrateur (SEC-019).
         await using (var cnx = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(admin.ConnectionString) { Database = nomBaseCible }.ConnectionString))
         {
             await cnx.OpenAsync(ct);
-            await using var cmd = new NpgsqlCommand($"""
-                do $$ begin
-                  if not exists (select from pg_roles where rolname = '{Migrateur.RoleProprietaire}') then create role {Migrateur.RoleProprietaire} nologin; end if;
-                  if not exists (select from pg_roles where rolname = '{Migrateur.RoleApplication}') then create role {Migrateur.RoleApplication} login; end if;
-                  if not exists (select from pg_roles where rolname = '{Migrateur.RoleSauvegarde}') then create role {Migrateur.RoleSauvegarde} login bypassrls; end if;
-                end $$;
-                """, cnx);
-            await cmd.ExecuteNonQueryAsync(ct);
+            await RestaurationSure.PreparerAsync(cnx, ct);
         }
 
         var pgRestore = OutilsPostgres.Trouver("pg_restore", dossierBinPostgres);
         var (code, _, erreurs) = await OutilsPostgres.ExecuterAsync(pgRestore,
             ["--exit-on-error", "--host", admin.Host ?? "localhost", "--port", admin.Port.ToString(CultureInfo.InvariantCulture),
-             "--username", admin.Username ?? "postgres", "--dbname", nomBaseCible, "--no-password", fichier],
+             "--username", admin.Username ?? "postgres", "--dbname", nomBaseCible, "--no-password", .. RestaurationSure.ArgumentsPgRestore, fichier],
             admin.Password, ct);
         if (code != 0) throw new InvalidOperationException($"La restauration a échoué : {erreurs.Trim()}");
         // Ce qui n'est pas dans la sauvegarde (droits du rôle de sauvegarde, connexion à la base, heure de Paris) : on le remet.
         await using (var cnx = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(admin.ConnectionString) { Database = nomBaseCible }.ConnectionString))
         {
             await cnx.OpenAsync(ct);
+            await RestaurationSure.VerifierAsync(cnx, ct);
             await Migrateur.AmorcerAsync(cnx, ct);
         }
         return $"Sauvegarde restaurée dans la base {nomBaseCible}.";

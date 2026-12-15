@@ -138,6 +138,10 @@ ni le journal.
 - **Ne jamais** mettre dans le dépôt un mot de passe, une adresse de serveur, ou des données réelles de clients
   (les tests utilisent des données inventées). La base Winfret se lit **uniquement** avec un compte en lecture seule.
 - **Montants** : toujours `decimal` en C# et `numeric` dans la base, jamais `double`.
+- **Contrôles de droits** : jamais fondés sur un réglage `current_setting('fg.…')` (n'importe quelle connexion peut le
+  poser) ; utiliser une table de marques liée à la transaction (`facturation_transactions`, `fusion_transactions`).
+  Toute nouvelle table lisible doit dire **qui** peut la lire (politique RLS avec `fg.a_droit`), pas seulement
+  « session valide ». Registre de sécurité : `.security-audit/FINDINGS.md`.
 
 ## 8. Échéances techniques
 

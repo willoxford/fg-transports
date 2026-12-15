@@ -15,6 +15,9 @@ public sealed record VersionPubliee(string Version, string Notes, string? UrlMis
     public string? EmpreintePour(string nomFichier) => Empreintes.TryGetValue(Path.GetFileName(nomFichier), out var e) ? e : null;
 }
 
+/// <summary>Résultat du contrôle d'un fichier de mise à jour avant installation.</summary>
+public enum ControleFichier { Intact, Different, Inconnu, AConfirmer }
+
 /// <summary>
 /// Cherche la dernière version publiée : d'abord sur la page des versions du projet (GitHub),
 /// sinon dans le dossier Téléchargements (si Ludovic a téléchargé le fichier lui-même).
@@ -101,6 +104,28 @@ public sealed partial class MisesAJourEnLigne(HttpClient? http = null)
 
     [GeneratedRegex(@"FG-Transports-(?:Test|MiseAJour)-(\d+\.\d+\.\d+)\.zip$", RegexOptions.IgnoreCase)]
     private static partial Regex RegexVersion();
+
+    /// <summary>
+    /// Un fichier pris dans Téléchargements n'est proposé que s'il est plus récent que la version installée ET, quand la
+    /// page des versions a répondu, s'il porte exactement le numéro de la dernière version publiée (jamais un numéro
+    /// « plus récent » que ce qui est publié : SEC-014).
+    /// </summary>
+    public static bool FichierLocalAcceptable(string versionLocale, string installee, VersionPubliee? enLigne)
+        => EstPlusRecente(versionLocale, installee) && (enLigne is null || versionLocale == enLigne.Version);
+
+    /// <summary>
+    /// Contrôle d'un fichier de mise à jour avant de l'installer (SEC-014) :
+    ///  * la page des versions donne son empreinte → il doit être identique, sinon refus ;
+    ///  * la page a répondu mais ne connaît pas ce fichier, ou il vient d'être téléchargé sans empreinte → refus ;
+    ///  * la page est injoignable (pas d'internet) et le fichier vient de Téléchargements → à confirmer par la personne.
+    /// </summary>
+    public static ControleFichier Controler(string zip, VersionPubliee? enLigne, bool telecharge)
+    {
+        var attendue = enLigne?.EmpreintePour(zip);
+        if (attendue is not null) return EstIntact(zip, attendue) ? ControleFichier.Intact : ControleFichier.Different;
+        if (telecharge || enLigne is not null) return ControleFichier.Inconnu;
+        return ControleFichier.AConfirmer;
+    }
 
     public static bool EstPlusRecente(string candidate, string installee)
         => VersionLogiciel.EssayerLire(candidate, out var a) && VersionLogiciel.EssayerLire(installee, out var b) && a > b;

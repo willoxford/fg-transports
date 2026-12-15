@@ -133,6 +133,17 @@ New-Service -Name FgTransportsSauvegarde -DisplayName "FG Transports - Sauvegard
     -BinaryPathName "`"$dossierService\FgSauvegarde.exe`"" -StartupType Automatic `
     -Description "Sauvegardes à chaud de la base FG Transports, aux horaires réglés dans le logiciel." | Out-Null
 sc.exe failure FgTransportsSauvegarde reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
+# Le service ne tourne plus avec le compte Système : il a son propre compte, qui n'écrit que dans les dossiers
+# qu'on lui ouvre ici (SEC-021). Un autre dossier de sauvegarde réglé dans le logiciel (disque externe, NAS) doit lui
+# être ouvert à la main : voir Documentation\exploitation.md.
+$compteService = "NT SERVICE\FgTransportsSauvegarde"
+sc.exe config FgTransportsSauvegarde obj= "$compteService" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Impossible de régler le compte du service de sauvegarde." }
+icacls $dossierService /grant "$($compteService):(OI)(CI)RX" | Out-Null
+icacls (Join-Path $Partage "Sauvegardes") /grant "$($compteService):(OI)(CI)M" | Out-Null
+icacls (Join-Path $Partage "Documents") /grant "$($compteService):(OI)(CI)RX" | Out-Null
+# Son fichier de réglages (mot de passe du rôle de sauvegarde) : lisible par lui et les administrateurs seulement (SEC-031).
+icacls (Join-Path $dossierService "fgsauvegarde.json") /inheritance:r /grant:r "*S-1-5-32-544:F" "*S-1-5-18:F" "$($compteService):R" | Out-Null
 Start-Service FgTransportsSauvegarde
 
 # ------------------------------------------------------------------ PostgreSQL : chiffrement, écoute réseau, accès autorisés
@@ -206,7 +217,7 @@ if (-not $SansPartageReseau) {
     # Documents : les postes y déposent les pièces jointes.
     icacls (Join-Path $Partage "Documents") /grant:r "$($utilisateurs):(OI)(CI)M" | Out-Null
     # Sauvegardes : réservées aux administrateurs et au service (elles contiennent toute la base).
-    icacls (Join-Path $Partage "Sauvegardes") /inheritance:r /grant:r "$($admins):(OI)(CI)F" "$($systeme):(OI)(CI)F" | Out-Null
+    icacls (Join-Path $Partage "Sauvegardes") /inheritance:r /grant:r "$($admins):(OI)(CI)F" "$($systeme):(OI)(CI)F" "$($compteService):(OI)(CI)M" | Out-Null
     # versions\ : écriture pour les comptes qui publient les mises à jour (en plus des administrateurs).
     foreach ($c in ($ComptesPublication | Where-Object { $_ })) {
         icacls (Join-Path $Partage "versions") /grant "$($c):(OI)(CI)M" | Out-Null

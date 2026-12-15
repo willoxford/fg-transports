@@ -156,11 +156,17 @@ public partial class FenetreFactureFournisseur : Window
 
     private async void VoirPdf_Click(object sender, RoutedEventArgs e)
     {
-        if (_pdf is not null) { Impression.Ouvrir(_pdf); return; }
+        if (_pdf is not null)
+        {
+            if (FgTransports.Domaine.Securite.FichiersJoints.EstExecutable(_pdf))
+            { Dialogues.Info($"« {Path.GetFileName(_pdf)} » est un programme : par sécurité, il ne sera pas ouvert."); return; }
+            Impression.Ouvrir(_pdf);
+            return;
+        }
         if (_ctx is null || _facture is null) return;
         await Dialogues.EssayerAsync(async () =>
         {
-            if (await _ctx.Fournisseurs.DocumentAsync(_facture.Id) is { } doc) Impression.Ouvrir(await _ctx.Documents.CheminAsync(doc));
+            if (await _ctx.Fournisseurs.DocumentAsync(_facture.Id) is { } doc) Impression.Ouvrir(await _ctx.Documents.CopieAOuvrirAsync(doc));
         });
     }
 

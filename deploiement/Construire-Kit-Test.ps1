@@ -9,6 +9,9 @@ $artefacts = Join-Path $racine "artefacts"
 $kit = Join-Path $artefacts "kit-test"
 $contenu = Join-Path $kit "contenu"
 $versionPg = "16.15-1"
+# Empreinte SHA-256 du zip officiel de cette version : un fichier différent est refusé (SEC-020).
+# À mettre à jour en même temps que $versionPg.
+$empreintePg = "25e6fcdfb8caec38691bf461125e7564508760666f7b8e5dc6a5f0818f58f81e"
 if (Test-Path $kit) { Remove-Item $kit -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $contenu | Out-Null
 
@@ -37,6 +40,10 @@ Write-Host "Base de données PostgreSQL $versionPg (allégée)…"
 $zipPg = Join-Path $artefacts "postgresql-$versionPg.zip"
 if (-not (Test-Path $zipPg)) {
     Invoke-WebRequest "https://get.enterprisedb.com/postgresql/postgresql-$versionPg-windows-x64-binaries.zip" -OutFile $zipPg
+}
+if ((Get-FileHash $zipPg -Algorithm SHA256).Hash.ToLowerInvariant() -ne $empreintePg) {
+    Remove-Item $zipPg -Force
+    throw "Le fichier PostgreSQL téléchargé ne correspond pas à l'empreinte attendue : kit non construit."
 }
 $pgTemp = Join-Path $artefacts "pg-temp"
 if (Test-Path $pgTemp) { Remove-Item $pgTemp -Recurse -Force }

@@ -141,6 +141,9 @@ public sealed class DepotDocuments(Base b)
         var copie = Path.Combine(dossier, nom);
         if (File.Exists(copie)) File.SetAttributes(copie, FileAttributes.Normal);
         File.Copy(source, copie, overwrite: true);
+        // Un document Office s'ouvre en « mode protégé » (macros bloquées), comme s'il venait d'internet (SEC-024).
+        if (OperatingSystem.IsWindows() && FichiersJoints.OuvrirEnModeProtege(nom))
+            try { File.WriteAllText(copie + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n"); } catch { /* disque non NTFS */ }
         File.SetAttributes(copie, FileAttributes.ReadOnly);
         return copie;
     }

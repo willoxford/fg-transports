@@ -42,7 +42,7 @@ C'est la réponse directe aux inquiétudes d'Abacom. Ces tâches sont techniques
 | 2.1 | ✅ **Fait en 1.42.0** — Passer à la nouvelle version de la boîte à outils Microsoft (.NET 10), suivie jusqu'en novembre 2028 | La version précédente (.NET 8) n'est plus suivie par Microsoft depuis novembre 2026 |
 | 2.2 | ✅ **Vérifié en 1.42.0** — PostgreSQL 16 est suivi jusqu'en novembre 2028 : on le garde, changement à prévoir en 2028 (noté dans le dossier de passation) | Même raison |
 | 2.3 | ✅ **Fait en 1.42.0** (`docs/passation.md`) — **Dossier de passation** : comment le logiciel est construit, comment le modifier, le publier, réparer la base | Pour qu'un développeur qui ne me connaît pas puisse reprendre la main en une semaine |
-| 2.4 | Faire un audit de sécurité complet avant l'installation sur le serveur (un premier point corrigé en 1.42.0 : droits des fonctions de la base) | Comptes, mots de passe, droits, sauvegardes |
+| 2.4 | Faire un audit de sécurité complet avant l'installation sur le serveur — **fait le 15/12/2026** (audit R2, `.security-audit/`), corrections en 1.43.0 ; restent : signature des programmes (achat d'un certificat), actions GitHub figées, chiffrement vérifié de la liaison (au passage serveur) | Comptes, mots de passe, droits, sauvegardes |
 | 2.5 | ✅ **Fait en 1.42.0**, refait automatiquement à chaque version — Restauration complète « catastrophe » : PC mort, on réinstalle tout depuis une sauvegarde | Prouver que les sauvegardes marchent vraiment |
 | 2.6 | Prévoir un mode « lecture seule de secours » : si le logiciel ne démarre plus, on peut quand même sortir la liste des dossiers du jour | Ne jamais bloquer l'exploitation |
 

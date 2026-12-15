@@ -25,6 +25,18 @@ public static class Liaison
         return _base;
     }
 
+    /// <summary>
+    /// Écritures (créer, modifier, changer un statut) : limitées en nombre par heure, pour qu'un texte piégé lu dans une
+    /// fiche ne puisse pas faire modifier des dossiers en série (SEC-022).
+    /// </summary>
+    public static readonly LimiteEcritures Limite = new(LimiteEcritures.ParHeureParDefaut);
+
+    public static Task<string> EcrireAsync(Func<ServiceClaude, Task<string>> action)
+        => Limite.Prendre(DateTime.UtcNow)
+            ? ExecuterAsync(action)
+            : Task.FromResult($"ERREUR : Claude a déjà fait {Limite.Maximum} créations ou modifications dans l'heure. " +
+                              "Par sécurité, les suivantes sont à faire dans FG Transports (ou plus tard).");
+
     /// <summary>Exécute une action et renvoie toujours un texte lisible par Claude, même en cas d'erreur.</summary>
     public static async Task<string> ExecuterAsync(Func<ServiceClaude, Task<string>> action)
     {
@@ -45,6 +57,25 @@ public static class Liaison
         catch (ErreurMetier ex) { return "ERREUR : " + ex.Message; }
         catch (Exception ex) { return "ERREUR : " + TraductionErreurs.Traduire(ex).Message; }
         finally { Verrou.Release(); }
+    }
+}
+
+/// <summary>Au plus N écritures sur une heure glissante.</summary>
+public sealed class LimiteEcritures(int maximum)
+{
+    public const int ParHeureParDefaut = 30;
+    private readonly Queue<DateTime> _faites = new();
+    public int Maximum { get; } = maximum;
+
+    public bool Prendre(DateTime maintenantUtc)
+    {
+        lock (_faites)
+        {
+            while (_faites.Count > 0 && _faites.Peek() <= maintenantUtc.AddHours(-1)) _faites.Dequeue();
+            if (_faites.Count >= Maximum) return false;
+            _faites.Enqueue(maintenantUtc);
+            return true;
+        }
     }
 }
 
@@ -74,7 +105,7 @@ public sealed class OutilsClaude
     [McpServerTool(Name = "listes_de_choix", ReadOnly = true), Description("Codes possibles pour le sens, le service, les emballages et les statuts.")]
     public static Task<string> ListesDeChoix() => Liaison.ExecuterAsync(s => s.ListesDeChoixAsync());
 
-    [McpServerTool(Name = "creer_dossier", Destructive = false),
+    [McpServerTool(Name = "creer_dossier", Destructive = true, ReadOnly = false),
      Description("Crée un dossier (commande de transport). Le donneur d'ordre, l'expéditeur et le destinataire sont des codes tiers ; " +
                  "pour une adresse sans fiche, utiliser expediteur_ponctuel / destinataire_ponctuel. Les tarifs par défaut du client sont repris.")]
     public static Task<string> CreerDossier(
@@ -94,7 +125,7 @@ public sealed class OutilsClaude
         [Description("Marchandises : quantité, code emballage, description")] MarchandiseClaude[]? marchandises = null,
         [Description("Poids total en kg")] decimal? poids_kg = null,
         [Description("Commentaires")] string? commentaires = null)
-        => Liaison.ExecuterAsync(s => s.CreerDossierAsync(donneur_ordre, new ChampsDossier
+        => Liaison.EcrireAsync(s => s.CreerDossierAsync(donneur_ordre, new ChampsDossier
         {
             Expediteur = expediteur, ExpediteurPonctuel = expediteur_ponctuel, Destinataire = destinataire, DestinatairePonctuel = destinataire_ponctuel,
             DateEnlevement = date_enlevement, DateLivraison = date_livraison, RefEnlevement = ref_enlevement, RefLivraison = ref_livraison,
@@ -102,7 +133,7 @@ public sealed class OutilsClaude
             Marchandises = marchandises, PoidsKg = poids_kg, Commentaires = commentaires,
         }));
 
-    [McpServerTool(Name = "modifier_dossier", Destructive = false),
+    [McpServerTool(Name = "modifier_dossier", Destructive = true, ReadOnly = false),
      Description("Modifie un dossier existant. Seuls les champs indiqués changent. Les marchandises indiquées remplacent toutes les lignes.")]
     public static Task<string> ModifierDossier(
         [Description("Numéro du dossier")] string numero,
@@ -121,7 +152,7 @@ public sealed class OutilsClaude
         [Description("Marchandises (remplacent toutes les lignes)")] MarchandiseClaude[]? marchandises = null,
         [Description("Poids total en kg")] decimal? poids_kg = null,
         [Description("Commentaires (remplacent les anciens)")] string? commentaires = null)
-        => Liaison.ExecuterAsync(s => s.ModifierDossierAsync(numero, new ChampsDossier
+        => Liaison.EcrireAsync(s => s.ModifierDossierAsync(numero, new ChampsDossier
         {
             Expediteur = expediteur, ExpediteurPonctuel = expediteur_ponctuel, Destinataire = destinataire, DestinatairePonctuel = destinataire_ponctuel,
             DateEnlevement = date_enlevement, DateLivraison = date_livraison, RefEnlevement = ref_enlevement, RefLivraison = ref_livraison,
@@ -129,7 +160,7 @@ public sealed class OutilsClaude
             Marchandises = marchandises, PoidsKg = poids_kg, Commentaires = commentaires,
         }));
 
-    [McpServerTool(Name = "changer_statut", Destructive = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix).")]
+    [McpServerTool(Name = "changer_statut", Destructive = true, ReadOnly = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix).")]
     public static Task<string> ChangerStatut([Description("Numéro du dossier")] string numero, [Description("Code ou libellé du statut")] string statut)
-        => Liaison.ExecuterAsync(s => s.ChangerStatutAsync(numero, statut));
+        => Liaison.EcrireAsync(s => s.ChangerStatutAsync(numero, statut));
 }

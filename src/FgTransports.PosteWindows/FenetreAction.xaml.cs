@@ -123,8 +123,7 @@ public partial class FenetreAction : Window
 
         var enLigneOk = _enLigne is not null && (_enLigne.UrlMiseAJour ?? _enLigne.UrlComplet) is not null
                         && MisesAJourEnLigne.EstPlusRecente(_enLigne.Version, installee);
-        var localOk = local is { } l && MisesAJourEnLigne.EstPlusRecente(l.Version, installee)
-                      && (!enLigneOk || MisesAJourEnLigne.EstPlusRecente(l.Version, _enLigne!.Version) || l.Version == _enLigne!.Version);
+        var localOk = local is { } l && MisesAJourEnLigne.FichierLocalAcceptable(l.Version, installee, _enLigne);
         if (localOk) _fichierLocal = local!.Value.Fichier;
 
         if (enLigneOk || localOk)
@@ -468,30 +467,33 @@ public partial class FenetreAction : Window
 
     /// <summary>
     /// Le fichier de mise à jour doit être exactement celui publié sur la page des versions (même empreinte SHA-256).
-    /// Un fichier pris dans Téléchargements qu'on ne peut pas vérifier (pas d'internet) n'est installé qu'après confirmation.
+    /// Un fichier de Téléchargements que la page des versions ne connaît pas est refusé. Seul le cas « pas d'internet »
+    /// demande une confirmation (SEC-014).
     /// </summary>
     private async Task<bool> VerifierFichierAsync(string zip, bool telecharge)
     {
-        var attendue = _enLigne?.EmpreintePour(zip);
-        if (attendue is not null)
+        var controle = await Task.Run(() => MisesAJourEnLigne.Controler(zip, _enLigne, telecharge));
+        switch (controle)
         {
-            if (await Task.Run(() => MisesAJourEnLigne.EstIntact(zip, attendue))) return true;
-            if (telecharge) try { File.Delete(zip); } catch { /* fichier temporaire */ }
-            Erreur(telecharge
+            case ControleFichier.Intact:
+                return true;
+            case ControleFichier.AConfirmer:
+                return MessageBox.Show(this,
+                    $"Pas d'accès à internet : le fichier « {Path.GetFileName(zip)} » (dossier Téléchargements) ne peut pas être comparé à la version publiée.\n\n" +
+                    "Ne continuez que si vous l'avez téléchargé vous-même depuis la page des versions de FG Transports.\n\nInstaller ce fichier ?",
+                    "Fichier non vérifié", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+        if (telecharge) try { File.Delete(zip); } catch { /* fichier temporaire */ }
+        Erreur(controle == ControleFichier.Different
+            ? (telecharge
                 ? "Le fichier téléchargé est abîmé ou ne correspond pas à la version publiée. Rien n'a été installé.\nRéessayez « Mettre à jour » dans un moment."
                 : $"Le fichier « {Path.GetFileName(zip)} » du dossier Téléchargements ne correspond pas à la version publiée. Rien n'a été installé.\n" +
-                  "Supprimez-le, puis relancez « Mettre à jour ».");
-            return false;
-        }
-        if (telecharge)
-        {
-            Erreur("La page des versions n'a pas donné l'empreinte du fichier : par sécurité, rien n'a été installé.");
-            return false;
-        }
-        return MessageBox.Show(this,
-            $"Le fichier « {Path.GetFileName(zip)} » (dossier Téléchargements) n'a pas pu être vérifié, faute d'accès à la page des versions.\n\n" +
-            "Ne continuez que si vous l'avez téléchargé vous-même depuis la page des versions de FG Transports.\n\nInstaller ce fichier ?",
-            "Fichier non vérifié", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+                  "Supprimez-le, puis relancez « Mettre à jour ».")
+            : (telecharge
+                ? "La page des versions n'a pas donné l'empreinte du fichier : par sécurité, rien n'a été installé."
+                : $"Le fichier « {Path.GetFileName(zip)} » du dossier Téléchargements ne fait pas partie des versions publiées de FG Transports. " +
+                  "Par sécurité, rien n'a été installé.\nSupprimez-le, puis relancez « Mettre à jour »."));
+        return false;
     }
 
     // ------------------------------------------------------------------ exécution commune

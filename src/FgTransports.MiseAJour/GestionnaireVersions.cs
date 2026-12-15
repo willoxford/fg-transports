@@ -40,6 +40,7 @@ public static class GestionnaireVersions
     /// <summary>Dépose une nouvelle version dans le dossier partagé. Ne l'active pas (voir <see cref="Activer"/>).</summary>
     public static Manifeste Publier(string dossierSource, string partage, string version, string programme = "FgTransports.Client.exe")
     {
+        ExigerNomVersion(version);
         if (!File.Exists(Path.Combine(dossierSource, programme)))
             throw new InvalidOperationException($"{programme} est absent de {dossierSource}.");
         var cible = Path.Combine(partage, DossierVersions, version);
@@ -114,6 +115,8 @@ public static class GestionnaireVersions
                 $"Serveur injoignable : lancement de la version {locale} déjà présente sur ce poste.");
         }
 
+        ExigerNomVersion(etat.Actuelle);
+        if (etat.Precedente is not null && !NomVersionValide(etat.Precedente)) etat.Precedente = null;
         var dest = Path.Combine(dossierLocal, etat.Actuelle);
         var misAJour = false;
         if (!File.Exists(Path.Combine(dest, MarqueComplet)))
@@ -134,12 +137,13 @@ public static class GestionnaireVersions
         if (Directory.Exists(temporaire)) Directory.Delete(temporaire, true);
         foreach (var (relatif, empreinte) in manifeste.Fichiers)
         {
-            var cible = Path.Combine(temporaire, relatif);
+            var cible = CheminSous(temporaire, relatif);
             Directory.CreateDirectory(Path.GetDirectoryName(cible)!);
-            File.Copy(Path.Combine(source, relatif), cible);
+            File.Copy(CheminSous(source, relatif), cible);
             if (Empreinte(cible) != empreinte)
                 throw new InvalidDataException($"Fichier abîmé pendant la copie : {relatif}. Relancez le logiciel.");
         }
+        CheminSous(temporaire, manifeste.Programme);
         File.Copy(Path.Combine(source, FichierManifeste), Path.Combine(temporaire, FichierManifeste));
         File.WriteAllText(Path.Combine(temporaire, MarqueComplet), DateTime.Now.ToString("O"));
         if (Directory.Exists(dest)) Directory.Delete(dest, true);
@@ -150,7 +154,31 @@ public static class GestionnaireVersions
     {
         var dossier = Path.Combine(dossierLocal, version);
         var m = JsonSerializer.Deserialize<Manifeste>(File.ReadAllText(Path.Combine(dossier, FichierManifeste)))!;
-        return Path.Combine(dossier, m.Programme);
+        return CheminSous(dossier, m.Programme);
+    }
+
+    // ----------------------------------------------------------------- noms venus du serveur (SEC-026)
+
+    /// <summary>Un nom de version est uniquement « chiffres.chiffres.chiffres ».</summary>
+    public static bool NomVersionValide(string? nom)
+        => nom is not null && System.Text.RegularExpressions.Regex.IsMatch(nom, @"^\d{1,5}\.\d{1,5}\.\d{1,6}$");
+
+    private static void ExigerNomVersion(string nom)
+    {
+        if (!NomVersionValide(nom))
+            throw new InvalidDataException($"Nom de version refusé sur le serveur : « {nom} ». Prévenez l'administrateur.");
+    }
+
+    /// <summary>Chemin d'un fichier du manifeste : il doit rester dans le dossier de la version (ni « .. », ni chemin absolu).</summary>
+    public static string CheminSous(string racine, string relatif)
+    {
+        var baseComplete = Path.GetFullPath(racine).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (string.IsNullOrWhiteSpace(relatif) || Path.IsPathRooted(relatif))
+            throw new InvalidDataException($"Fichier refusé dans le manifeste : « {relatif} ».");
+        var complet = Path.GetFullPath(Path.Combine(baseComplete, relatif));
+        if (!complet.StartsWith(baseComplete, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Fichier refusé dans le manifeste : « {relatif} ».");
+        return complet;
     }
 
     public static IReadOnlyList<string> DernieresVersionsLocales(string dossierLocal)

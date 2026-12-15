@@ -110,7 +110,12 @@ public static class ExportEbp
         var fr = CultureInfo.GetCultureInfo("fr-FR");
         var sb = new StringBuilder();
         sb.AppendLine("Journal;Date;Compte;Compte auxiliaire;Pièce;Libellé;Débit;Crédit;Échéance");
-        static string Nettoyer(string? s) => (s ?? "").Replace(";", ",").Replace("\r", " ").Replace("\n", " ");
+        static string Nettoyer(string? s)
+        {
+            var t = (s ?? "").Replace(";", ",").Replace("\r", " ").Replace("\n", " ").Replace("\t", " ");
+            // Un texte qui commence par = + - @ deviendrait une formule à l'ouverture dans Excel (SEC-029).
+            return t.Length > 0 && t[0] is '=' or '+' or '-' or '@' ? "'" + t : t;
+        }
         foreach (var e in ecritures)
             sb.Append(Nettoyer(e.Journal)).Append(';').Append(e.Date.ToString("ddMMyyyy")).Append(';').Append(Nettoyer(e.Compte)).Append(';')
               .Append(Nettoyer(e.CompteAuxiliaire)).Append(';').Append(Nettoyer(e.Piece)).Append(';').Append(Nettoyer(e.Libelle)).Append(';')

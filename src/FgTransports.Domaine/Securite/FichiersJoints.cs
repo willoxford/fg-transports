@@ -14,7 +14,21 @@ public static class FichiersJoints
         ".scf", ".reg", ".inf", ".jar", ".appref-ms", ".application", ".gadget", ".msh", ".msh1", ".msh2", ".mshxml",
         ".settingcontent-ms", ".library-ms", ".search-ms", ".searchconnector-ms", ".xll", ".xlam", ".ppam", ".iso", ".img",
         ".vhd", ".vhdx", ".chm", ".diagcab", ".appx", ".appxbundle", ".msix", ".msixbundle", ".sct", ".shb", ".shs", ".ws",
+        // Documents à macros, OneNote, pages web et images SVG (scripts possibles) : SEC-024.
+        ".docm", ".dotm", ".xlsm", ".xltm", ".xlsb", ".xla", ".pptm", ".potm", ".ppsm", ".sldm", ".ppa", ".one", ".onepkg",
+        ".htm", ".html", ".mht", ".mhtml", ".xht", ".xhtml", ".svg", ".svgz", ".xsl", ".website", ".slk", ".iqy",
     };
+
+    /// <summary>Documents bureautiques (macros possibles dans les anciens formats) : ouverts en mode protégé.</summary>
+    private static readonly HashSet<string> Bureautique = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".doc", ".docx", ".dot", ".dotx", ".rtf", ".xls", ".xlsx", ".xlt", ".xltx", ".csv", ".ppt", ".pptx", ".pps", ".ppsx",
+        ".odt", ".ods", ".odp",
+    };
+
+    /// <summary>Vrai si le document doit s'ouvrir en mode protégé (Word, Excel, PowerPoint…).</summary>
+    public static bool OuvrirEnModeProtege(string? nomFichier)
+        => Bureautique.Contains(Path.GetExtension((nomFichier ?? "").Trim().TrimEnd('.', ' ')));
 
     /// <summary>Vrai si le fichier est un programme (ou un raccourci vers un programme) : il ne doit être ni joint ni ouvert.</summary>
     public static bool EstExecutable(string? nomFichier)

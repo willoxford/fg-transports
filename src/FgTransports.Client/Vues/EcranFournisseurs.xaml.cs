@@ -203,7 +203,7 @@ public partial class EcranFournisseurs : UserControl
         if (_ctx is null || await FactureChoisieAsync() is not { } f) return;
         await Dialogues.EssayerAsync(async () =>
         {
-            if (await _ctx.Fournisseurs.DocumentAsync(f.Id) is { } doc) Impression.Ouvrir(await _ctx.Documents.CheminAsync(doc));
+            if (await _ctx.Fournisseurs.DocumentAsync(f.Id) is { } doc) Impression.Ouvrir(await _ctx.Documents.CopieAOuvrirAsync(doc));
             else Dialogues.Info($"Aucun PDF n'est joint à la facture {f.Numero} : glissez-le sur la ligne.");
         });
     }
