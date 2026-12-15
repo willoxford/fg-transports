@@ -17,6 +17,39 @@ internal sealed class JsonTypeHandler<T> : SqlMapper.TypeHandler<T?> where T : c
     }
 }
 
+/// <summary>
+/// Depuis Npgsql 10, une colonne PostgreSQL <c>date</c> est lue comme <see cref="DateOnly"/>. Tout le logiciel
+/// travaille en <see cref="DateTime"/> : ce convertisseur garde le comportement d'avant pour Dapper.
+/// </summary>
+internal sealed class DateTimeTypeHandler : SqlMapper.TypeHandler<DateTime>
+{
+    public override DateTime Parse(object value) => value switch
+    {
+        DateOnly d => d.ToDateTime(TimeOnly.MinValue),
+        DateTime dt => dt,
+        DateTimeOffset o => o.UtcDateTime,
+        _ => Convert.ToDateTime(value, System.Globalization.CultureInfo.InvariantCulture),
+    };
+
+    public override void SetValue(IDbDataParameter parameter, DateTime value)
+    {
+        parameter.DbType = DbType.DateTime;
+        parameter.Value = value;
+    }
+}
+
+/// <summary>Réglages de Dapper, faits une seule fois au chargement de la bibliothèque.</summary>
+internal static class ReglagesDapper
+{
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Appliquer()
+    {
+        DefaultTypeMap.MatchNamesWithUnderscores = true;
+        SqlMapper.AddTypeHandler(new JsonTypeHandler<Domaine.Tiers.AdressePonctuelle>());
+        SqlMapper.AddTypeHandler(new DateTimeTypeHandler());
+    }
+}
+
 /// <summary>L'utilisateur connecté et ses droits.</summary>
 public sealed record SessionUtilisateur(
     Guid SessionId,
@@ -34,12 +67,6 @@ public sealed record SessionUtilisateur(
 /// </summary>
 public sealed class Base : IAsyncDisposable
 {
-    static Base()
-    {
-        DefaultTypeMap.MatchNamesWithUnderscores = true;
-        SqlMapper.AddTypeHandler(new JsonTypeHandler<Domaine.Tiers.AdressePonctuelle>());
-    }
-
     private readonly NpgsqlDataSource _source;
 
     public ParametresConnexion Parametres { get; }
