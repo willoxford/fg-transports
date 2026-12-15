@@ -51,7 +51,7 @@ C'est la réponse directe aux inquiétudes d'Abacom. Ces tâches sont techniques
 | N° | Tâche |
 |---|---|
 | 2.7 | **Trouver un développeur C# indépendant de secours**, si possible près de chez vous. Il lit le dossier de passation et fait un essai : une petite modification et une publication. On ne l'appelle qu'en cas de coup dur. [Proposition : un petit contrat d'assistance à la demande] |
-| 2.8 | Décider qui chez vous est le **référent FG Transports** : la personne qui m'envoie les retours et qui sait faire une sauvegarde ou une restauration |
+| 2.8 | Référent FG Transports : **Ludovic** (décision du 15/12/2026). C'est lui qui envoie les retours et qui sait faire une sauvegarde ou une restauration |
 
 **Porte 2 :** le dossier de passation existe, le développeur de secours a réussi son essai, et la restauration « catastrophe » a fonctionné.
 
@@ -67,7 +67,8 @@ C'est la réponse directe aux inquiétudes d'Abacom. Ces tâches sont techniques
 
 | N° | Tâche | Qui |
 |---|---|---|
-| 3.1 | Confirmer **quelle plateforme agréée** l'entreprise utilise déjà pour recevoir (Pennylane ?) | Vous, avec votre comptable |
+| 3.1 | **Choisir et ouvrir la plateforme agréée au plus vite** : Pennylane est prévu, mais l'entreprise n'en a pas encore (point au 15/12/2026). Or la réception est obligatoire depuis le 1er septembre 2026. Vérifier que la plateforme choisie figure sur la liste officielle des plateformes agréées (site impots.gouv.fr) | Vous, avec votre comptable — **urgent** |
+| 3.1 bis | Rendez-vous Crédit Coopératif (« Ebix ») : demander si c'est une **plateforme agréée de facture électronique**. Si c'est **EBICS**, c'est seulement un canal sécurisé entre l'entreprise et la banque (virements, prélèvements, relevés) : utile, mais ça ne remplace pas la plateforme agréée | Vous |
 | 3.2 | Faire valider par le comptable le contenu de nos factures : mentions, catégories de TVA, question « G ou O » de l'audit n°5 | Comptable |
 | 3.3 | Brancher l'envoi des factures vers la plateforme, avec un bouton à allumer par l'administrateur | Claude |
 | 3.4 | Envoyer des factures de test sur l'espace d'essai de la plateforme | Claude, puis Compta |
@@ -146,8 +147,8 @@ Ces sujets n'avancent qu'**après** que vous ayez dit qu'on est au niveau de Win
 
 | Quand | Décision |
 |---|---|
-| Maintenant | Qui sera le référent FG Transports ? |
-| Maintenant | Quelle plateforme agréée l'entreprise utilise-t-elle déjà pour recevoir les factures ? |
+| ~~Maintenant~~ | Référent FG Transports : **Ludovic** (décidé le 15/12/2026) |
+| Maintenant, urgent | Ouvrir la plateforme agréée (Pennylane prévu) pour recevoir les factures |
 | Janvier 2027 | Chercher un développeur de secours : d'accord ? |
 | Fin de l'étape 1 | « On est au niveau de Winfret » : oui ou non |
 | Étape 4 | Feu vert pour l'installation sur le serveur |
