@@ -77,6 +77,43 @@ public class RechercheDoublonsTiersTests
         Assert.Equal((3L, 4L), (paires[0].A.Id, paires[0].B.Id));
         Assert.Equal((1L, 2L), (paires[1].A.Id, paires[1].B.Id));
     }
+
+    /// <summary>
+    /// 1.42.0 — la recherche rapide (tiers préparés une seule fois, traitement en parallèle) doit trouver exactement
+    /// les mêmes paires, avec les mêmes critères, que la règle d'origine appliquée à toutes les paires possibles.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void La_recherche_rapide_trouve_exactement_les_memes_paires_que_la_regle(int graine)
+    {
+        var r = new Random(graine);
+        string[] syllabes = ["MAR", "TIN", "BER", "NARD", "DU", "BOIS", "LEC", "PE", "TIT", "FA", "BRE"];
+        string[] formes = ["SARL", "SAS", "TRANSPORTS", "ETS", "", ""];
+        string Nom() => string.Concat(Enumerable.Range(0, r.Next(1, 4)).Select(_ => syllabes[r.Next(syllabes.Length)]));
+        var tiers = new List<EmpreinteTiers>();
+        for (var i = 1; i <= 800; i++)
+        {
+            var nom = (formes[r.Next(formes.Length)] + " " + Nom() + (r.Next(3) == 0 ? " " + Nom() : "")).Trim();
+            var v = r.Next(25);
+            tiers.Add(new EmpreinteTiers(i, Nom() + i.ToString("000"), r.Next(15) == 0 ? "" : nom, null,
+                r.Next(10) == 0 ? null : (33000 + v % 12).ToString(), r.Next(10) == 0 ? null : "VILLE " + v, "FR",
+                r.Next(8) == 0 ? (100000000 + r.Next(30)).ToString() : null,
+                r.Next(12) == 0 ? "FR12" + (100000000 + r.Next(30)) : null));
+        }
+
+        var attendu = new List<string>();
+        for (var i = 0; i < tiers.Count; i++)
+        for (var j = i + 1; j < tiers.Count; j++)
+            if (RechercheDoublonsTiers.Comparer(tiers[i], tiers[j]) is { } p)
+                attendu.Add($"{p.A.Id}-{p.B.Id}:{p.Explication}:{p.Immediat}");
+
+        var obtenu = RechercheDoublonsTiers.Chercher(tiers).Select(p => $"{p.A.Id}-{p.B.Id}:{p.Explication}:{p.Immediat}").ToList();
+
+        Assert.NotEmpty(attendu);
+        Assert.Equal(attendu.Order(StringComparer.Ordinal), obtenu.Order(StringComparer.Ordinal));
+    }
 }
 
 /// <summary>1.33.0 — retour de test n°48 : codes couleur tapés à la main.</summary>

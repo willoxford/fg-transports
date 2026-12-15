@@ -72,6 +72,8 @@ public static class DetectionDoublons
     }
 
     /// <summary>Trigrammes à la manière de PostgreSQL pg_trgm (chaque mot est encadré d'espaces).</summary>
+    internal static HashSet<string> TrigrammesDe(string texte) => Trigrammes(texte);
+
     private static HashSet<string> Trigrammes(string texte)
     {
         var set = new HashSet<string>();
@@ -304,36 +306,134 @@ public static class RechercheDoublonsTiers
         return immediat || similaires >= CriteresMinimum ? new PaireDoublon(a, b, criteres, immediat) : null;
     }
 
-    /// <summary>Toutes les paires à proposer, les plus sûres d'abord (TVA/SIREN, puis le plus de critères).</summary>
+    /// <summary>
+    /// Toutes les paires à proposer, les plus sûres d'abord (TVA/SIREN, puis le plus de critères).
+    /// Donne exactement le même résultat qu'avant la version 1.42.0 (règle <see cref="Comparer"/>), mais en préparant
+    /// chaque tiers une seule fois (noms découpés en trigrammes numérotés) et en écartant d'avance les noms trop
+    /// différents en longueur pour atteindre le seuil : quelques secondes au lieu de plusieurs minutes sur 60 000 tiers.
+    /// </summary>
     public static IReadOnlyList<PaireDoublon> Chercher(IReadOnlyList<EmpreinteTiers> tiers)
     {
+        var numeros = new Dictionary<string, int>(StringComparer.Ordinal);
+        var prep = new TiersPrepare[tiers.Count];
+        for (var i = 0; i < tiers.Count; i++) prep[i] = TiersPrepare.Creer(tiers[i], numeros);
+
         // On ne compare que les tiers qui partagent une clé (sinon des millions de comparaisons).
-        var cles = new Dictionary<string, List<int>>();
-        void Ajouter(string cle, int i) { if (!cles.TryGetValue(cle, out var l)) cles[cle] = l = []; l.Add(i); }
+        var cles = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         for (var i = 0; i < tiers.Count; i++)
-        {
-            var t = tiers[i];
-            var s = Siren(t); if (s.Length == 9) Ajouter("S" + s, i);
-            var v = Identifiants.NormaliserTva(t.Tva); if (v.Length >= 4) Ajouter("T" + v, i);
-            var ville = Normalisation.Compacte(t.Ville); if (ville.Length > 0) Ajouter("V" + ville, i);
-            var cp = Normalisation.Compacte(t.CodePostal); if (cp.Length > 0) Ajouter("P" + cp, i);
-            var code = Normalisation.Compacte(t.Code); if (code.Length >= 3) Ajouter("C" + code[..Math.Min(4, code.Length)], i);
-        }
-        var vues = new HashSet<(int, int)>();
-        var paires = new List<PaireDoublon>();
-        foreach (var groupe in cles.Values.Where(g => g.Count > 1))
-            for (var x = 0; x < groupe.Count; x++)
-            for (var y = x + 1; y < groupe.Count; y++)
+            foreach (var cle in prep[i].Cles)
             {
-                var (i, j) = groupe[x] < groupe[y] ? (groupe[x], groupe[y]) : (groupe[y], groupe[x]);
-                if (!vues.Add((i, j))) continue;
-                if (Comparer(tiers[i], tiers[j]) is { } p) paires.Add(p);
+                if (!cles.TryGetValue(cle, out var l)) cles[cle] = l = [];
+                l.Add(i);
             }
+
+        // Chaque paire n'est examinée que dans le groupe de sa première clé commune : pas de doublon de paire,
+        // et les groupes peuvent être examinés en parallèle.
+        var paires = new System.Collections.Concurrent.ConcurrentBag<PaireDoublon>();
+        Parallel.ForEach(cles.Where(g => g.Value.Count > 1), groupe =>
+        {
+            var membres = groupe.Value;
+            for (var x = 0; x < membres.Count; x++)
+            for (var y = x + 1; y < membres.Count; y++)
+            {
+                var (i, j) = membres[x] < membres[y] ? (membres[x], membres[y]) : (membres[y], membres[x]);
+                if (PremiereCleCommune(prep[i], prep[j]) != groupe.Key) continue;
+                if (Comparer(tiers[i], prep[i], tiers[j], prep[j]) is { } p) paires.Add(p);
+            }
+        });
         return paires.OrderByDescending(p => p.Immediat).ThenByDescending(p => p.Criteres.Count)
-            .ThenBy(p => p.A.Code, StringComparer.Ordinal).ThenBy(p => p.B.Code, StringComparer.Ordinal).ToList();
+            .ThenBy(p => p.A.Code, StringComparer.Ordinal).ThenBy(p => p.B.Code, StringComparer.Ordinal)
+            .ThenBy(p => p.A.Id).ThenBy(p => p.B.Id).ToList();
     }
 
-    private static string Siren(EmpreinteTiers t)
+    private static string? PremiereCleCommune(TiersPrepare a, TiersPrepare b)
+    {
+        foreach (var cle in a.Cles)
+            foreach (var autre in b.Cles)
+                if (string.Equals(cle, autre, StringComparison.Ordinal)) return cle;
+        return null;
+    }
+
+    /// <summary>Même règle que <see cref="Comparer(EmpreinteTiers, EmpreinteTiers)"/>, sur des tiers déjà préparés.</summary>
+    private static PaireDoublon? Comparer(EmpreinteTiers a, TiersPrepare pa, EmpreinteTiers b, TiersPrepare pb)
+    {
+        if (a.Id == b.Id) return null;
+        var criteres = new List<string>();
+        if (pa.Siren.Length == 9 && pa.Siren == pb.Siren) criteres.Add("même SIREN");
+        if (pa.Tva.Length >= 4 && pa.Tva == pb.Tva) criteres.Add("même n° de TVA");
+        var immediat = criteres.Count > 0;
+
+        var memeVille = pa.Ville.Length > 0 && pa.Ville == pb.Ville;
+        var memeCp = pa.CodePostal.Length > 0 && pa.CodePostal == pb.CodePostal;
+        var codesProches = CodesProchesPrepares(pa.Code, pb.Code);
+        // Sans TVA ni SIREN, il faut 2 critères sur 3 : inutile de comparer les noms si les deux autres manquent.
+        var autres = (memeVille || memeCp ? 1 : 0) + (codesProches ? 1 : 0);
+        if (!immediat && autres == 0) return null;
+
+        var similaires = 0;
+        if (NomsProches(pa, pb)) { similaires++; criteres.Add("raison sociale proche"); }
+        if (memeVille || memeCp)
+        {
+            similaires++;
+            criteres.Add(memeVille && memeCp ? "même ville et code postal" : memeVille ? "même ville" : "même code postal");
+        }
+        if (codesProches) { similaires++; criteres.Add("code proche"); }
+
+        return immediat || similaires >= CriteresMinimum ? new PaireDoublon(a, b, criteres, immediat) : null;
+    }
+
+    private static bool CodesProchesPrepares(string ca, string cb)
+    {
+        if (ca.Length < 3 || cb.Length < 3) return false;
+        var n = Math.Min(4, Math.Min(ca.Length, cb.Length));
+        return string.CompareOrdinal(ca, 0, cb, 0, n) == 0;
+    }
+
+    /// <summary>Ressemblance des noms ≥ seuil, calculée comme <see cref="DetectionDoublons.RessemblanceNoms"/>.</summary>
+    private static bool NomsProches(TiersPrepare a, TiersPrepare b)
+    {
+        if (a.Nom.Length == 0 || b.Nom.Length == 0) return false;
+        if (a.Nom == b.Nom) return true;
+        var ta = a.Trigrammes;
+        var tb = b.Trigrammes;
+        // Jaccard ≤ petit / grand : si même ce maximum n'atteint pas le seuil, inutile de compter.
+        if ((double)Math.Min(ta.Length, tb.Length) / Math.Max(ta.Length, tb.Length) < DetectionDoublons.SeuilNomProche) return false;
+        int x = 0, y = 0, communs = 0;
+        while (x < ta.Length && y < tb.Length)
+        {
+            if (ta[x] == tb[y]) { communs++; x++; y++; }
+            else if (ta[x] < tb[y]) x++;
+            else y++;
+        }
+        return (double)communs / (ta.Length + tb.Length - communs) >= DetectionDoublons.SeuilNomProche;
+    }
+
+    /// <summary>Ce qu'il faut d'un tiers pour la recherche, calculé une seule fois.</summary>
+    private sealed record TiersPrepare(string Siren, string Tva, string Ville, string CodePostal, string Code, string Nom,
+        int[] Trigrammes, string[] Cles)
+    {
+        public static TiersPrepare Creer(EmpreinteTiers t, Dictionary<string, int> numeros)
+        {
+            var siren = RechercheDoublonsTiers.Siren(t);
+            var tva = Identifiants.NormaliserTva(t.Tva);
+            var ville = Normalisation.Compacte(t.Ville);
+            var cp = Normalisation.Compacte(t.CodePostal);
+            var code = Normalisation.Compacte(t.Code);
+            var nom = DetectionDoublons.NomSignificatif(t.RaisonSociale);
+            var trigrammes = DetectionDoublons.TrigrammesDe(nom)
+                .Select(g => numeros.TryGetValue(g, out var n) ? n : numeros[g] = numeros.Count)
+                .Order().ToArray();
+            var cles = new List<string>(5);
+            if (siren.Length == 9) cles.Add("S" + siren);
+            if (tva.Length >= 4) cles.Add("T" + tva);
+            if (ville.Length > 0) cles.Add("V" + ville);
+            if (cp.Length > 0) cles.Add("P" + cp);
+            if (code.Length >= 3) cles.Add("C" + code[..Math.Min(4, code.Length)]);
+            return new TiersPrepare(siren, tva, ville, cp, code, nom, trigrammes, [.. cles]);
+        }
+    }
+
+    internal static string Siren(EmpreinteTiers t)
     {
         var s = Identifiants.NormaliserSiren(t.Siren);
         return s.Length == 9 ? s : Identifiants.SirenDepuisTva(t.Tva);
