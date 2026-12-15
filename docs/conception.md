@@ -518,6 +518,26 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.42.0 (migration 0049 — solidité pour durer, étape 2 du plan de mise en service)
+- **.NET 10** (version longue durée, suivie jusqu'en novembre 2028) pour tous les projets ; paquets Microsoft 10.0.x,
+  **Npgsql 10**. Npgsql 10 lit les colonnes `date` en `DateOnly` : `DateTimeTypeHandler` (Dapper) garde `DateTime`
+  partout ; les réglages Dapper sont faits par un `ModuleInitializer` de `FgTransports.Donnees` (`ReglagesDapper`).
+  PostgreSQL reste en 16 (suivi lui aussi jusqu'en novembre 2028).
+- **Migration 0049** : le retrait des droits par défaut posé à l'amorçage (`… in schema fg revoke execute … from public`)
+  était sans effet (un retrait par schéma n'annule pas le droit global). Retrait global pour `fg_proprietaire` ; chaque
+  fonction alors ouverte à tous (hors déclencheurs et procédures) est donnée nommément à `fg_app`, puis tout est retiré à
+  `public`. **Désormais, toute nouvelle fonction doit être donnée explicitement** (`grant execute … to fg_app`).
+- **Doublons de l'écran Tiers** (`RechercheDoublonsTiers.Chercher`) : tiers préparés une fois (trigrammes numérotés et
+  triés), borne de Jaccard par les tailles, chaque paire examinée une seule fois (dans le groupe de sa première clé
+  commune), groupes traités en parallèle. Résultat identique (test d'équivalence avec la règle `Comparer`).
+- **Restauration** (`GestionnaireLocal.RestaurerSansVerrouAsync`) : remet les documents joints rangés à côté de la
+  sauvegarde (`<dossier du fichier>\documents`, `Sauvegardes\documents`) ; un dossier des documents ou des sauvegardes
+  enregistré dans la base mais absent du PC reprend celui de l'installation.
+- **Essai « catastrophe »** dans la vérification GitHub : `FgPoste --silencieux --empreinte` (nombre de lignes et md5 du
+  contenu de chaque table, hors tables « vivantes » : sessions, verrous, journal, sauvegardes…), sauvegarde copiée hors du
+  dossier, désinstallation, réinstallation, restauration : empreintes identiques et logiciel fonctionnel.
+- **Dossier de passation** pour un développeur : `docs/passation.md`.
+
 ### Version 1.41.0 (migrations 0047 et 0048 — tiers bloqués, reprise de l'export des tiers)
 - Droit `tiers.bloquer` (Compta et Secrétariat par défaut, réglable par type de compte). Déclencheur `b_blocage_droit`
   sur `fg.tiers` : changer `bloque` ou `motif_blocage` sans ce droit est refusé (sauf reprise et fusion).

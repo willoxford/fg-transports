@@ -117,7 +117,7 @@ corriger, on publie le numéro suivant.
 |---|---|
 | Une mise à jour s'est mal passée | Double-clic « Revenir à la version précédente » : version **et** données d'avant la mise à jour. |
 | Données abîmées ou supprimées par erreur | « Restaurer une sauvegarde » (une copie de l'état actuel est faite avant). Sauvegardes dans `Sauvegardes\`, celles d'avant chaque mise à jour dans `Sauvegardes\Avant mises a jour\`. |
-| PC perdu | Réinstaller la dernière version, puis « Restaurer une sauvegarde » en choisissant le fichier rangé ailleurs ; les documents joints rangés à côté reviennent aussi. C'est l'essai « catastrophe » de GitHub. |
+| PC perdu | Réinstaller la dernière version, recopier le dossier « Sauvegardes » gardé ailleurs dans le nouveau dossier « Sauvegardes », puis « Restaurer une sauvegarde » (ou `FgPoste --restaurer --fichier <chemin>`) ; les documents joints rangés à côté reviennent aussi. C'est l'essai « catastrophe » de GitHub. |
 | Le logiciel refuse de démarrer | Lire `systeme\journaux\outils.log` et `postgres.log` dans le dossier d'installation. |
 | Message « version trop ancienne » | Un poste n'est pas à jour : « Mettre à jour » sur ce poste. |
 | Une fiche reste « ouverte par quelqu'un » | Le verrou tombe seul environ 3 minutes après que le poste qui la tient a cessé de signaler sa présence (logiciel fermé, PC arrêté). |

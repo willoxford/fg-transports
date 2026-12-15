@@ -39,11 +39,11 @@ C'est la réponse directe aux inquiétudes d'Abacom. Ces tâches sont techniques
 
 | N° | Tâche | Pourquoi |
 |---|---|---|
-| 2.1 | Passer à la nouvelle version de la boîte à outils Microsoft (.NET 10), suivie jusqu'en 2028 | La version actuelle (.NET 8) n'est plus suivie par Microsoft depuis novembre 2026 |
-| 2.2 | Mettre à jour PostgreSQL vers une version suivie plusieurs années | Même raison |
-| 2.3 | Écrire un **dossier de passation** : comment le logiciel est construit, comment le modifier, le publier, réparer la base | Pour qu'un développeur qui ne me connaît pas puisse reprendre la main en une semaine |
-| 2.4 | Faire un audit de sécurité complet avant l'installation sur le serveur | Comptes, mots de passe, droits, sauvegardes |
-| 2.5 | Tester une restauration complète « catastrophe » : PC mort, on réinstalle tout depuis une sauvegarde | Prouver que les sauvegardes marchent vraiment |
+| 2.1 | ✅ **Fait en 1.42.0** — Passer à la nouvelle version de la boîte à outils Microsoft (.NET 10), suivie jusqu'en novembre 2028 | La version précédente (.NET 8) n'est plus suivie par Microsoft depuis novembre 2026 |
+| 2.2 | ✅ **Vérifié en 1.42.0** — PostgreSQL 16 est suivi jusqu'en novembre 2028 : on le garde, changement à prévoir en 2028 (noté dans le dossier de passation) | Même raison |
+| 2.3 | ✅ **Fait en 1.42.0** (`docs/passation.md`) — **Dossier de passation** : comment le logiciel est construit, comment le modifier, le publier, réparer la base | Pour qu'un développeur qui ne me connaît pas puisse reprendre la main en une semaine |
+| 2.4 | Faire un audit de sécurité complet avant l'installation sur le serveur (un premier point corrigé en 1.42.0 : droits des fonctions de la base) | Comptes, mots de passe, droits, sauvegardes |
+| 2.5 | ✅ **Fait en 1.42.0**, refait automatiquement à chaque version — Restauration complète « catastrophe » : PC mort, on réinstalle tout depuis une sauvegarde | Prouver que les sauvegardes marchent vraiment |
 | 2.6 | Prévoir un mode « lecture seule de secours » : si le logiciel ne démarre plus, on peut quand même sortir la liste des dossiers du jour | Ne jamais bloquer l'exploitation |
 
 **Côté entreprise, à faire par vous :**

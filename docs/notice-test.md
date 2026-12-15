@@ -733,3 +733,13 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
    la TVA et le mode de règlement (ex. chèque à 30 jours fin de mois) sont sur les fiches.
 5. Puis « Doublons » : les groupes très probables sont cochés d'office ; après « Fusionner les groupes cochés », une
    fiche absorbée qui était bloquée laisse la fiche gardée bloquée, et son compte client est noté au mémo interne.
+
+42. SOLIDITÉ POUR DURER (version 1.42.0)
+Rien ne change dans les écrans. Vérifiez simplement que tout marche comme avant :
+1. « Mettre à jour », puis lancez FG Transports : connexion, un dossier, une facture, comme d'habitude.
+2. Tiers › « Chercher les doublons » : la liste arrive en quelques secondes (avec vos 59 659 tiers repris, environ
+   une dizaine de secondes au lieu d'une minute et demie).
+3. Essai « PC perdu » (facultatif) : « Sauvegarder », copiez le dossier « Sauvegardes » sur une clé USB,
+   « Désinstaller » (la case « Garder une copie » peut rester cochée), réinstallez depuis le kit, recopiez le contenu du dossier
+   « Sauvegardes » de la clé dans le dossier « Sauvegardes » de C:\FG-Transports-Test, puis « Restaurer une sauvegarde »
+   et choisissez la plus récente : vos dossiers, tiers et factures reviennent, ainsi que les CMR scannées et les PDF joints.
