@@ -349,6 +349,36 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         return propre.Length == 0 ? "manuelle" : propre;
     }
 
+    /// <summary>Tables qui changent d'elles-mêmes (connexions, verrous, journal, suivi des sauvegardes) : seulement comptées à part.</summary>
+    private static readonly HashSet<string> TablesVivantes =
+        ["sessions", "verrous", "journal", "sauvegardes", "echecs_connexion", "facturation_transactions", "reprise_transactions"];
+
+    /// <summary>
+    /// Empreinte des données : pour chaque table, le nombre de lignes et un contrôle de tout son contenu.
+    /// Sert au test « catastrophe » (PC perdu, réinstallation, restauration) : l'empreinte doit être identique
+    /// avant la perte et après la restauration.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> EmpreinteDonneesAsync(CancellationToken ct = default)
+    {
+        var etat = inst.LireEtat();
+        await Serveur.DemarrerAsync(ct);
+        await using var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat));
+        await c.OpenAsync(ct);
+        var tables = (await c.QueryAsync<string>(
+            "select relname from pg_class where relnamespace = 'fg'::regnamespace and relkind in ('r', 'p') order by relname")).AsList();
+        var lignes = new List<string>();
+        foreach (var t in tables.Where(t => !TablesVivantes.Contains(t)))
+        {
+            // Nom venant du catalogue de la base, protégé par quote_ident.
+            var r = await c.QuerySingleAsync<(long Nombre, string? Controle)>(
+                $"select count(*), md5(string_agg(x::text, '|' order by x::text)) from fg.{QuoteIdent(t)} x");
+            lignes.Add($"{t}={r.Nombre}:{r.Controle ?? "-"}");
+        }
+        return lignes;
+    }
+
+    private static string QuoteIdent(string nom) => "\"" + nom.Replace("\"", "\"\"") + "\"";
+
     /// <summary>
     /// Remet la base dans l'état d'une sauvegarde. Une copie de l'état actuel est faite avant, au cas où.
     /// La sauvegarde est d'abord remise dans une base à part, vérifiée, puis seulement mise à la place de l'actuelle :
@@ -447,6 +477,31 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         if (copieAvant && inst.LireEtat() is { MiseAJourEnCours: not null } e)
             AbandonnerMiseAJourInterrompue(e);   // l'utilisateur a choisi ses données : la mise à jour interrompue est oubliée
         // Les comptes du logiciel gardent leurs mots de passe (ils sont propres au PC, pas à la sauvegarde).
+        // La sauvegarde peut venir d'un autre dossier ou d'un PC perdu (réinstallation puis restauration) : un dossier des
+        // documents ou des sauvegardes qui n'existe pas sur ce PC reprend celui de cette installation. Un dossier choisi
+        // par l'administrateur et toujours présent (clé USB, disque réseau) est gardé.
+        await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat)))
+        {
+            await c.OpenAsync(ct);
+            var documents = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'documents.dossier'");
+            if (string.IsNullOrWhiteSpace(documents) || !Directory.Exists(documents))
+                await c.ExecuteAsync("update fg.parametres set valeur = @d where cle = 'documents.dossier'", new { d = inst.DossierDocuments });
+            var sauvegardes = await c.ExecuteScalarAsync<string?>("select dossier from fg.sauvegarde_parametres limit 1");
+            if (string.IsNullOrWhiteSpace(sauvegardes) || !Directory.Exists(sauvegardes))
+                await c.ExecuteAsync("update fg.sauvegarde_parametres set dossier = @d", new { d = inst.DossierSauvegardes });
+        }
+        // Les documents joints (CMR scannées, PDF) sont rangés à côté des sauvegardes : ceux qui manquent reviennent.
+        var dossierFichier = Path.GetDirectoryName(Path.GetFullPath(fichier))!;
+        foreach (var d in new[] { Path.Combine(dossierFichier, "documents"), Path.Combine(inst.DossierSauvegardes, "documents") }
+                     .Distinct(StringComparer.OrdinalIgnoreCase).Where(Directory.Exists))
+        {
+            try
+            {
+                var n = MoteurSauvegarde.CopierNouveauxFichiers(d, inst.DossierDocuments);
+                if (n > 0) p?.Report($"{n} document(s) joint(s) remis en place.");
+            }
+            catch (Exception ex) { p?.Report("Documents joints non recopiés : " + ex.Message); inst.Noter("Documents non recopiés : " + ex); }
+        }
         inst.Noter($"Restauration de {fichier}");
         p?.Report("Restauration terminée.");
         return securite ?? "";

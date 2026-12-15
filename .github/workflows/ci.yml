@@ -124,6 +124,33 @@ jobs:
           Outil $outil @("--silencieux", "--restaurer")
           EssaiLogiciel
 
+          # Essai « catastrophe » : le PC est perdu. Il ne reste qu'une sauvegarde rangée ailleurs (clé USB, réseau)
+          # avec ses documents joints. On réinstalle tout sur un PC « vierge » et on restaure : les données doivent être
+          # identiques (nombre de lignes et contenu de chaque table), puis le logiciel doit fonctionner.
+          function Empreinte() {
+            Outil $outil @("--silencieux", "--empreinte")
+            return @(Get-Content $resultat | Select-Object -Skip 1)
+          }
+          Outil $outil @("--silencieux", "--sauvegarder")
+          $sauvegarde = (Get-Content $resultat)[1]
+          if (-not (Test-Path $sauvegarde)) { throw "Sauvegarde introuvable : $sauvegarde" }
+          New-Item -ItemType Directory -Force C:\coffre | Out-Null
+          Copy-Item $sauvegarde C:\coffre\
+          if (Test-Path "$racine\Sauvegardes\documents") { Copy-Item "$racine\Sauvegardes\documents" C:\coffre\documents -Recurse }
+          $documentsAvant = @(Get-ChildItem "$racine\systeme\documents" -Recurse -File -ErrorAction SilentlyContinue).Count
+          $avant = Empreinte
+          Outil $kit @("--silencieux", "--desinstaller", "--racine", $racine)
+          if (Test-Path $racine) { throw "Le dossier n'a pas été supprimé (catastrophe)" }
+          Outil $kit @("--silencieux", "--dossier", $racine)
+          Outil $outil @("--silencieux", "--restaurer", "--fichier", "C:\coffre\$(Split-Path $sauvegarde -Leaf)")
+          $apres = Empreinte
+          $ecarts = Compare-Object $avant $apres
+          if ($ecarts) { $ecarts | Format-Table -AutoSize | Out-String -Width 300 | Write-Host; throw "Après la catastrophe, les données restaurées diffèrent" }
+          $documentsApres = @(Get-ChildItem "$racine\systeme\documents" -Recurse -File -ErrorAction SilentlyContinue).Count
+          if ($documentsApres -lt $documentsAvant) { throw "Documents joints perdus : $documentsAvant avant, $documentsApres après" }
+          Write-Host "Catastrophe : $($avant.Count) tables identiques, $documentsApres document(s) joint(s) en place."
+          EssaiLogiciel
+
           Outil $kit @("--silencieux", "--desinstaller", "--racine", $racine)
           if (Test-Path $racine) { throw "Le dossier n'a pas été supprimé" }
           if (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\FG Transports.lnk") { throw "Raccourci du bureau toujours là" }

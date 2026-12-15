@@ -18,7 +18,10 @@ public static class Silencieux
         {
             var mode = App.Mode();
             var inst = App.Installation;
-            switch (mode)
+            // Essai « catastrophe » : empreinte des données, à comparer avant la perte et après la restauration.
+            if (App.A("--empreinte"))
+                journal.AddRange(await new GestionnaireLocal(Exiger(inst)).EmpreinteDonneesAsync());
+            else switch (mode)
             {
                 case ModeAction.Installer:
                     await Operations.InstallerAsync(App.Option("--dossier") ?? OutilsWindows.DossierParDefaut(), p);
