@@ -119,7 +119,7 @@ public partial class FenetreAction : Window
         DebutProgression("Recherche en cours…");
         string? erreurReseau = null;
         try { _enLigne = await new MisesAJourEnLigne().DerniereEnLigneAsync(); }
-        catch (Exception ex) { erreurReseau = ex.Message; }
+        catch (Exception ex) { erreurReseau = ex is OperationCanceledException ? "le site des mises à jour ne répond pas (plus de 20 secondes)" : ex.Message; }
         var local = MisesAJourEnLigne.DansDossier(OutilsWindows.Telechargements);
         FinProgression();
 

@@ -40,9 +40,13 @@ public sealed partial class MisesAJourEnLigne(HttpClient? http = null)
 
     public async Task<VersionPubliee?> DerniereEnLigneAsync(CancellationToken ct = default)
     {
-        using var r = await _http.GetAsync($"https://api.github.com/repos/{Depot}/releases/latest", ct);
+        // Audit complet : la simple recherche de version ne doit pas tourner 30 minutes si le réseau est bloqué
+        // (le délai de 30 minutes reste pour le téléchargement lui-même).
+        using var delai = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        delai.CancelAfter(TimeSpan.FromSeconds(20));
+        using var r = await _http.GetAsync($"https://api.github.com/repos/{Depot}/releases/latest", delai.Token);
         if (!r.IsSuccessStatusCode) return null;
-        using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync(ct));
+        using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync(delai.Token));
         var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
         var notes = doc.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
         string? maj = null, complet = null; long taille = 0;
