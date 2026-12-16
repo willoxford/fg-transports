@@ -58,7 +58,10 @@ public sealed class LignePlanning
 
     public string NatureLibelle => Nature switch { "RAMASSE" => "Ramasse", "TRACTION" => "Traction", "LIVRAISON" => "Livraison", _ => "Affrètement" };
     /// <summary>Retour de test n°47 : couleur discrète de l'étape, dans les plannings seulement (fond de la case « Étape »).</summary>
-    public string NatureCouleur => Nature switch { "RAMASSE" => "#DCEBFA", "TRACTION" => "#ECE3F7", "LIVRAISON" => "#DDF1E3", _ => "#FBEBD3" };
+    public string NatureCouleur => CouleurNature(Nature);
+
+    /// <summary>Couleur discrète d'une nature d'étape ou de groupage (plannings, « En attente de CMR »).</summary>
+    public static string CouleurNature(string? nature) => nature switch { "RAMASSE" => "#DCEBFA", "TRACTION" => "#ECE3F7", "LIVRAISON" => "#DDF1E3", _ => "#FBEBD3" };
     public string Impératif => Nature == "LIVRAISON" ? ImperatifLivraison ?? "" : ImperatifEnlevement ?? "";
     public DateTime CreeLeLocal => CreeLe.ToLocalTime();
 }
@@ -75,6 +78,8 @@ public sealed class TypePlanning
     public bool Affretement { get; set; }
     /// <summary>Sens mis par défaut sur un groupage créé depuis ce planning (retour de test n°10).</summary>
     public long? SensDefautId { get; set; }
+    /// <summary>Coché d'office pour les comptes de l'agence du planning qui n'ont rien choisi (retour de debug n°7).</summary>
+    public bool AfficheParDefaut { get; set; } = true;
     public override string ToString() => $"{Code} — {Libelle}";
 }
 
@@ -83,7 +88,7 @@ public sealed class DepotPlannings(Base b)
 {
     public Task<IReadOnlyList<TypePlanning>> TypesAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<TypePlanning>)(await c.QueryAsync<TypePlanning>(
-            "select id, code, libelle, agence_id, affretement, sens_defaut_id from fg.types_planning where actif order by ordre, code")).AsList());
+            "select id, code, libelle, agence_id, affretement, sens_defaut_id, affiche_par_defaut from fg.types_planning where actif order by ordre, code")).AsList());
 
     /// <summary>
     /// Lignes d'un ou plusieurs plannings. Filtre de date : sans « date exacte », toutes les étapes jusqu'à cette date

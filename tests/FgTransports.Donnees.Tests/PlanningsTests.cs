@@ -198,7 +198,7 @@ public class PlanningsTests(BaseDeTest bdd)
     }
 
     [Fact]
-    public async Task Groupage_cloture_et_arrivages_du_matin()
+    public async Task Groupage_jamais_cloture_et_arrivages_du_matin()
     {
         await using var e = await bdd.ConnecterAsync("exploit");
         await using var admin = await bdd.ConnecterAsync("admin");
@@ -215,9 +215,11 @@ public class PlanningsTests(BaseDeTest bdd)
         var arrivages = await groupages.ArrivagesAsync(nord, DateTime.Today.AddDays(-1), DateTime.Today.AddDays(1));
         Assert.Contains(arrivages, a => a.Numero == d.Numero && a.Remorque!.StartsWith("SR-TEST-"));
 
+        // Retour de test n°5 (16/12) : la clôture ne sert pas, un groupage reste toujours ouvert.
         t.Cloture = true;
         await groupages.ModifierAsync(t);
-        await Assert.ThrowsAsync<ErreurMetier>(() => groupages.RetirerAsync([traction.EtapeId]));
+        Assert.False((await groupages.LireAsync(t.Id))!.Cloture);
+        await groupages.RetirerAsync([traction.EtapeId]);
     }
 
     [Fact]

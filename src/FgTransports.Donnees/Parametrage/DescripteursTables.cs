@@ -37,7 +37,10 @@ public static class DescripteursTables
     private const string Param = "parametres.modifier";
     private const string Util = "utilisateurs.gerer";
 
-    private static DescripteurColonne Actif => new("actif", "Actif", TypeColonne.Booleen, Largeur: 60);
+    // Retour de debug n°15 : « Utilisé » se coche ou se décoche d'un clic ; décoché, l'élément n'est plus proposé
+    // dans les listes mais reste dans l'historique (dossiers et factures déjà faits).
+    private static DescripteurColonne Actif => new("actif", "Utilisé", TypeColonne.Booleen, Largeur: 70,
+        Aide: "Décoché : n'est plus proposé dans les listes, mais reste dans les dossiers et factures déjà faits");
     private static DescripteurColonne Ordre => new("ordre", "Ordre", TypeColonne.Entier, Largeur: 60, Aide: "Ordre d'affichage dans les listes");
 
     public static readonly IReadOnlyList<DescripteurTable> Tous =
@@ -140,6 +143,8 @@ public static class DescripteursTables
             new("affretement", "Planning de l'affréteur", TypeColonne.Booleen, Largeur: 150, Aide: "Les lots en sortent dès que le chargeur et le livreur sont attribués"),
             new("sens_defaut_id", "Sens des groupages", TypeColonne.Reference, TableReference: "sens", ColonneReference: "code", Largeur: 130,
                 Aide: "Sens mis par défaut sur un groupage créé depuis ce planning (modifiable sur le groupage)"),
+            new("affiche_par_defaut", "Affiché par défaut", TypeColonne.Booleen, Largeur: 130,
+                Aide: "Coché d'office dans l'écran Plannings pour les comptes de l'agence du planning qui n'ont pas encore fait leur choix"),
             Ordre, Actif,
         ], "ordre, code", "Les plannings sont des vues sur les étapes des dossiers. Les étapes de chaque sens et service se règlent dans « Étapes par sens et service »."),
 

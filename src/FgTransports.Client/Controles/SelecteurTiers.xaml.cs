@@ -34,6 +34,21 @@ public partial class SelecteurTiers : UserControl
     /// </summary>
     public bool RefuseTiersBloques { get; set; }
 
+    /// <summary>
+    /// Vrai pour le donneur d'ordre (retour de debug n°11) : la liste ne propose que les tiers du rôle, mais le code exact
+    /// d'un autre tiers reste accepté. Il est alors surligné en orange, sans bloquer.
+    /// </summary>
+    public bool AccepteCodeHorsRole { get; set; }
+
+    /// <summary>
+    /// Faux dans les dossiers (retour de debug n°22) : pas de bouton « + », un tiers se crée depuis l'onglet Tiers.
+    /// </summary>
+    public bool CreationPermise
+    {
+        get => BoutonPlus.Visibility == Visibility.Visible;
+        set => BoutonPlus.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     public TiersLigne? TiersChoisi { get; private set; }
     public AdressePonctuelle? AdressePonctuelle { get; private set; }
 
@@ -66,9 +81,13 @@ public partial class SelecteurTiers : UserControl
         _miseAJourInterne = true;
         Saisie.Text = t?.Code ?? "";
         _miseAJourInterne = false;
-        Libelle.Text = t is null ? "" : $"{t.RaisonSociale} — {t.CodePostal} {t.Ville}" + (t.Bloque ? "  — BLOQUÉ" : "");
-        Libelle.ToolTip = t is { Bloque: true } ? $"Tiers bloqué{(string.IsNullOrWhiteSpace(t.MotifBlocage) ? "" : " : " + t.MotifBlocage)}" : t?.InfoInfobulle ?? Libelle.Text;
-        Libelle.Foreground = (System.Windows.Media.Brush)FindResource(t is { Bloque: true } ? "Danger" : "Texte");
+        var horsRole = t is not null && !t.Bloque && !EstDuRole(t, Role);
+        Libelle.Text = t is null ? "" : $"{t.RaisonSociale} — {t.CodePostal} {t.Ville}" + (t.Bloque ? "  — BLOQUÉ" : horsRole ? $"  — pas {NomRole(Role)}" : "");
+        Libelle.ToolTip = t is { Bloque: true } ? $"Tiers bloqué{(string.IsNullOrWhiteSpace(t.MotifBlocage) ? "" : " : " + t.MotifBlocage)}"
+            : horsRole ? $"Ce tiers n'est pas coché « {NomRole(Role)} » sur sa fiche. Vérifiez que c'est bien lui." : t?.InfoInfobulle ?? Libelle.Text;
+        Libelle.Foreground = (System.Windows.Media.Brush)FindResource(t is { Bloque: true } ? "Danger" : horsRole ? "Alerte" : "Texte");
+        if (horsRole) Saisie.Background = (System.Windows.Media.Brush)FindResource("FondAlerte");
+        else Saisie.ClearValue(BackgroundProperty);
         Propositions.IsOpen = false;
         TiersChange?.Invoke();
     }
@@ -157,7 +176,7 @@ public partial class SelecteurTiers : UserControl
             Propositions.IsOpen = dansLaCase && r.Count > 0 && !(validation && (exact || r.Count == 1)) && !(exact && r.Count == 1);
             if (r.Count == 0 && validation)
             {
-                Libelle.Text = "Aucun tiers ne correspond. « + » pour le créer.";
+                Libelle.Text = CreationPermise ? "Aucun tiers ne correspond. « + » pour le créer." : "Aucun tiers ne correspond (un tiers se crée dans l'onglet Tiers).";
                 Libelle.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
             }
             return r;
@@ -207,8 +226,38 @@ public partial class SelecteurTiers : UserControl
         if (Saisie.Text.Trim().Length == 0) { Afficher(null); Avancer(); return; }
         var r = await RechercherAsync(true);
         var exact = r.FirstOrDefault(t => t.Code == Saisie.Text.Trim());
+        if (exact is null && AccepteCodeHorsRole && Role != RoleTiers.Tous && Contexte is not null)
+        {
+            // Code exact d'un tiers qui n'a pas le rôle : accepté (surligné en orange), sans bloquer.
+            var code = Saisie.Text.Trim();
+            exact = (await Contexte.Tiers.RechercherAsync(code, RoleTiers.Tous, 5)).FirstOrDefault(t => t.Code == code);
+            if (exact is not null) { if (ChoisirSaisi(exact)) Avancer(); return; }
+        }
         if (exact is not null || r.Count == 1) { if (ChoisirSaisi(exact ?? r[0])) Avancer(); }
     }
+
+    /// <summary>Vrai si le tiers a le rôle demandé par le champ (toujours vrai pour un champ sans rôle).</summary>
+    public static bool EstDuRole(TiersLigne t, RoleTiers role) => role switch
+    {
+        RoleTiers.DonneurOrdre => t.EstDonneurOrdre,
+        RoleTiers.SousTraitant => t.EstSousTraitant,
+        RoleTiers.Chauffeur => t.EstChauffeur,
+        RoleTiers.Correspondant => t.EstCorrespondant,
+        RoleTiers.Agence => t.EstAgence,
+        RoleTiers.SousTraitantOuChauffeur => t.EstSousTraitant || t.EstChauffeur,
+        _ => true,
+    };
+
+    private static string NomRole(RoleTiers role) => role switch
+    {
+        RoleTiers.DonneurOrdre => "donneur d'ordre",
+        RoleTiers.SousTraitant => "sous-traitant",
+        RoleTiers.Chauffeur => "chauffeur",
+        RoleTiers.Correspondant => "correspondant",
+        RoleTiers.Agence => "agence",
+        RoleTiers.SousTraitantOuChauffeur => "sous-traitant ni chauffeur",
+        _ => "",
+    };
 
     private void Avancer() => Saisie.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
 

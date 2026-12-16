@@ -24,7 +24,10 @@ public static class Clavier
         else el.PreviewKeyDown -= SurTouche;
     }
 
-    private static void SurTouche(object sender, KeyEventArgs e)
+    private static void SurTouche(object sender, KeyEventArgs e) => Traiter(e);
+
+    /// <summary>Entrée comme Tab, pour une fenêtre qui fait d'abord ses propres sauts (fiche dossier).</summary>
+    public static void Traiter(KeyEventArgs e)
     {
         if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None) return;
         if (e.OriginalSource is not FrameworkElement source) return;

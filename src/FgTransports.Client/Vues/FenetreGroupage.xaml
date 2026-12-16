@@ -35,9 +35,6 @@
             <Border x:Name="BandeauSemi" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
                 <TextBlock Text="Rappel : la semi n'est pas renseignée. Elle permet au quai d'arrivée de savoir, le matin, dans quelle semi se trouve chaque lot." TextWrapping="Wrap" />
             </Border>
-            <Border x:Name="BandeauCloture" Style="{StaticResource BandeauAlerte}" Visibility="Collapsed">
-                <TextBlock Text="Groupage clôturé : on ne peut plus y mettre ni en retirer de lots (décochez « Clôturé » pour le rouvrir)." TextWrapping="Wrap" />
-            </Border>
         </StackPanel>
 
         <Grid Margin="16,8,16,8">
@@ -83,7 +80,6 @@
                         <TextBox Width="160" Text="{Binding Reference, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="Commentaires" Style="{StaticResource Libelle}" Margin="12,0,8,0" />
                         <TextBox Width="360" Text="{Binding Commentaires, UpdateSourceTrigger=PropertyChanged}" />
-                        <CheckBox Content="Clôturé" IsChecked="{Binding Cloture}" Margin="12,3,0,3" />
                     </WrapPanel>
                 </Expander>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
@@ -106,6 +102,9 @@
                         <DataGridTextColumn Header="Ordre" Binding="{Binding OrdreEnlevement}" Width="50" />
                         <DataGridTextColumn Header="Étape" Binding="{Binding NatureLibelle}" Width="75" />
                         <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" Width="80" FontWeight="SemiBold" />
+                        <!-- Retour de debug n°23 : dates d'enlèvement (chargement) et de livraison de chaque dossier. -->
+                        <DataGridTextColumn Header="Chargement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" Width="85" />
+                        <DataGridTextColumn Header="Livraison" Binding="{Binding DateLivraison, StringFormat=dd/MM/yyyy}" Width="85" />
                         <DataGridTemplateColumn Header="Statut" Width="100" CellTemplate="{StaticResource PastilleStatut}" />
                         <DataGridTextColumn Header="Client" Binding="{Binding DoCode}" Width="100" />
                         <DataGridTextColumn Header="Expéditeur" Binding="{Binding ExpNom}" Width="150" />

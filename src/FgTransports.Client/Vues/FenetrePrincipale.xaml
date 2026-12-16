@@ -83,11 +83,11 @@
                 <MenuItem x:Name="MenuFusion" Header="Fusionner deux tiers…" Click="Fusion_Click" />
             </MenuItem>
             <MenuItem Header="F_acturation">
-                <MenuItem x:Name="MenuAFacturer" Header="À facturer" Click="OuvrirAFacturer_Click" />
                 <MenuItem x:Name="MenuAttenteCmr" Header="En attente de CMR" Click="OuvrirAttenteCmr_Click" />
+                <MenuItem x:Name="MenuAFacturer" Header="À facturer" Click="OuvrirAFacturer_Click" />
                 <MenuItem x:Name="MenuSuiviFactures" Header="Suivi des factures, relances et export EBP" Click="OuvrirSuiviFactures_Click" />
-                <MenuItem x:Name="MenuReglements" Header="Règlements clients" Click="OuvrirReglements_Click" />
                 <MenuItem x:Name="MenuFournisseurs" Header="Facturation fournisseur (sous-traitants)" Click="OuvrirFournisseurs_Click" />
+                <MenuItem x:Name="MenuReglements" Header="Règlements clients" Click="OuvrirReglements_Click" />
                 <Separator />
                 <MenuItem x:Name="MenuGrilles" Header="Grilles tarifaires…" Click="OuvrirGrilles_Click" />
             </MenuItem>
@@ -163,8 +163,8 @@
             <TabItem x:Name="OngletGroupages" Header="Groupages" />
             <TabItem x:Name="OngletPlannings" Header="Plannings" />
             <TabItem x:Name="OngletArrivages" Header="Arrivages" />
-            <TabItem x:Name="OngletAFacturer" Header="À facturer" />
             <TabItem x:Name="OngletAttenteCmr" Header="En attente de CMR" />
+            <TabItem x:Name="OngletAFacturer" Header="À facturer" />
             <TabItem x:Name="OngletSuiviFactures" Header="Suivi des factures" />
             <TabItem x:Name="OngletFournisseurs" Header="Facturation fournisseur" />
             <TabItem x:Name="OngletReglements" Header="Règlements clients" />

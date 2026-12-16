@@ -61,7 +61,7 @@ public sealed class GroupageLigne
     public override string ToString() => $"{Numero} — {NatureLibelle} — {Chauffeur ?? "sans chauffeur"} — {DateDepartLocal:dd/MM}";
 }
 
-public sealed record FiltreGroupages(DateTime? Du, DateTime? Au, string? Nature = null, long? AgenceId = null, bool InclureClotures = true);
+public sealed record FiltreGroupages(DateTime? Du, DateTime? Au, string? Nature = null, long? AgenceId = null);
 
 public sealed class LigneArrivage
 {
@@ -160,9 +160,8 @@ public sealed class DepotGroupages(Base b)
                and (@Au::date is null or coalesce(g.date_depart, g.cree_le)::date <= @Au)
                and (@Nature::text is null or g.nature = @Nature)
                and (@AgenceId::bigint is null or g.agence_id = @AgenceId)
-               and (@InclureClotures or not g.cloture)
              order by g.numero desc
-            """, new { Du = f.Du?.Date, Au = f.Au?.Date, f.Nature, f.AgenceId, f.InclureClotures })).AsList());
+            """, new { Du = f.Du?.Date, Au = f.Au?.Date, f.Nature, f.AgenceId })).AsList());
 
     public Task<GroupageLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<GroupageLigne>(SqlListe + " where g.id = @id", new { id }));
@@ -170,7 +169,7 @@ public sealed class DepotGroupages(Base b)
     /// <summary>Derniers groupages ouverts, pour « Insérer dans un groupage existant ».</summary>
     public Task<IReadOnlyList<GroupageLigne>> DerniersOuvertsAsync(int limite = 40)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<GroupageLigne>)(await c.QueryAsync<GroupageLigne>(
-            SqlListe + " where not g.cloture order by g.id desc limit @limite", new { limite })).AsList());
+            SqlListe + " order by g.id desc limit @limite", new { limite })).AsList());
 
     public Task<FicheGroupage?> LireAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<FicheGroupage>("select * from fg.groupages where id = @id", new { id }));

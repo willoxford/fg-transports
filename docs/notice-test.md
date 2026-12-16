@@ -811,3 +811,25 @@ Rien ne change dans les écrans habituels. À vérifier :
    rouvrez l'onglet : vos largeurs sont gardées.
 3. Onglet Dossiers : cliquez sur une case : toute la ligne du dossier est surlignée, sans cadre autour de la case.
 4. Barre Période / Utilisateur / Agence / Tiers : tous les libellés et champs sont alignés au milieu, à la même hauteur.
+
+49. RETOURS DE LA SÉANCE DE DEBUG (version 1.49.0)
+1. « Mettre à jour ». Groupages : plus de case ni de colonne « Clôturé ». Plannings : « Quai de Lille » et
+   « Quai de Bordeaux » ; la case Étape est colorée sur toute sa hauteur.
+2. Les onglets vont dans l'ordre En attente de CMR, À facturer, Suivi, Fournisseurs, Règlements. À facturer : plus de
+   « Ranger les CMR scannées », colonne TVA remplie.
+3. Nouveau dossier : la liste des sens commence par Bordeaux livraison. Tapez le code d'un tiers qui n'est pas donneur
+   d'ordre : il est accepté, en orange, avec « — pas donneur d'ordre ». Aucun bouton « + » de création de tiers.
+4. Marchandises : cliquez sur Emballage, la liste s'ouvre tout de suite ; tapez « P » directement : la lettre reste.
+   Tapez 0.40 dans le métrage : il devient 0,40. Le fond rouge du poids disparaît dès le premier chiffre.
+5. Faites tout le dossier à la touche Entrée : chaque Entrée passe au champ suivant. Tab depuis Instructions va dans
+   la préfacturation ; une ligne ajoutée prend le taux de TVA de l'article.
+6. Paramètres › Emballages : colonne « Utilisé », un clic coche ou décoche ; essayez « Tout décocher », puis
+   « Afficher les non utilisés ».
+7. Fiche d'un client, onglet « Préfacturation par défaut » : une 4e ligne est refusée. Nouveau dossier pour ce client :
+   ses lignes arrivent ; changez de donneur d'ordre : elles sont remplacées (tant qu'aucun prix n'est tapé).
+8. Onglet Tiers : bouton « Nouveau dossier » (le donneur d'ordre est déjà rempli). Onglet Dossiers : les plus récents
+   en haut, bouton « Actualiser ».
+9. Fiche groupage : colonnes Chargement et Livraison. En attente de CMR : groupages colorés selon leur nature.
+10. Suivi des factures : le bouton « Relances » donne le nombre à faire. En administrateur, sélectionnez une facture de
+    test, « Supprimer (phase de test) » : elle disparaît et ses dossiers reviennent dans À facturer.
+

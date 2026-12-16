@@ -26,6 +26,8 @@ public sealed class LigneAFacturer
     public decimal TotalVente { get; set; }
     public decimal TotalAchat { get; set; }
     public string Anomalies { get; set; } = "";
+    /// <summary>TVA qui sera appliquée sur la facture (« TVA 20 % », « Autoliquidation »…), retour de debug n°27.</summary>
+    public string? Tva { get; set; }
     public bool EnAnomalie => Anomalies.Length > 0;
     public DateTime? LivreLeLocal => LivreLe?.ToLocalTime();
     /// <summary>Date de livraison pour le classement « dernières livraisons d'abord » (n°37) : la date prévue du dossier.</summary>
@@ -160,8 +162,40 @@ public sealed class DossierFacture
 public sealed class DepotFacturation(Base b)
 {
     public async Task<IReadOnlyList<LigneAFacturer>> AFacturerAsync()
-        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAFacturer>(
+    {
+        var lignes = (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAFacturer>(
             "select * from fg.v_a_facturer order by (anomalies = '') , tiers_code, date_enlevement, numero"))).AsList();
+        // Retour de debug n°27 : la TVA qui sera appliquée (régime du client, puis taux de la ligne ou de l'article).
+        var tva = (await b.AvecConnexionAsync(c => c.QueryAsync<(long DossierId, string? Tva)>(
+            """
+            select p.dossier_id,
+                   case fg.regime_tva_tiers(d.donneur_ordre_id)
+                        when 'UE' then 'Autoliquidation'
+                        when 'HORS_UE' then 'Exonéré'
+                        else string_agg(distinct coalesce(tl.libelle, ta.libelle, 'Taux manquant'), ' / ') end
+              from fg.dossiers_prefacturation p
+              join fg.dossiers d on d.id = p.dossier_id
+              join fg.articles a on a.id = p.article_id
+              left join fg.taux_tva tl on tl.id = p.taux_tva_id
+              left join fg.taux_tva ta on ta.id = a.taux_tva_id
+             where p.dossier_id = any(@ids)
+             group by p.dossier_id, d.donneur_ordre_id
+            """, new { ids = lignes.Select(l => l.DossierId).ToArray() }))).ToDictionary(x => x.DossierId, x => x.Tva);
+        foreach (var l in lignes) l.Tva = tva.GetValueOrDefault(l.DossierId);
+        return lignes;
+    }
+
+    /// <summary>
+    /// Retour de debug n°29, PHASE DE TEST SEULEMENT : supprime une facture (ou un avoir) au lieu de faire un avoir.
+    /// La base refuse hors administrateur, si le réglage « facturation.suppression_test » n'est pas à « oui »,
+    /// ou si la base n'est pas sur le PC lui-même (serveur de l'entreprise). Les dossiers redeviennent « à facturer ».
+    /// </summary>
+    public Task<string> SupprimerFactureTestAsync(long factureId)
+        => b.EnTransactionAsync((c, tx) => c.ExecuteScalarAsync<string>("select fg.supprimer_facture_test(@factureId)", new { factureId }, tx)!);
+
+    /// <summary>Vrai si le réglage de la phase de test permet de supprimer une facture.</summary>
+    public async Task<bool> SuppressionTestPermiseAsync()
+        => await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'facturation.suppression_test'")) == "oui";
 
     // ------------------------------------------------------------------ émission
 

@@ -253,7 +253,7 @@
             <TabItem Header="Préfacturation par défaut">
                 <DockPanel Margin="10">
                     <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8"
-                               Text="Ces lignes seront reprises dans chaque nouveau dossier de ce donneur d'ordre (lot 2). Le prix peut rester vide : il est saisi dans le dossier d'après la commande." />
+                               Text="Ces lignes (3 au plus) sont reprises dans chaque nouveau dossier de ce donneur d'ordre : il ne reste qu'à taper le prix de vente. Le prix peut rester vide ici. Changer de donneur d'ordre dans un nouveau dossier remplace ces lignes tant qu'aucun prix n'y est tapé." />
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="Ajouter une ligne" Click="AjouterLignePrefact_Click" />
                         <Button Content="Retirer la ligne" Style="{StaticResource BoutonDanger}" Click="RetirerLignePrefact_Click" />

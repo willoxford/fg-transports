@@ -28,7 +28,7 @@
                 <TextBlock Text="Agence" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
                 <ComboBox x:Name="Agence" Width="160" DisplayMemberPath="Libelle" SelectionChanged="Filtre_Changed" />
                 <TextBlock Text="Tiers" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
-                <c:SelecteurTiers x:Name="FiltreTiers" Width="330"
+                <c:SelecteurTiers x:Name="FiltreTiers" Width="330" CreationPermise="False"
                                   ToolTip="Tous les dossiers où ce tiers apparaît : donneur d'ordre, expéditeur, destinataire, enlèvement / livraison par, chauffeur ou correspondant d'un groupage, traction affectée." />
                 <TextBlock Text="CP / ville" Style="{StaticResource Libelle}" Margin="14,0,6,0" />
                 <TextBox x:Name="CpVille" Width="100" LostFocus="Filtre_Changed" KeyDown="ChampFiltre_KeyDown" />
@@ -39,9 +39,12 @@
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock x:Name="Totaux" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+            <TextBlock x:Name="AvertissementLimite" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource Alerte}" FontWeight="SemiBold"
+                       Margin="0,0,14,0" Visibility="Collapsed" />
             <StackPanel Orientation="Horizontal">
                 <Button x:Name="BoutonAjouter" Content="Nouveau dossier (Alt+A)" Tag="&#xE710;" Style="{StaticResource BoutonPrincipal}" Click="Ajouter_Click" />
                 <Button Content="Modifier" Tag="&#xE70F;" Click="Modifier_Click" ToolTip="F2, Entrée ou double-clic" />
+                <Button Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" ToolTip="Relire la liste (F5). Elle se met aussi à jour toute seule quand un collègue modifie un dossier." />
                 <Button x:Name="BoutonDupliquer" Content="Dupliquer" Tag="&#xE8C8;" Click="Dupliquer_Click" ToolTip="Ctrl+D" />
                 <Button x:Name="BoutonStatut" Content="Changer le statut" Tag="&#xE73E;" Click="Statut_Click" />
                 <Button Content="Imprimer…" Tag="&#xE749;" Click="Imprimer_Click" ToolTip="CMR et étiquettes des dossiers sélectionnés" />
@@ -66,20 +69,6 @@
                     <MenuItem x:Name="MenuSupprimer" Header="Supprimer…" Click="Supprimer_Click" Foreground="{StaticResource Danger}" />
                 </ContextMenu>
             </c:GrilleTableur.ContextMenu>
-            <!-- Retour de test (16/12/2026) : un clic surligne toute la ligne du dossier, pas la case seule. -->
-            <c:GrilleTableur.CellStyle>
-                <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
-                    <Style.Triggers>
-                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter Property="BorderBrush" Value="Transparent" />
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="#BFD6F2" />
-                            <Setter Property="BorderBrush" Value="#BFD6F2" />
-                        </Trigger>
-                    </Style.Triggers>
-                </Style>
-            </c:GrilleTableur.CellStyle>
             <c:GrilleTableur.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
@@ -110,7 +99,7 @@
                 <DataGridTextColumn Header="Marge" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="75" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Poste" Binding="{Binding Poste}" SortMemberPath="Poste" Width="80" />
                 <DataGridTextColumn Header="Archivé" Binding="{Binding ArchiveAffiche}" SortMemberPath="Archive" Width="70" />
-                <DataGridTextColumn Header="Date_C" Binding="{Binding CreeLeLocal, StringFormat=dd/MM/yyyy HH:mm}" SortMemberPath="CreeLe" Width="110" />
+                <DataGridTextColumn x:Name="ColonneDateC" Header="Date_C" Binding="{Binding CreeLeLocal, StringFormat=dd/MM/yyyy HH:mm}" SortMemberPath="CreeLe" Width="110" />
                 <DataGridTextColumn Header="Service" Binding="{Binding Service}" SortMemberPath="Service" Width="90" />
                 <DataGridTextColumn Header="Sens" Binding="{Binding Sens}" SortMemberPath="Sens" Width="80" />
                 <DataGridTextColumn Header="Exp_Code" Binding="{Binding ExpCode}" SortMemberPath="ExpCode" Width="105" />

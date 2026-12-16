@@ -518,6 +518,29 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.49.0 (migration 0054 — séance de debug du 16/12/2026)
+- Groupages : `cloture` gardée en base mais toujours faux (déclencheur `groupage_jamais_cloture`) ; filtre, colonne,
+  case et bandeau retirés. `FiltreGroupages` n'a plus `InclureClotures`.
+- `types_planning.affiche_par_defaut` (paramétrable) remplace le test « libellé commence par Traction » ; 03 et 04
+  renommés « Quai de Lille » / « Quai de Bordeaux » s'ils n'avaient pas été changés. `fg.sens` : BORD_LIV avant
+  LILLE_LIV si l'ordre d'origine n'avait pas été touché.
+- `SelecteurTiers` : `AccepteCodeHorsRole` (code exact hors rôle accepté, affiché en orange) et `CreationPermise`.
+- Fiche dossier : navigation par Entrée (`Fenetre_PreviewKeyDown`, `Clavier.Traiter`), édition en un clic du tableau
+  Marchandises, TVA de l'article reprise sur les lignes de préfacturation.
+- `SaisieNombre` (Domaine, testé) + `SaisieDecimale` (gestionnaire de classe sur `TextBox.PreviewTextInput`) : « . »
+  devient « , » quand la propriété liée est décimale.
+- `EditeurTable` : booléens en `ColonneCase`, barre « Utilisé » (tout cocher / décocher / afficher les non utilisés ;
+  filtre `actif or actif is null`).
+- `PrefacturationDefaut` (Domaine, testé) : 3 lignes au plus (déclencheur différé `prefacturation_defaut_maximum`,
+  à l'insertion seulement pour ne jamais bloquer une fusion de tiers) ; remplacement au changement de donneur d'ordre
+  d'un nouveau dossier tant qu'aucun prix ni gasoil n'est saisi.
+- Dossiers : tri `cree_le desc`, limite `dossiers.limite_liste` (100 000) avec avertissement quand la liste est coupée.
+- `LigneAFacturer.Tva`, `GroupageColore` (Attente CMR), compteur de relances.
+- `fg.supprimer_facture_test` (SECURITY DEFINER) : administrateur hors Claude, `facturation.suppression_test = 'oui'`
+  (mis à « non » par l'installation du serveur) et `fg.base_locale()` ; refus si avoir ou règlement. Les déclencheurs
+  d'immuabilité laissent passer la suppression seulement avec le réglage de session `fg.suppression_facture_test`
+  posé par cette fonction (`current_user <> session_user`) ; un `delete` direct reste refusé (testé).
+
 ### Version 1.48.0 (sans migration — retours de test du 16/12/2026)
 - `GrilleTableur.AjusterColonnes` : largeur `Auto` sur les colonnes visibles, mesure, puis `LargeurColonnes`
   (Domaine/Ecrans, testé) borne chaque colonne (40–360 px) et répartit la place libre au prorata. Bouton « Colonnes »

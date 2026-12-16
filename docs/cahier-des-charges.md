@@ -278,8 +278,8 @@ Correspondances actuelles. **Elles doivent être stockées dans une table de par
 - **Plannings actuels**, paramétrables et renumérotés à partir de 01 :
   1. Distribution Bordeaux : ramasses et livraisons de la zone Sud ;
   2. Distribution Lille : zone Nord ;
-  3. Traction vers Bordeaux : traction au départ des quais de Lille ;
-  4. Traction vers Lille : traction au départ des quais de Bordeaux ;
+  3. Quai de Lille : traction au départ des quais de Lille, vers Bordeaux ;
+  4. Quai de Bordeaux : traction au départ des quais de Bordeaux, vers Lille ;
   5. Affrètement : le planning de l'affréteur (§12).
 - **Ce qui retire une étape des plannings** :
   - une case ON TRUCK cochée ;

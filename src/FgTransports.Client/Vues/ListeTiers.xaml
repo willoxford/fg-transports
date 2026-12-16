@@ -26,6 +26,8 @@
                 <Button x:Name="BoutonAjouter" Content="Ajouter" Tag="&#xE710;" Style="{StaticResource BoutonPrincipal}" Click="Ajouter_Click" ToolTip="Créer un tiers (Inser)" />
                 <Button x:Name="BoutonModifier" Content="Modifier" Tag="&#xE70F;" Click="Modifier_Click" ToolTip="Ouvrir la fiche (F2 ou double-clic)" />
                 <Button x:Name="BoutonDupliquer" Content="Dupliquer" Tag="&#xE8C8;" Click="Dupliquer_Click" ToolTip="Nouvelle fiche à partir de celle-ci (Ctrl+D)" />
+                <Button x:Name="BoutonNouveauDossier" Content="Nouveau dossier" Tag="&#xE8A5;" Click="NouveauDossier_Click"
+                        ToolTip="Créer un dossier ; si le tiers sélectionné est donneur d'ordre, il est mis en donneur d'ordre du dossier" />
                 <Button x:Name="BoutonExport" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
                 <Button x:Name="BoutonDoublons" Content="Chercher les doublons…" Tag="&#xE721;" Click="Doublons_Click"
                         ToolTip="Propose les tiers qui se ressemblent (même TVA ou SIREN, ou 2 critères sur nom, lieu, code), à fusionner ou à marquer « pas un doublon »." />

@@ -60,7 +60,7 @@ public sealed class DossierLigne
 }
 
 public sealed record FiltreDossiers(DateTime? Du, DateTime? Au, long? UtilisateurId = null, long? AgenceId = null, long? TiersId = null,
-    string? CpOuVille = null, string? Pays = null, int Limite = 20000, IReadOnlyCollection<long>? Ids = null);
+    string? CpOuVille = null, string? Pays = null, int Limite = 100000, IReadOnlyCollection<long>? Ids = null);
 
 public sealed class HistoriqueStatut
 {
@@ -196,9 +196,14 @@ public sealed class DepotDossiers(Base b)
                         d.expediteur_ponctuel->>'CodePostal', d.expediteur_ponctuel->>'Ville',
                         d.destinataire_ponctuel->>'CodePostal', d.destinataire_ponctuel->>'Ville') ilike '%' || @CpOuVille || '%')
                and (@Pays::text is null or @Pays in (coalesce(e.pays_code, d.expediteur_ponctuel->>'PaysCode'), coalesce(x.pays_code, d.destinataire_ponctuel->>'PaysCode')))
-             order by d.numero desc
+             order by d.cree_le desc, d.numero desc
              limit @Limite
             """, new { Du = f.Du?.Date, Au = f.Au?.Date, f.UtilisateurId, f.AgenceId, f.TiersId, f.CpOuVille, f.Pays, f.Limite, Ids = f.Ids?.ToArray() })).AsList());
+
+    /// <summary>Nombre de dossiers affichés au plus dans la liste (réglage « dossiers.limite_liste », retour de debug n°21).</summary>
+    public async Task<int> LimiteListeAsync()
+        => int.TryParse(await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'dossiers.limite_liste'")),
+                        out var n) && n > 0 ? n : 100000;
 
     public Task<DossierLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<DossierLigne>(SqlListe + " where d.id = @id", new { id }));
@@ -254,9 +259,10 @@ public sealed class DepotDossiers(Base b)
             d.PalettesConsignees |= t.PalettesEuropeDefaut;
             d.Adr |= t.AdrDefaut;
         }
-        if (d.Prefacturation.Count == 0)
+        // n°19 : nouveau dossier sans prix tapé → les lignes du donneur d'ordre (3 au plus) remplacent les précédentes.
+        if (d.Prefacturation.Count == 0 || (d.Id == 0 && PrefacturationDefaut.Remplacable(d.Prefacturation)))
         {
-            var defaut = await new DepotTiers(b).ListerPrefacturationAsync(donneurOrdreId);
+            var defaut = (await new DepotTiers(b).ListerPrefacturationAsync(donneurOrdreId)).Take(PrefacturationDefaut.Maximum).ToList();
             var tva = await b.AvecConnexionAsync(async c => (await c.QueryAsync<(long, long?)>("select id, taux_tva_id from fg.articles")).ToDictionary(x => x.Item1, x => x.Item2));
             d.Prefacturation = defaut.Select((l, i) => new PrefacturationDossier
             {

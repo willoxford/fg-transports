@@ -10,10 +10,10 @@
     <c:CouleurVersPinceau x:Key="CouleurVersPinceau" />
 
     <!-- Pastille de statut : couleur ET libellé (jamais la couleur seule).
-         Calée en haut comme le texte des autres colonnes (retour de test n°20 : lignes de plusieurs lignes de haut). -->
+         Centrée en hauteur comme tout le contenu du logiciel (retour de test n°25 du 16/12/2026). -->
     <DataTemplate x:Key="PastilleStatut">
         <Border Background="{Binding StatutCouleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="9" Padding="8,1"
-                HorizontalAlignment="Left" VerticalAlignment="Top">
+                HorizontalAlignment="Left" VerticalAlignment="Center">
             <TextBlock Text="{Binding StatutLibelle}" FontSize="11.5" FontWeight="SemiBold"
                        Foreground="{Binding StatutCouleur, Converter={StaticResource CouleurVersTexte}}" />
         </Border>
@@ -257,6 +257,8 @@
             <!-- Zone de texte sur plusieurs lignes : hauteur plafonnée, barre de défilement au-delà (l'écran ne bouge pas). -->
             <Trigger Property="AcceptsReturn" Value="True">
                 <Setter Property="MaxHeight" Value="150" />
+                <!-- Seule exception au centrage en hauteur : un texte de plusieurs lignes se lit depuis le haut. -->
+                <Setter Property="VerticalContentAlignment" Value="Top" />
                 <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
             </Trigger>
         </Style.Triggers>
@@ -305,6 +307,7 @@
     </Style>
     <Style TargetType="ComboBox">
         <Setter Property="Padding" Value="5,4" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <!-- Repère du clavier pour les cases à cocher et boutons radio : trait bleu net au lieu du pointillé de Windows. -->
     <Style x:Key="FocusClavier">
@@ -523,6 +526,7 @@
         <Setter Property="Foreground" Value="{StaticResource PrimaireFonce}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="8,6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="BorderBrush" Value="{StaticResource Bordure}" />
         <Setter Property="BorderThickness" Value="0,0,1,1" />
     </Style>
@@ -539,17 +543,43 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <!-- Retour de test n°25 : le contenu de chaque case est centré en hauteur (et la case garde sa couleur sur toute sa hauteur). -->
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <!-- Aucun texte tronqué sans infobulle : l'infobulle montre toujours le contenu complet -->
         <Setter Property="ToolTipService.ShowDuration" Value="20000" />
         <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Content.Text, Converter={StaticResource TexteVersInfobulle}}" />
         <Style.Triggers>
+            <!-- Retours de test n°2 et n°4 : un clic surligne toute la ligne (bleu franc, cases sans cadre). -->
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="#CFE0F5" />
+                <Setter Property="Background" Value="#BFD6F2" />
+                <Setter Property="BorderBrush" Value="#BFD6F2" />
                 <Setter Property="Foreground" Value="{StaticResource Texte}" />
             </Trigger>
+            <!-- Le cadre de la case active ne sert que dans les tableaux où l'on tape (marchandises, lignes de facture…). -->
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                 <Setter Property="BorderBrush" Value="{StaticResource Primaire}" />
             </Trigger>
+            <DataTrigger Binding="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
+                <Setter Property="BorderBrush" Value="Transparent" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsReadOnly, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="BorderBrush" Value="#BFD6F2" />
+            </MultiDataTrigger>
         </Style.Triggers>
     </Style>
     <!-- Colonnes de nombres et de montants : alignées à droite pour comparer d'un coup d'œil. -->

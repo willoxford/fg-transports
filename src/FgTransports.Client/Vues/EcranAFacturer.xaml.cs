@@ -206,11 +206,4 @@ public partial class EcranAFacturer : UserControl
 
     private async void Actualiser_Click(object sender, RoutedEventArgs e) => await ActualiserAsync();
     private async void Export_Click(object sender, RoutedEventArgs e) => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
-
-    private async void ScanCmr_Click(object sender, RoutedEventArgs e)
-    {
-        if (_ctx is null) return;
-        new FenetreScanCmr(_ctx) { Owner = Window.GetWindow(this) }.ShowDialog();
-        await ActualiserAsync();
-    }
 }

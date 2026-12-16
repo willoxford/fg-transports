@@ -64,9 +64,9 @@ public partial class FenetreParametrageCompte : Window
                 var preferes = (await _ctx.Systeme.LirePreferenceAsync("plannings.affiches"))?.Split(',').ToHashSet() ?? [];
                 foreach (var t in await _ctx.Plannings.TypesAsync())
                 {
-                    // Même choix par défaut que l'écran Plannings : ceux de son agence, hors traction.
+                    // Même choix par défaut que l'écran Plannings : ceux de son agence cochés « affiché par défaut ».
                     var coche = preferes.Count == 0
-                        ? t.AgenceId == _ctx.Session.AgenceId && !t.Libelle.StartsWith("Traction", StringComparison.OrdinalIgnoreCase)
+                        ? t.AgenceId == _ctx.Session.AgenceId && t.AfficheParDefaut
                         : preferes.Contains(t.Code);
                     var c = new CheckBox { Content = t.ToString(), IsChecked = coche, Margin = new Thickness(0, 2, 18, 2) };
                     ChoixPlannings.Children.Add(c);

@@ -74,6 +74,7 @@ public partial class FenetreDossier : Window, IEnregistrable
         ChampDonneurOrdre.Contexte = ChampExpediteur.Contexte = ChampDestinataire.Contexte = ctx;
         ChampEnlevementPar.Contexte = ChampLivraisonPar.Contexte = ctx;
         ChampDonneurOrdre.Role = RoleTiers.DonneurOrdre;
+        ChampDonneurOrdre.AccepteCodeHorsRole = true;
         _attenteTarif.Tick += async (_, _) => { _attenteTarif.Stop(); await ProposerPrixAsync(); };
         ChampEnlevementPar.Role = ChampLivraisonPar.Role = RoleTiers.SousTraitantOuChauffeur;
         ChampDonneurOrdre.TiersChange += async () => await DonneurOrdreChangeAsync();
@@ -519,6 +520,17 @@ public partial class FenetreDossier : Window, IEnregistrable
         Recalculer(sender, e);
     }
 
+    /// <summary>
+    /// Retour de debug n°17 : le fond rouge pâle du poids et du métrage s'en va dès qu'un nombre est tapé,
+    /// sans attendre de quitter la case (et revient si on l'efface).
+    /// </summary>
+    private void ChampObligatoire_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_chargement || sender is not TextBox t) return;
+        Signaler(t, !decimal.TryParse(t.Text.Trim().Replace('.', ','), System.Globalization.NumberStyles.Number,
+                                      System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), out var v) || v == 0);
+    }
+
     private static void Signaler(Control champ, bool manquant)
     {
         if (manquant) champ.Background = FondManquant; else champ.ClearValue(Control.BackgroundProperty);
@@ -543,19 +555,115 @@ public partial class FenetreDossier : Window, IEnregistrable
     private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
         => Dispatcher.BeginInvoke(() =>
         {
+            // n°27 : une ligne de préfacturation sans taux prend celui de son article (la colonne TVA n'est plus vide).
+            if (sender == GrillePrefact && e.Column == ColonneArticle && e.Row.Item is PrefacturationDossier l && l.TauxTvaId is null
+                && (ColonneArticle.ItemsSource as IEnumerable<ArticleListe>)?.FirstOrDefault(a => a.Id == l.ArticleId)?.TauxTvaId is { } taux)
+            {
+                l.TauxTvaId = taux;
+                try { if (GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true)) GrillePrefact.Items.Refresh(); }
+                catch (InvalidOperationException) { /* ligne encore en saisie : la TVA s'affichera à la sortie de la ligne */ }
+            }
             // Lignes de marchandise changées : Recalculer refait le métrage si une quantité ou un emballage a changé.
             Recalculer(this, new RoutedEventArgs());
         });
 
+    /// <summary>
+    /// Retour de debug n°18 : Entrée valide la case et passe à la suivante (quantité → emballage → description) ;
+    /// après la description de la dernière ligne, on sort du tableau vers le poids.
+    /// </summary>
     private void GrilleMarchandises_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Entrée sur la dernière cellule de la dernière ligne : on sort du tableau vers le poids.
-        if (e.Key == Key.Enter && GrilleMarchandises.CurrentColumn?.DisplayIndex == GrilleMarchandises.Columns.Count - 1
-            && GrilleMarchandises.SelectedIndex == _marchandises.Count - 1)
+        if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None || GrilleMarchandises.CurrentColumn is not { } colonne) return;
+        if (colonne == ColonneEmballage && Keyboard.FocusedElement is DependencyObject f && TrouverParent<ComboBox>(f) is { IsDropDownOpen: true } liste)
+            liste.IsDropDownOpen = false;   // Entrée dans la liste ouverte : on garde l'emballage choisi et on avance
+        e.Handled = true;
+        GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
+        var derniere = colonne.DisplayIndex == GrilleMarchandises.Columns.Count - 1;
+        if (derniere && GrilleMarchandises.SelectedIndex >= _marchandises.Count - 1) { ChampPoids.Focus(); return; }
+        var ligne = derniere ? _marchandises[GrilleMarchandises.SelectedIndex + 1] : GrilleMarchandises.CurrentItem;
+        var suivante = GrilleMarchandises.Columns.First(c => c.DisplayIndex == (derniere ? 0 : colonne.DisplayIndex + 1));
+        GrilleMarchandises.SelectedItem = ligne;
+        GrilleMarchandises.CurrentCell = new DataGridCellInfo(ligne, suivante);
+        Dispatcher.BeginInvoke(() =>
         {
-            GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
+            GrilleMarchandises.BeginEdit();
+            if (suivante == ColonneEmballage && Keyboard.FocusedElement is DependencyObject x && TrouverParent<ComboBox>(x) is { } menu) menu.IsDropDownOpen = true;
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Arrivée au clavier sur le tableau Marchandises : la quantité de la première ligne (créée si besoin) est en saisie.</summary>
+    private bool _ajoutLigne;
+
+    private void GrilleMarchandises_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (_ajoutLigne || e.NewFocus != GrilleMarchandises || _d.Verrouille || GrilleMarchandises.IsReadOnly
+            || Mouse.LeftButton == MouseButtonState.Pressed) return;
+        if (_marchandises.Count == 0) { AjouterMarchandise_Click(this, new RoutedEventArgs()); return; }
+        GrilleMarchandises.SelectedItem = _marchandises[0];
+        GrilleMarchandises.CurrentCell = new DataGridCellInfo(_marchandises[0], GrilleMarchandises.Columns.First(c => c.DisplayIndex == 0));
+        Dispatcher.BeginInvoke(() => GrilleMarchandises.BeginEdit(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    private static T? TrouverParent<T>(DependencyObject? o) where T : DependencyObject
+    {
+        while (o is not null and not T) o = o is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o);
+        return o as T;
+    }
+
+    /// <summary>
+    /// Retour de debug n°18 : ordre de saisie au clavier. Entrée passe au champ suivant comme Tab, avec trois raccourcis :
+    /// après le métrage → date d'enlèvement ; après la réf. de livraison → enlèvement par ; après le volume → instructions.
+    /// Dans les instructions, Entrée fait une nouvelle ligne et Tab va à la préfacturation.
+    /// </summary>
+    private void Fenetre_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.None && Keyboard.FocusedElement is DependencyObject f)
+        {
+            if (e.Key == Key.Tab && f == ChampInstructions)
+            {
+                e.Handled = true;
+                AllerALaPrefact();
+                return;
+            }
+            if (e.Key == Key.Enter)
+            {
+                if (f == ChampMl) { e.Handled = true; ChampDateEnlevement.Focus(); return; }
+                if (f == ChampRefLivraison) { e.Handled = true; ChampEnlevementPar.Focus(); return; }
+                if (f == ChampVolume) { e.Handled = true; ChampInstructions.Focus(); ChampInstructions.CaretIndex = ChampInstructions.Text.Length; return; }
+            }
+        }
+        Clavier.Traiter(e);
+    }
+
+    private void AllerALaPrefact()
+    {
+        GrillePrefact.Focus();
+        if (GrillePrefact.Items.Count == 0 || GrillePrefact.IsReadOnly) return;
+        var premiere = GrillePrefact.Items[0];
+        GrillePrefact.SelectedItem = premiere;
+        GrillePrefact.CurrentCell = new DataGridCellInfo(premiere, GrillePrefact.Columns.First(c => c.DisplayIndex == 0));
+    }
+
+    /// <summary>
+    /// Retours de debug n°13 et 14 : un seul clic sur une case du tableau Marchandises la met en saisie
+    /// (et ouvre directement la liste des emballages), au lieu de deux.
+    /// </summary>
+    private void GrilleMarchandises_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject o) return;
+        DependencyObject? x = o;
+        while (x is not null and not DataGridCell) x = x is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(x) : LogicalTreeHelper.GetParent(x);
+        if (x is not DataGridCell { IsEditing: false, IsReadOnly: false } cellule) return;
+        if (cellule.IsFocused == false) cellule.Focus();
+        GrilleMarchandises.SelectedItem = cellule.DataContext;
+        GrilleMarchandises.CurrentCell = new DataGridCellInfo(cellule);
+        if (GrilleMarchandises.BeginEdit() && cellule.Column == ColonneEmballage)
+        {
             e.Handled = true;
-            ChampPoids.Focus();
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (cellule.Content is ComboBox menu) { menu.Focus(); menu.IsDropDownOpen = true; }
+            }, System.Windows.Threading.DispatcherPriority.Input);
         }
     }
 
@@ -565,7 +673,10 @@ public partial class FenetreDossier : Window, IEnregistrable
         _marchandises.Add(m);
         GrilleMarchandises.SelectedItem = m;
         GrilleMarchandises.CurrentCell = new DataGridCellInfo(m, GrilleMarchandises.Columns[0]);
-        GrilleMarchandises.Focus();
+        _ajoutLigne = true;
+        try { GrilleMarchandises.Focus(); } finally { _ajoutLigne = false; }
+        // La quantité de la nouvelle ligne est tout de suite en saisie : le premier chiffre tapé compte.
+        Dispatcher.BeginInvoke(() => GrilleMarchandises.BeginEdit(), System.Windows.Threading.DispatcherPriority.Input);
     }
 
     /// <summary>
@@ -697,6 +808,15 @@ public partial class FenetreDossier : Window, IEnregistrable
         menu.SelectedValue = choisi;
         menu.ApplyTemplate();
         if (menu.Template.FindName("PART_EditableTextBox", menu) is not TextBox saisie) return;
+        // n°14 : la lettre tapée pour entrer dans la case n'est plus perdue, elle commence la recherche.
+        if (e.EditingEventArgs is TextCompositionEventArgs { Text: { Length: > 0 } premiere })
+            Dispatcher.BeginInvoke(() =>
+            {
+                saisie.Focus();
+                if (saisie.Text.Length > 0 && saisie.SelectionLength < saisie.Text.Length) return; // déjà en cours de frappe
+                saisie.Text = premiere;
+                saisie.CaretIndex = saisie.Text.Length;
+            }, System.Windows.Threading.DispatcherPriority.Input);
         saisie.TextChanged += (_, _) =>
         {
             var texte = saisie.Text.Trim();
@@ -752,7 +872,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private void AjouterPrefact_Click(object sender, RoutedEventArgs e)
     {
         var art = (ColonneArticle.ItemsSource as IEnumerable<ArticleListe>)?.FirstOrDefault();
-        var l = new PrefacturationDossier { ArticleId = art?.Id ?? 0 };
+        var l = new PrefacturationDossier { ArticleId = art?.Id ?? 0, TauxTvaId = art?.TauxTvaId };
         _prefact.Add(l);
         GrillePrefact.SelectedItem = l;
         GrillePrefact.Focus();

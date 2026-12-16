@@ -41,6 +41,7 @@ public partial class App : Application
         SaisieDates.Installer();
         // Petit écran (portable 1366×768) : aucune fenêtre ne dépasse de l'écran (barre de titre et boutons toujours atteignables).
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => TenirDansLEcran((Window)s)));
+        Controles.SaisieDecimale.Brancher();
         TaskScheduler.UnobservedTaskException += (_, a) => a.SetObserved();
 
         if (e.Args.Contains("--verifier-ecrans"))

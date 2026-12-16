@@ -472,6 +472,11 @@ public partial class FenetreTiers : Window, IEnregistrable
 
     private void AjouterLignePrefact_Click(object sender, RoutedEventArgs e)
     {
+        if (_prefact.Count >= Domaine.Dossiers.PrefacturationDefaut.Maximum)
+        {
+            Dialogues.Info($"{Domaine.Dossiers.PrefacturationDefaut.Maximum} lignes au plus par défaut.");
+            return;
+        }
         var premier = (ColonneArticle.ItemsSource as IEnumerable<ArticleListe>)?.FirstOrDefault();
         var l = new LignePrefacturationDefaut { ArticleId = premier?.Id ?? 0, Quantite = 1 };
         _prefact.Add(l);

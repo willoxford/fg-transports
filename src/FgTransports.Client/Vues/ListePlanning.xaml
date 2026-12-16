@@ -33,13 +33,22 @@
                 </c:GrilleTableur.ContextMenu>
                 <c:GrilleTableur.Columns>
                     <!-- Retour de test n°47 : chaque étape a sa couleur discrète (ramasse bleu, traction mauve, livraison vert, affrètement sable). -->
+                    <!-- Retour de test n°47 : chaque étape a sa couleur discrète (ramasse bleu, traction mauve, livraison vert, affrètement sable).
+                         Retour n°24 : la couleur remplit toute la case, texte centré en hauteur. -->
                     <DataGridTemplateColumn Header="Étape" SortMemberPath="Nature" Width="80">
+                        <DataGridTemplateColumn.CellStyle>
+                            <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                                <Setter Property="Background" Value="{Binding NatureCouleur, Converter={StaticResource CouleurVersPinceau}}" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="{Binding NatureCouleur, Converter={StaticResource CouleurVersPinceau}}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTemplateColumn.CellStyle>
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <Border Background="{Binding NatureCouleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="3" Padding="6,1"
-                                        HorizontalAlignment="Stretch" VerticalAlignment="Top">
-                                    <TextBlock Text="{Binding NatureLibelle}" FontSize="11.5" Foreground="{StaticResource Texte}" />
-                                </Border>
+                                <TextBlock Text="{Binding NatureLibelle}" FontSize="11.5" Foreground="{StaticResource Texte}" Margin="2,0" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

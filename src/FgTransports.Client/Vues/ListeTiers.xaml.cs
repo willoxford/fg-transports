@@ -35,6 +35,7 @@ public partial class ListeTiers : UserControl
         Grille.Contexte = ctx;
         BoutonAjouter.IsEnabled = ctx.Droits.A(Droits.TiersCreer);
         BoutonDupliquer.IsEnabled = ctx.Droits.A(Droits.TiersCreer);
+        BoutonNouveauDossier.Visibility = ctx.Droits.A(Droits.DossiersCreer) ? Visibility.Visible : Visibility.Collapsed;
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
         BoutonFusionner.Visibility = ctx.Droits.A(Droits.TiersFusionner) ? Visibility.Visible : Visibility.Collapsed;
         MenuFusion.Visibility = BoutonDoublons.Visibility = BoutonFusionner.Visibility;
@@ -168,6 +169,13 @@ public partial class ListeTiers : UserControl
     }
 
     private TiersLigne? Courant => Grille.SelectedItem as TiersLigne;
+
+    /// <summary>Retour de debug n°22 : créer un dossier depuis l'onglet Tiers (le donneur d'ordre sélectionné est repris).</summary>
+    private void NouveauDossier_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.DossiersCreer)) return;
+        FenetreDossier.Nouveau(_ctx, Window.GetWindow(this), donneurOrdreId: Courant is { EstDonneurOrdre: true, Bloque: false } t ? t.Id : null);
+    }
 
     private void Grille_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {

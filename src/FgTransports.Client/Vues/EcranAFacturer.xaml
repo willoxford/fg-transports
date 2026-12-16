@@ -16,9 +16,7 @@
                                 ToolTip="Factures émises pas encore envoyées au client : facture + CMR selon la fiche du client." />
                     </StackPanel>
                     <Button DockPanel.Dock="Left" Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" />
-                    <Button DockPanel.Dock="Left" Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />
-                    <Button DockPanel.Dock="Left" Content="Ranger les CMR scannées…" Tag="&#xE8A5;" Margin="0,0,14,0" Click="ScanCmr_Click"
-                            ToolTip="Lit le PDF du scanner et joint chaque CMR signée à son dossier (qui passe LIVRÉ)." />
+                    <Button DockPanel.Dock="Left" Content="Export Excel" Tag="&#xE9F9;" Margin="0,0,14,0" Click="Export_Click" />
                     <TextBlock DockPanel.Dock="Left" Text="Date de facture" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <DatePicker x:Name="DateFacture" DockPanel.Dock="Left" Width="125" />
                     <TextBlock DockPanel.Dock="Left" Text="Classer" Style="{StaticResource Libelle}" VerticalAlignment="Center" Margin="14,0,6,0" />
@@ -69,6 +67,7 @@
                 <DataGridTextColumn Header="Arrivée" Binding="{Binding DesVille}" SortMemberPath="DesVille" Width="110" />
                 <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" SortMemberPath="PoidsKg" Width="65" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Vente HT" Binding="{Binding TotalVente, StringFormat=N2}" SortMemberPath="TotalVente" Width="85" FontWeight="Bold" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                <DataGridTextColumn Header="TVA" Binding="{Binding Tva}" SortMemberPath="Tva" Width="110" />
                 <DataGridTextColumn Header="Achat HT" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="85" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Nom du client" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" />
             </c:GrilleTableur.Columns>

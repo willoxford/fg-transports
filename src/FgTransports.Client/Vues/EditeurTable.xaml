@@ -15,6 +15,14 @@
                                TextWrapping="Wrap" VerticalAlignment="Center" />
                 </DockPanel>
             </Border>
+            <StackPanel x:Name="BarreUtilises" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
+                <Button x:Name="ToutCocherBouton" Content="Tout cocher « Utilisé »" Tag="&#xE73A;" Click="ToutCocher_Click"
+                        ToolTip="Coche « Utilisé » sur toutes les lignes affichées (enregistrez ensuite)" />
+                <Button x:Name="ToutDecocherBouton" Content="Tout décocher" Tag="&#xE739;" Margin="6,0,0,0" Click="ToutDecocher_Click"
+                        ToolTip="Décoche « Utilisé » sur toutes les lignes affichées : ensuite, cochez seulement ceux dont vous vous servez" />
+                <CheckBox x:Name="CaseNonUtilises" Content="Afficher les non utilisés" IsChecked="True" Margin="16,0,0,0" Click="NonUtilises_Click"
+                          ToolTip="Décochée : la liste ne montre que les éléments utilisés. Les autres restent gardés (archives)." />
+            </StackPanel>
         </StackPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <TextBlock x:Name="Etat" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{StaticResource TexteDiscret}" />

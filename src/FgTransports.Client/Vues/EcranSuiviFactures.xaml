@@ -20,7 +20,11 @@
                     <Button x:Name="BoutonMail" Content="Préparer le mail" Tag="&#xE715;" Margin="6,0" Click="Mail_Click" />
                     <Button x:Name="BoutonEnvoyee" Content="Marquer envoyée" Tag="&#xE73E;" Click="MarquerEnvoyee_Click" />
                     <Button x:Name="BoutonAvoir" Content="Faire un avoir…" Tag="&#xE7A7;" Margin="6,0" Click="Avoir_Click" />
-                    <Button x:Name="BoutonRelances" Content="Relances…" Tag="&#xEA8F;" Click="Relances_Click" />
+                    <Button x:Name="BoutonSupprimerTest" Content="Supprimer (phase de test)" Tag="&#xE74D;" Style="{StaticResource BoutonDanger}" Margin="0,0,6,0"
+                            Visibility="Collapsed" Click="SupprimerTest_Click"
+                            ToolTip="Administrateur, phase de test seulement : supprime la facture au lieu de faire un avoir. Ses dossiers redeviennent « à facturer ». Impossible sur le serveur de l'entreprise." />
+                    <Button x:Name="BoutonRelances" Content="Relances…" Tag="&#xEA8F;" MinWidth="150" Click="Relances_Click"
+                            ToolTip="Factures à relancer aujourd'hui (lettres de relance)" />
                     <Button x:Name="BoutonEtape" Content="Noter une étape…" Tag="&#xE70F;" Margin="6,0,0,0" Click="Etape_Click"
                             ToolTip="Noter (ou retirer) une étape de recouvrement sur les factures choisies : appel, huissier…" />
                     <Button x:Name="BoutonExport" Content="Export comptable EBP…" Tag="&#xE8B5;" Margin="6,0" Click="ExportEbp_Click" />

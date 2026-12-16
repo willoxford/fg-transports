@@ -58,7 +58,26 @@
                 <DataGridTextColumn Header="Qté" Binding="{Binding Quantite, StringFormat=0.##}" Width="45" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Poids" Binding="{Binding PoidsKg, StringFormat=N0}" Width="60" ElementStyle="{StaticResource CelluleNombre}" />
                 <DataGridTextColumn Header="Livré par" Binding="{Binding LivrePar}" Width="90" />
-                <DataGridTextColumn Header="Groupages" Binding="{Binding Groupages}" Width="*" />
+                <!-- Retour de debug n°26 : chaque groupage à la couleur de sa nature (comme dans les plannings). -->
+                <DataGridTemplateColumn Header="Groupages" SortMemberPath="Groupages" Width="*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ItemsControl ItemsSource="{Binding GroupagesDetail}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{Binding Couleur, Converter={StaticResource CouleurVersPinceau}}" CornerRadius="3" Padding="5,0" Margin="0,0,4,0"
+                                                ToolTip="{Binding Infobulle}">
+                                            <TextBlock Text="{Binding Numero}" Foreground="{StaticResource Texte}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </c:GrilleTableur.Columns>
         </c:GrilleTableur>
     </DockPanel>

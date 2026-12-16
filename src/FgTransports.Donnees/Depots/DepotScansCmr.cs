@@ -45,8 +45,20 @@ public sealed class DepotScansCmr(Base b)
     {
         var jours = await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'cmr.jours_alerte'"));
         LigneAttenteCmr.JoursAlerte = int.TryParse(jours, out var j) && j > 0 ? j : 3;
-        return (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAttenteCmr>(
+        var lignes = (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAttenteCmr>(
             "select * from fg.v_attente_cmr order by date_livraison, numero"))).AsList();
+        // Retour de debug n°26 : chaque groupage avec sa nature, pour le colorer comme dans les plannings.
+        var ids = lignes.Select(l => l.DossierId).ToArray();
+        var groupages = (await b.AvecConnexionAsync(c => c.QueryAsync<(long DossierId, string Numero, string Nature)>(
+            """
+            select distinct e.dossier_id, g.numero, g.nature
+              from fg.etapes e join fg.groupages g on g.id = e.groupage_id
+             where e.dossier_id = any(@ids)
+             order by g.numero
+            """, new { ids }))).ToLookup(x => x.DossierId);
+        foreach (var l in lignes)
+            l.GroupagesDetail = groupages[l.DossierId].Select(g => new GroupageColore(g.Numero, g.Nature)).ToList();
+        return lignes;
     }
 
     /// <summary>Joint la page (fichier PDF) au dossier comme CMR signée : le dossier passe livré et arrive dans « À facturer ».</summary>
@@ -79,6 +91,14 @@ public sealed class LigneAttenteCmr
     public decimal Ml { get; set; }
     public string? Service { get; set; }
     public string? Groupages { get; set; }
+    public IReadOnlyList<GroupageColore> GroupagesDetail { get; set; } = [];
     public string? LivrePar { get; set; }
     public bool EnRetard => JoursAttente >= JoursAlerte;
+}
+
+/// <summary>Un groupage d'un lot en attente de CMR, à la couleur de sa nature (ramasse, traction, livraison…).</summary>
+public sealed record GroupageColore(string Numero, string Nature)
+{
+    public string Couleur => LignePlanning.CouleurNature(Nature);
+    public string Infobulle => Nature switch { "RAMASSE" => "Ramasse", "TRACTION" => "Traction", "LIVRAISON" => "Livraison", "AFFRETEMENT" => "Affrètement", _ => "Distribution" };
 }

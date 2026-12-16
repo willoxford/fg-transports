@@ -76,6 +76,14 @@ static async Task<int> Installer(Options o)
     await Migrateur.CreerBaseSiAbsenteAsync(admin, nomBase);
     Console.WriteLine("2/5 Création de la structure…");
     foreach (var m in await Migrateur.MigrerAsync(adminBase)) Console.WriteLine($"    {m.Nom}");
+    if (!essaiLocal)
+    {
+        // Base du serveur de l'entreprise : la suppression de facture de la phase de test est coupée d'office.
+        await using var cx = new NpgsqlConnection(adminBase);
+        await cx.OpenAsync();
+        await using var cmd = new NpgsqlCommand("update fg.parametres set valeur = 'non' where cle = 'facturation.suppression_test'", cx);
+        await cmd.ExecuteNonQueryAsync();
+    }
 
     Console.WriteLine("3/5 Comptes de connexion du logiciel et du service de sauvegarde…");
     var mdpApp = MotDePasseAleatoire();

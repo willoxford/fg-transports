@@ -5,7 +5,7 @@
         xmlns:c="clr-namespace:FgTransports.Client.Controles"
         Title="Dossier" Style="{StaticResource FenetreFg}" s:FermetureParBoutons.Active="True" Icon="/Ressources/fg.ico"
         Width="1180" Height="880" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterOwner"
-        s:Clavier.EntreeCommeTab="True"
+        PreviewKeyDown="Fenetre_PreviewKeyDown"
         AllowDrop="True" PreviewDragOver="Fenetre_PreviewDragOver" PreviewDrop="Fenetre_PreviewDrop">
     <Window.Resources>
         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Margin" Value="0,2,8,2" /></Style>
@@ -120,18 +120,18 @@
                                     <TextBlock Grid.Column="2" Text="Service" Style="{StaticResource LibelleObligatoire}" />
                                     <ComboBox x:Name="ChampService" Grid.Column="3" DisplayMemberPath="Code" SelectedValuePath="Id" SelectedValue="{Binding ServiceId}" />
                                     <TextBlock Grid.Row="1" Text="Donneur d'ordre" Style="{StaticResource LibelleObligatoire}" />
-                                    <c:SelecteurTiers x:Name="ChampDonneurOrdre" RefuseTiersBloques="True" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
+                                    <c:SelecteurTiers CreationPermise="False" x:Name="ChampDonneurOrdre" RefuseTiersBloques="True" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,2" />
                                     <TextBlock Grid.Row="2" Text="Expéditeur" Style="{StaticResource LibelleObligatoire}" />
                                     <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3">
                                         <Button x:Name="BoutonTransformerExp" DockPanel.Dock="Right" Content="→ tiers" MinWidth="0" Visibility="Collapsed"
                                                 ToolTip="Transformer cette adresse ponctuelle en fiche tiers" Click="TransformerExp_Click" />
-                                        <c:SelecteurTiers x:Name="ChampExpediteur" RefuseTiersBloques="True" Margin="0,2" AccepteAdressePonctuelle="True" />
+                                        <c:SelecteurTiers CreationPermise="False" x:Name="ChampExpediteur" RefuseTiersBloques="True" Margin="0,2" AccepteAdressePonctuelle="True" />
                                     </DockPanel>
                                     <TextBlock Grid.Row="3" Text="Destinataire" Style="{StaticResource LibelleObligatoire}" />
                                     <DockPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3">
                                         <Button x:Name="BoutonTransformerDes" DockPanel.Dock="Right" Content="→ tiers" MinWidth="0" Visibility="Collapsed"
                                                 ToolTip="Transformer cette adresse ponctuelle en fiche tiers" Click="TransformerDes_Click" />
-                                        <c:SelecteurTiers x:Name="ChampDestinataire" RefuseTiersBloques="True" Margin="0,2" AccepteAdressePonctuelle="True" />
+                                        <c:SelecteurTiers CreationPermise="False" x:Name="ChampDestinataire" RefuseTiersBloques="True" Margin="0,2" AccepteAdressePonctuelle="True" />
                                     </DockPanel>
                                 </Grid>
                             </Border>
@@ -139,11 +139,13 @@
                             <Border Style="{StaticResource Carte}" Margin="0,0,0,12">
                                 <StackPanel>
                                     <DockPanel>
-                                        <Button x:Name="BoutonLigneMarchandise" DockPanel.Dock="Right" Content="Ligne" Tag="&#xE710;" MinWidth="0" Click="AjouterMarchandise_Click" ToolTip="Ajouter une ligne de marchandise" />
+                                        <Button x:Name="BoutonLigneMarchandise" DockPanel.Dock="Right" Content="Ligne" Tag="&#xE710;" MinWidth="0" Margin="0,0,0,6" IsTabStop="False" Click="AjouterMarchandise_Click" ToolTip="Ajouter une ligne de marchandise" />
                                         <TextBlock Text="Marchandise" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                                     </DockPanel>
                                     <DataGrid x:Name="GrilleMarchandises" IsReadOnly="False" CanUserSortColumns="False" SelectionMode="Single" MinHeight="70" MaxHeight="160"
+                                              GotKeyboardFocus="GrilleMarchandises_GotKeyboardFocus"
                                               CellEditEnding="Grille_CellEditEnding" PreviewKeyDown="GrilleMarchandises_PreviewKeyDown"
+                                              PreviewMouseLeftButtonDown="GrilleMarchandises_PreviewMouseLeftButtonDown"
                                               PreparingCellForEdit="GrilleMarchandises_PreparingCellForEdit">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Quantité" Binding="{Binding Quantite, StringFormat=0.##}" Width="80" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
@@ -167,9 +169,9 @@
                                             <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="Poids (kg)" Style="{StaticResource Libelle}" />
-                                        <TextBox x:Name="ChampPoids" Grid.Column="1" Text="{Binding PoidsKg, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" />
+                                        <TextBox x:Name="ChampPoids" Grid.Column="1" Text="{Binding PoidsKg, TargetNullValue='', UpdateSourceTrigger=LostFocus}" LostFocus="Recalculer" TextChanged="ChampObligatoire_TextChanged" />
                                         <TextBlock Grid.Column="2" Text="ml" Style="{StaticResource Libelle}" />
-                                        <TextBox x:Name="ChampMl" Grid.Column="3" Text="{Binding Ml, StringFormat=0.00, UpdateSourceTrigger=LostFocus}" LostFocus="ChampMl_LostFocus"
+                                        <TextBox x:Name="ChampMl" Grid.Column="3" Text="{Binding Ml, StringFormat=0.00, UpdateSourceTrigger=LostFocus}" LostFocus="ChampMl_LostFocus" TextChanged="ChampObligatoire_TextChanged"
                                                  ToolTip="Calculé tout seul : quantité × mètres linéaires de l'emballage. Si l'emballage n'a pas de mètres linéaires, tapez-le." />
                                         <TextBlock Grid.Column="5" x:Name="TextePoidsTaxable" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" />
                                     </Grid>
@@ -230,7 +232,7 @@
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Enlèvement" Style="{StaticResource LibelleObligatoire}" />
-                                    <DatePicker Grid.Column="1" SelectedDate="{Binding DateEnlevement}" SelectedDateChanged="DateEnlevement_Changed" />
+                                    <DatePicker x:Name="ChampDateEnlevement" Grid.Column="1" SelectedDate="{Binding DateEnlevement}" SelectedDateChanged="DateEnlevement_Changed" />
                                     <TextBlock Grid.Column="2" Text="Horaires" Style="{StaticResource Libelle}" />
                                     <TextBox Grid.Column="3" Text="{Binding ImperatifEnlevement, UpdateSourceTrigger=PropertyChanged}" ToolTip="Impératifs d'enlèvement (horaires)" />
                                     <TextBlock Grid.Row="1" Text="Réf. enlèvement" Style="{StaticResource LibelleObligatoire}" />
@@ -241,7 +243,7 @@
                                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Horaires" Style="{StaticResource Libelle}" />
                                     <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding ImperatifLivraison, UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock Grid.Row="3" Text="Réf. livraison" Style="{StaticResource Libelle}" />
-                                    <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding RefLivraison, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox x:Name="ChampRefLivraison" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding RefLivraison, UpdateSourceTrigger=PropertyChanged}" />
                                     <WrapPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3">
                                         <CheckBox Content="Enlevé sur la route" IsChecked="{Binding EnlOnTruck}" Click="Recalculer"
                                                   ToolTip="L'enlèvement disparaît des plannings (ex. lot annulé mais facturé)" />
@@ -256,9 +258,9 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="120" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                                     <TextBlock Text="Enlèvement par" Style="{StaticResource Libelle}" />
-                                    <c:SelecteurTiers x:Name="ChampEnlevementPar" RefuseTiersBloques="True" Grid.Column="1" Margin="0,2" />
+                                    <c:SelecteurTiers CreationPermise="False" x:Name="ChampEnlevementPar" RefuseTiersBloques="True" Grid.Column="1" Margin="0,2" />
                                     <TextBlock Grid.Row="1" Text="Livraison par" Style="{StaticResource Libelle}" />
-                                    <c:SelecteurTiers x:Name="ChampLivraisonPar" RefuseTiersBloques="True" Grid.Row="1" Grid.Column="1" Margin="0,2" />
+                                    <c:SelecteurTiers CreationPermise="False" x:Name="ChampLivraisonPar" RefuseTiersBloques="True" Grid.Row="1" Grid.Column="1" Margin="0,2" />
                                     <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
                                         <CheckBox Content="Transbordement" IsChecked="{Binding Transbordement}"
                                                   ToolTip="Quel que soit le service, se fier à « Enlèvement par » et « Livraison par »" />

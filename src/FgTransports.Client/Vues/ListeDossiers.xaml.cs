@@ -22,12 +22,17 @@ public partial class ListeDossiers : UserControl
     private IReadOnlyList<StatutListe> _statuts = [];
     private bool _pret;
     private int _derniereRequete;
+    private int? _limite;
+    private bool _tronquee;
 
     private ListeDossiers()
     {
         InitializeComponent();
         _vue = CollectionViewSource.GetDefaultView(_lignes);
+        // Retour de debug n°20 : par défaut, les derniers dossiers créés en haut (un clic sur un en-tête change le tri).
+        _vue.SortDescriptions.Add(new SortDescription(nameof(DossierLigne.CreeLe), ListSortDirection.Descending));
         Grille.ItemsSource = _vue;
+        ColonneDateC.SortDirection = ListSortDirection.Descending;
         _frappe.Tick += (_, _) => { _frappe.Stop(); FiltrerTexte(); };
     }
 
@@ -73,6 +78,8 @@ public partial class ListeDossiers : UserControl
     public void PlacerDansRecherche() { Recherche.Focus(); Recherche.SelectAll(); }
 
     public Task ActualiserAsync() => ChargerAsync();
+
+    private async void Actualiser_Click(object sender, RoutedEventArgs e) => await ChargerAsync();
 
     public async void ExporterExcel() => await Dialogues.EssayerAsync(Grille.ExporterExcelAsync);
 
@@ -127,9 +134,13 @@ public partial class ListeDossiers : UserControl
         var requete = ++_derniereRequete;
         await Dialogues.EssayerAsync(async () =>
         {
-            var f = Filtre();
+            _limite ??= await _ctx.Dossiers.LimiteListeAsync();
+            var f = Filtre() with { Limite = _limite.Value + 1 };
             var selection = (Grille.SelectedItem as DossierLigne)?.Id;
             var liste = await _ctx.Dossiers.ListerAsync(f);
+            // n°21 : limite atteinte → on le dit (au lieu de couper la liste en silence).
+            _tronquee = liste.Count > _limite.Value;
+            if (_tronquee) liste = liste.Take(_limite.Value).ToList();
             // Une recherche plus récente a été lancée pendant celle-ci (filtres changés vite) : on garde la plus récente.
             if (requete != _derniereRequete) return;
             // Pas de DeferRefresh ici : une ListCollectionView refuse que sa source change pendant un report.
@@ -205,6 +216,8 @@ public partial class ListeDossiers : UserControl
         var v = _vue.Cast<DossierLigne>().ToList();
         var ca = v.Sum(x => x.TotalVente);
         var cout = v.Sum(x => x.TotalAchat);
+        AvertissementLimite.Visibility = _tronquee ? Visibility.Visible : Visibility.Collapsed;
+        AvertissementLimite.Text = $"Seuls les {_limite:N0} dossiers les plus récents sont affichés : choisissez une période plus courte.";
         Totaux.Text = string.Create(CultureInfo.CurrentCulture,
             $"{v.Count} dossier(s)  ·  Qté {v.Sum(x => x.Quantite):0.##}  ·  Poids {v.Sum(x => x.PoidsKg ?? 0):N0} kg  ·  {v.Sum(x => x.Ml):N2} ml  ·  CA {ca:N2} €  ·  Coût {cout:N2} €  ·  Marge {ca - cout:N2} €");
     }

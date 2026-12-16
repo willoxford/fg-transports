@@ -127,7 +127,6 @@ public partial class FenetreGroupage : Window, IEnregistrable
             s.Choisir(id is { } i ? await _ctx.Tiers.LireLigneAsync(i) : null);
         Title = $"Groupage {_g.Numero}";
         TitreFiche.Text = $"Groupage {_g.Numero}";
-        BandeauCloture.Visibility = _g.Cloture ? Visibility.Visible : Visibility.Collapsed;
         await ChargerLotsAsync();
         PrendreInstantane();
         Semi_Changed(this, null!);

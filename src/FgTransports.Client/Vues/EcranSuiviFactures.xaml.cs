@@ -37,7 +37,20 @@ public partial class EcranSuiviFactures : UserControl
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.FacturesExporter);
         _liste.Abonner(ctx, "factures", "reglements_affectations", "factures_recouvrement");
         IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
-        Loaded += async (_, _) => { if (_pret) return; await ColonnesEtapesAsync(); await ActualiserAsync(); _pret = true; };
+        Loaded += async (_, _) =>
+        {
+            if (_pret) return;
+            await ColonnesEtapesAsync();
+            await ActualiserAsync();
+            _pret = true;
+            // n°29 : bouton visible pour l'administrateur tant que la phase de test le permet.
+            try
+            {
+                if (ctx.Droits.EstAdministrateur && await ctx.Facturation.SuppressionTestPermiseAsync())
+                    BoutonSupprimerTest.Visibility = Visibility.Visible;
+            }
+            catch { /* réglage illisible : pas de bouton */ }
+        };
     }
 
     /// <summary>Une colonne par étape de recouvrement active (relance 1, mise en demeure, huissier…), dans l'ordre réglé.</summary>
@@ -55,7 +68,38 @@ public partial class EcranSuiviFactures : UserControl
         await Grille.ChargerDispositionAsync();
     });
     /// <summary>Rechargement demandé (bouton, filtres, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
-    public Task ActualiserAsync() => _liste.ChargerAsync();
+    public async Task ActualiserAsync()
+    {
+        await _liste.ChargerAsync();
+        await CompterRelancesAsync();
+    }
+
+    /// <summary>
+    /// Retour de debug n°28 : le bouton affiche combien de relances sont à faire aujourd'hui
+    /// (« Relances : 0 », ou le nombre avec « n'oubliez pas ! » sur fond orange).
+    /// </summary>
+    private async Task CompterRelancesAsync()
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.FacturesSuivre)) return;
+        try
+        {
+            var n = (await _ctx.Facturation.RelancesAsync(DateTime.Today)).Count;
+            BoutonRelances.Content = n == 0 ? "Relances : 0" : $"Relances : {n} — n'oubliez pas !";
+            if (n > 0)
+            {
+                BoutonRelances.Background = (System.Windows.Media.Brush)FindResource("FondAlerte");
+                BoutonRelances.Foreground = (System.Windows.Media.Brush)FindResource("Alerte");
+                BoutonRelances.FontWeight = FontWeights.SemiBold;
+            }
+            else
+            {
+                BoutonRelances.ClearValue(BackgroundProperty);
+                BoutonRelances.ClearValue(ForegroundProperty);
+                BoutonRelances.ClearValue(FontWeightProperty);
+            }
+        }
+        catch { BoutonRelances.Content = "Relances…"; }
+    }
 
     private async Task<IReadOnlyList<LigneSuiviFacture>> LireAsync()
         => _ctx is null ? [] : await _ctx.Facturation.SuiviAsync(Du.SelectedDate, Au.SelectedDate, null, NonReglees.IsChecked == true);
@@ -139,6 +183,21 @@ public partial class EcranSuiviFactures : UserControl
         {
             await ActualiserAsync();
             Notifications.Afficher($"Avoir {fen.NumeroAvoir} émis. Les dossiers concernés sont de nouveau « à facturer ».");
+        }
+    }
+
+    /// <summary>Retour de debug n°29 : suppression d'une facture par l'administrateur, pendant la phase de test seulement.</summary>
+    private async void SupprimerTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || Une() is not { } f) return;
+        if (!Dialogues.Confirmer($"PHASE DE TEST — supprimer définitivement {(f.EstAvoir ? "l'avoir" : "la facture")} {f.Numero} ({f.TiersCode}) ?\n\n" +
+                                 "Ses dossiers redeviennent « à facturer ». Le numéro n'est pas réutilisé. La suppression est notée dans le journal.\n\n" +
+                                 "Une fois le logiciel en service sur le serveur, ce bouton n'existe plus : on fera un avoir.")) return;
+        string? numero = null;
+        if (await Dialogues.EssayerAsync(async () => numero = await _ctx.Facturation.SupprimerFactureTestAsync(f.Id)))
+        {
+            await ActualiserAsync();
+            Notifications.Afficher($"{numero} supprimée. Ses dossiers sont de nouveau dans « À facturer ».");
         }
     }
 

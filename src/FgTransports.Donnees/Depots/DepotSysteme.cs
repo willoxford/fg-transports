@@ -223,6 +223,8 @@ public sealed class ArticleListe
     public string Code { get; set; } = "";
     public string Libelle { get; set; } = "";
     public bool Actif { get; set; }
+    /// <summary>Taux de TVA de l'article, repris sur la ligne de préfacturation (retour de debug n°27).</summary>
+    public long? TauxTvaId { get; set; }
     public string Affichage => $"{Code} — {Libelle}";
     public override string ToString() => Affichage;
 }
@@ -255,7 +257,7 @@ public sealed class DepotListes(Base b)
 
     public Task<IReadOnlyList<ArticleListe>> ArticlesAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<ArticleListe>)(await c.QueryAsync<ArticleListe>(
-            "select id, code, libelle, actif from fg.articles order by ordre, code")).AsList());
+            "select id, code, libelle, actif, taux_tva_id from fg.articles order by ordre, code")).AsList());
 
     public Task<IReadOnlyList<ElementCode>> ModesReglementAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<ElementCode>)(await c.QueryAsync<ElementCode>(

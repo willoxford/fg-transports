@@ -41,7 +41,7 @@ public partial class EcranPlannings : UserControl
                 {
                     var liste = new ListePlanning(ctx, t) { Filtre = Filtre, TexteRecherche = () => Recherche.Text };
                     var coche = preferes.Count == 0
-                        ? t.AgenceId == ctx.Session.AgenceId && !t.Libelle.StartsWith("Traction", StringComparison.OrdinalIgnoreCase)
+                        ? t.AgenceId == ctx.Session.AgenceId && t.AfficheParDefaut
                         : preferes.Contains(t.Code);
                     var c = new CheckBox { Content = t.ToString(), IsChecked = coche };
                     c.Click += async (_, _) => { Disposer(); await MemoriserAsync(); await ChargerAsync(); };

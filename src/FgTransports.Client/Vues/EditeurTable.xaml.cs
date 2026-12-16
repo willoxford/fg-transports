@@ -95,7 +95,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
                 switch (col.Type)
                 {
                     case TypeColonne.Booleen:
-                        c = new DataGridCheckBoxColumn { Binding = new Binding($"[{col.Nom}]") { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged } };
+                        c = ColonneCase(col.Nom);
                         break;
                     case TypeColonne.Reference:
                         var liste = await _ctx.Parametrage.ListeReferenceAsync(col);
@@ -140,6 +140,42 @@ public partial class EditeurTable : UserControl, IEnregistrable
             }
             await ChargerAsync();
         });
+    }
+
+    /// <summary>
+    /// Retour de debug n°15 : une case se coche ou se décoche d'un seul clic (sans sélectionner la cellule d'abord).
+    /// </summary>
+    private DataGridTemplateColumn ColonneCase(string nom)
+    {
+        var caseACocher = new FrameworkElementFactory(typeof(CheckBox));
+        caseACocher.SetBinding(CheckBox.IsCheckedProperty, new Binding($"[{nom}]") { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged, Mode = BindingMode.TwoWay });
+        caseACocher.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        caseACocher.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        caseACocher.SetValue(IsEnabledProperty, !Grille.IsReadOnly);
+        caseACocher.SetValue(FocusableProperty, false);
+        caseACocher.AddHandler(CheckBox.ClickEvent, new RoutedEventHandler((_, _) => MettreAJourEtat()));
+        return new DataGridTemplateColumn { CellTemplate = new DataTemplate { VisualTree = caseACocher }, IsReadOnly = true };
+    }
+
+    /// <summary>Coche ou décoche « Utilisé » sur toutes les lignes affichées (n°15).</summary>
+    private void ToutCocher(bool valeur)
+    {
+        if (_table is null || !_table.Columns.Contains("actif")) return;
+        foreach (DataRowView v in _table.DefaultView)
+            if (v["actif"] is not bool b || b != valeur) { v.BeginEdit(); v["actif"] = valeur; v.EndEdit(); }
+        MettreAJourEtat();
+    }
+
+    private void ToutCocher_Click(object sender, RoutedEventArgs e) => ToutCocher(true);
+    private void ToutDecocher_Click(object sender, RoutedEventArgs e) => ToutCocher(false);
+
+    private void NonUtilises_Click(object sender, RoutedEventArgs e) => FiltrerUtilises();
+
+    /// <summary>« Afficher les non utilisés » décoché : seuls les éléments utilisés restent à l'écran (rien n'est effacé).</summary>
+    private void FiltrerUtilises()
+    {
+        if (_table is null || !_table.Columns.Contains("actif")) return;
+        _table.DefaultView.RowFilter = CaseNonUtilises.IsChecked == true ? "" : "actif = true or actif is null";
     }
 
     /// <summary>
@@ -196,6 +232,10 @@ public partial class EditeurTable : UserControl, IEnregistrable
             _table.RowChanged += (_, _) => MettreAJourEtat();
             _table.RowDeleted += (_, _) => MettreAJourEtat();
             Grille.ItemsSource = _table.DefaultView;
+            BarreUtilises.Visibility = _table.Columns.Contains("actif") && _d.Colonnes.Any(c => c is { Nom: "actif", Libelle: "Utilisé" })
+                ? Visibility.Visible : Visibility.Collapsed;
+            ToutCocherBouton.IsEnabled = ToutDecocherBouton.IsEnabled = !Grille.IsReadOnly;
+            FiltrerUtilises();
             MettreAJourEtat();
         });
     }
@@ -266,7 +306,7 @@ public partial class EditeurTable : UserControl, IEnregistrable
     {
         if (Grille.SelectedItem is not DataRowView v || _d is null) return;
         if (!Dialogues.Confirmer($"Supprimer la ligne « {v[_d.Colonnes[0].Nom]} » ?\n\nLa suppression sera faite quand vous cliquerez sur Enregistrer. " +
-                                 "Si cet élément est utilisé ailleurs, elle sera refusée : décochez « Actif » à la place.")) return;
+                                 "Si cet élément est utilisé ailleurs, elle sera refusée : décochez « Utilisé » à la place.")) return;
         v.Row.Delete();
         MettreAJourEtat();
     }
