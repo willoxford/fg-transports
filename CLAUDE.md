@@ -31,8 +31,6 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 
 ## Façon de travailler
 - Avance **lot par lot**, selon le §20 du cahier des charges. À la fin de chaque lot, livre une version installable avec des données d'exemple et une notice de test simple, puis attends le retour de Ludovic.
-- Écris des tests automatiques pour tous les calculs et toutes les règles métier.
-- Tiens à jour `docs/conception.md` (modèle de données, choix techniques) et la documentation d'exploitation (installer, mettre à jour, sauvegarder, restaurer).
 - Messages de commit et documentation en français.
 
 ## Design des écrans (conseillers)
