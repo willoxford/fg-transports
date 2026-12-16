@@ -47,3 +47,17 @@ Ces fonctions existent désormais dans Winfret : les reprendre reste dans la rè
    obligatoire pour Mazzariol en septembre 2027.)
 4. Avez-vous des clients particuliers ou des organismes publics ?
 5. Avez-vous déjà dû sortir toutes les CMR d'une période (contrôle DREAL) ?
+
+## Réponses de Ludovic (16/12/2026)
+
+1. Plusieurs adresses mail : oui. Reste à savoir de quelle boîte doivent partir les factures et les confirmations
+   d'affrètement (n°01).
+2. Téléphonie : Webex, par Orange. L'appel en un clic (n°13) peut passer par Webex : FG ne fait que transmettre le
+   numéro à Webex sur le PC, rien ne sort de la base.
+3. Plateforme agréée : sans doute Pennylane, pas encore en place. La réception des factures électroniques est
+   obligatoire depuis le 01/09/2026 : point à voir vite avec l'expert-comptable. Côté FG, la préparation (n°06) reste
+   utile ; l'envoi passera par le module Pennylane déjà prévu.
+4. Pas de particuliers ni d'organismes publics : la case « hors réforme » ne sert que pour les clients étrangers.
+5. Contrôle DREAL déjà vécu, avec des archives papier en secours : n°09 reste utile mais passe après n°13.
+
+Ordre révisé : n°06, n°14, n°13 (Webex), n°09, puis n°01 selon la réponse sur les boîtes mail.
