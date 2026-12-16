@@ -85,6 +85,14 @@ public class RetoursDebug16Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         await Assert.ThrowsAnyAsync<Exception>(() => admin.AvecConnexionAsync(x => x.ExecuteAsync(
             "select set_config('fg.suppression_facture_test', 'on', false); delete from fg.factures_lignes where facture_id = @id", new { id })));
 
+        // Base sur une autre machine (cas de l'intégration continue, et du serveur) : refus, la facture reste.
+        if (!Valeur<bool>("select fg.base_locale()"))
+        {
+            var ex = await Assert.ThrowsAnyAsync<Exception>(() => new DepotFacturation(admin).SupprimerFactureTestAsync(id));
+            Assert.Contains("serveur", ex.Message);
+            Assert.Equal(1, Valeur<int>("select count(*) from fg.factures where id = @id", new { id }));
+            return;
+        }
         Assert.Equal(numero, await new DepotFacturation(admin).SupprimerFactureTestAsync(id));
         Assert.Equal(0, Valeur<int>("select count(*) from fg.factures where id = @id", new { id }));
         Assert.True(Valeur<bool>("select facture_id is null and facture_le is null and not verrouille from fg.dossiers where id = @Id", d));
