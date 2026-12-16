@@ -68,15 +68,18 @@ public class PalettesCmrTests
         return ms.ToArray();
     }
 
-    /// <summary>Le « scanner » : page en image JPEG 150 dpi, éventuellement décalée ou retournée tête en bas.</summary>
-    private static byte[] Scanne(byte[] pdf, double decalageMm = 0, bool retournee = false)
+    /// <summary>Le « scanner » : page en image JPEG 150 dpi, éventuellement décalée, retournée tête en bas ou réduite
+    /// (<paramref name="echelle"/> : imprimante réglée sur « ajuster à la page », la page est réduite et centrée en largeur).</summary>
+    private static byte[] Scanne(byte[] pdf, double decalageMm = 0, bool retournee = false, double echelle = 1, int dpi = 150)
     {
-        using var bmp = PDFtoImage.Conversion.ToImage(pdf, page: (Index)0, options: new(Dpi: 150));
+        using var bmp = PDFtoImage.Conversion.ToImage(pdf, page: (Index)0, options: new(Dpi: dpi));
         using var surface = SKSurface.Create(new SKImageInfo(bmp.Width, bmp.Height));
         var c = surface.Canvas;
         c.Clear(SKColors.White);
         if (retournee) c.RotateDegrees(180, bmp.Width / 2f, bmp.Height / 2f);
-        var d = (float)(decalageMm * 150 / 25.4);
+        c.Translate((float)(bmp.Width * (1 - echelle) / 2), 0);
+        c.Scale((float)echelle);
+        var d = (float)(decalageMm * dpi / 25.4);
         c.DrawBitmap(bmp, d, d);
         using var image = surface.Snapshot();
         using var jpeg = image.Encode(SKEncodedImageFormat.Jpeg, 70);
@@ -93,8 +96,7 @@ public class PalettesCmrTests
     private static LecturePalettes Lire(byte[] scan, int?[] imprimees)
     {
         var page = LectureScans.Lire(scan, 0);
-        Assert.NotNull(page.Palettes);
-        Assert.NotNull(page.ImagePalettes);
+        Assert.True(page.Palettes is not null && page.ImagePalettes is not null, "CMR non repérée, codes lus : " + string.Join(", ", page.CodesBarres));
         return PalettesCmr.Decider(page.Palettes!, imprimees);
     }
 
@@ -240,5 +242,28 @@ public class PalettesCmrTests
         Assert.Equal(new ValeurPalette(26, true, null), PalettesCmr.DeciderCase(new([I(41.4, 2), I(43.7, 6)], null), 26));
         Assert.Equal("écrit 4, imprimé 26", PalettesCmr.DeciderCase(new([C(20, 4), I(41.4, 2), I(43.7, 6)], null), 26).Doute);
         Assert.Equal(new ValeurPalette(26, true, null), PalettesCmr.DeciderCase(new([C(20, 2), C(23.5, 6), I(41.4, 2), I(43.7, 6)], null), 26));
+    }
+
+    [Fact]
+    public void Page_reduite_par_l_imprimante_est_lue_sur_les_traits_des_cases()
+    {
+        // Vraies CMR de test : l'imprimante avait réduit la page à 96 % (« ajuster à la page ») ; le bas de la CMR remonte
+        // de 6 mm par rapport au code-barres. Les cases sont recalées sur leurs propres traits.
+        var pdf = Ecrire(Cmr(new PalettesEuropeDoc(26, null, 26, null)), (1, "4", 35), (3, "7", 35));
+        var l = Lire(Scanne(pdf, echelle: 0.96, dpi: 200), [26, null, 26, null]);
+        Assert.True(l.Cases.Select(c => c.Valeur).SequenceEqual([26, 4, 26, 7]), Detail(l));
+        Assert.True(l.Sure, Detail(l));
+    }
+
+    [Fact]
+    public void Chiffre_qui_descend_sous_la_case_est_un_doute()
+    {
+        // Un 4 dont la queue descend dans « Réserves » : le haut seul ressemble à un 6 ou à un 9, on ne devine pas.
+        var pdf = Dessiner(Ecrire(Cmr(), (1, "4", 35)), (g, stylo) =>
+            g.DrawLine(stylo, (10 + 47.5 + 35 + 0.45 * 5.6) * Pt, 155 * Pt, (10 + 47.5 + 35 + 0.45 * 5.6) * Pt, 163 * Pt));
+        var l = Lire(Scanne(pdf), [null, null, null, null]);
+        Assert.False(l.Rendues.Sure, Detail(l));
+        Assert.Equal("écriture qui dépasse sous la case", l.Rendues.Doute);
+        Assert.True(l.Chargees.Sure && l.Livrees.Sure && l.Recues.Sure, Detail(l));
     }
 }

@@ -55,12 +55,66 @@ public static class LecteurChiffres
         return p;
     }
 
-    /// <summary>Classe la plus probable et sa probabilité.</summary>
-    public static (int Classe, float Probabilite) Lire(float[,] encre)
+    /// <summary>
+    /// Classe la plus probable et sa probabilité. Le chiffre est relu sous plusieurs formes (tel quel, penché à gauche et
+    /// à droite, incliné, trait épaissi) : la probabilité rendue est la plus faible des relectures pour la classe retenue,
+    /// de sorte qu'un chiffre n'est « sûr » que si toutes les relectures sont d'accord.
+    /// </summary>
+    public static (int Classe, float Probabilite, float ProbabiliteDirecte) Lire(float[,] encre)
     {
-        var p = Probabilites(Normaliser(encre));
-        var c = Array.IndexOf(p, p.Max());
-        return (c, p[c]);
+        var variantes = new[]
+        {
+            encre, Transformer(encre, 8, 0), Transformer(encre, -8, 0), Transformer(encre, 0, 0.25), Transformer(encre, 0, -0.25), Epaissir(encre),
+        };
+        var probas = variantes.Select(v => Probabilites(Normaliser(v))).ToList();
+        var moyenne = new float[probas[0].Length];
+        foreach (var p in probas) for (var j = 0; j < moyenne.Length; j++) moyenne[j] += p[j] / probas.Count;
+        var c = Array.IndexOf(moyenne, moyenne.Max());
+        return (c, moyenne[c], probas[0][c]);
+    }
+
+    /// <summary>Rotation (degrés) et inclinaison horizontale de l'encre, autour du centre, sur une image agrandie.</summary>
+    internal static float[,] Transformer(float[,] e, double degres, double inclinaison)
+    {
+        int h = e.GetLength(0), w = e.GetLength(1);
+        var marge = (int)Math.Ceiling(Math.Max(h, w) * 0.4) + 2;
+        int H = h + 2 * marge, W = w + 2 * marge;
+        var r = new float[H, W];
+        double a = degres * Math.PI / 180, cos = Math.Cos(a), sin = Math.Sin(a), cx = (W - 1) / 2.0, cy = (H - 1) / 2.0;
+        for (var y = 0; y < H; y++)
+            for (var x = 0; x < W; x++)
+            {
+                // Point de départ : on défait l'inclinaison puis la rotation.
+                double dx = x - cx, dy = y - cy;
+                dx -= inclinaison * dy;
+                double sx = cos * dx + sin * dy + (w - 1) / 2.0, sy = -sin * dx + cos * dy + (h - 1) / 2.0;
+                int x0 = (int)Math.Floor(sx), y0 = (int)Math.Floor(sy);
+                if (x0 < -1 || y0 < -1 || x0 >= w || y0 >= h) continue;
+                double fx = sx - x0, fy = sy - y0;
+                float V(int yy, int xx) => yy < 0 || xx < 0 || yy >= h || xx >= w ? 0 : e[yy, xx];
+                r[y, x] = (float)((1 - fy) * ((1 - fx) * V(y0, x0) + fx * V(y0, x0 + 1)) + fy * ((1 - fx) * V(y0 + 1, x0) + fx * V(y0 + 1, x0 + 1)));
+            }
+        return r;
+    }
+
+    /// <summary>Trait épaissi d'un pixel (le stylo appuie plus fort).</summary>
+    internal static float[,] Epaissir(float[,] e)
+    {
+        int h = e.GetLength(0), w = e.GetLength(1);
+        var r = new float[h + 2, w + 2];
+        for (var y = 0; y < h + 2; y++)
+            for (var x = 0; x < w + 2; x++)
+            {
+                float m = 0;
+                for (var dy = -1; dy <= 1; dy++)
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        int yy = y - 1 + dy, xx = x - 1 + dx;
+                        if (yy >= 0 && xx >= 0 && yy < h && xx < w) m = Math.Max(m, e[yy, xx]);
+                    }
+                r[y, x] = m;
+            }
+        return r;
     }
 
     /// <summary>

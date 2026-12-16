@@ -7,7 +7,9 @@ namespace FgTransports.Domaine.Dossiers;
 /// <param name="Hauteur">Hauteur en mm.</param>
 /// <param name="Classe">Chiffre lu (0–9) ou <see cref="LecteurChiffres.PasUnChiffre"/>.</param>
 /// <param name="Probabilite">Confiance du lecteur (0–1).</param>
-public sealed record CaracterePalette(double X, double Droite, double Haut, double Hauteur, int Classe, float Probabilite);
+/// <param name="ProbabiliteDirecte">Probabilité de la classe sur l'image telle quelle (sans les vues tournées ou inclinées) :
+/// sert à reconnaître le nombre imprimé par FG, petit et net, que les vues déformées abîment.</param>
+public sealed record CaracterePalette(double X, double Droite, double Haut, double Hauteur, int Classe, float Probabilite, float ProbabiliteDirecte = 0f);
 
 /// <summary>Ce qui a été trouvé dans une case : les caractères, et ce qui empêche de lire sûrement.</summary>
 public sealed record CasePaletteLue(IReadOnlyList<CaracterePalette> Caracteres, string? Gene);
@@ -76,7 +78,7 @@ public static class PalettesCmr
                                     .OrderBy(x => x.X).ToList();
             var groupe = candidats.TakeLast(texte.Length).ToList();
             var lu = string.Concat(groupe.Select(x => x.Classe is >= 0 and <= 9 ? (char)('0' + x.Classe) : '?'));
-            if (groupe.Count == texte.Length && lu == texte && groupe[^1].Droite > 43 && groupe.All(x => x.Probabilite >= 0.6f))
+            if (groupe.Count == texte.Length && lu == texte && groupe[^1].Droite > 43 && groupe.All(x => Math.Max(x.Probabilite, x.ProbabiliteDirecte) >= 0.6f))
                 foreach (var x in groupe) restants.Remove(x);
             else
                 return new ValeurPalette(imprime, false, restants.Count == 0 ? "nombre imprimé introuvable" : "nombre imprimé raturé ou recouvert");
@@ -129,16 +131,22 @@ public static class PalettesCmr
         // Zone lue : la case et le bandeau gris au-dessus (les chiffres débordent souvent vers le haut),
         // sans les traits verticaux qui séparent les cases.
         const double marge = 0.7;
-        double zx = gauche + marge, zy = HautBandeau + 0.6, zl = LargeurCase - 2 * marge, zh = BasCases + 0.8 - zy;
-        var g = r.Extraire(zx, zy, zl, zh);
+        // À droite, la zone va jusqu'au trait (effacé ensuite) : le nombre imprimé par FG est collé au bord droit.
+        double zx = gauche + marge, zy = HautBandeau + 0.6, zl = LargeurCase - marge - 0.2, zh = BasCases + 0.8 - zy;
+        // Calage sur les traits de la case elle-même : l'imprimante réduit souvent la page (« ajuster à la page »), ce
+        // qui décale le bas de la CMR de plusieurs millimètres par rapport au code-barres.
+        if (Caler(r, i) is not { } cal) return new CasePaletteLue([], "cases palettes non repérées sur le scan");
+        var g = r.Extraire(cal.Gauche + (zx - gauche) * cal.Echelle, cal.Haut + (zy - HautBandeau) * cal.Echelle, zl * cal.Echelle, zh * cal.Echelle);
         int h = g.GetLength(0), w = g.GetLength(1);
         if (h < 5 || w < 5) return new CasePaletteLue([], "case illisible");
-        var pxMm = r.PxMm;
+        var pxMm = r.PxMm * cal.Echelle;   // pixels par millimètre de la CMR telle qu'elle a été dessinée
         var encre = new bool[h, w];
         for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) encre[y, x] = g[y, x] < RepereCmr.Fonce;
 
         // Les traits du cadre (haut et bas de la case) sont effacés : longues suites horizontales de pixels foncés.
         EffacerTraits(encre, (int)(8 * pxMm), (int)(9 * pxMm));
+        // Bords verticaux de la case (7,5 mm de haut seulement) : effacés près des bords gauche et droit de la zone.
+        EffacerBords(encre, (int)(2.0 * pxMm), (int)(4.5 * pxMm));
 
         var composantes = Composantes(encre, (int)Math.Max(1, 0.15 * pxMm));
         double Mm(int px) => px / pxMm;
@@ -147,13 +155,22 @@ public static class PalettesCmr
         {
             double cx0 = Mm(c.X0) + marge, cx1 = Mm(c.X1 + 1) + marge;          // mm depuis le bord gauche de la case
             double cy0 = Mm(c.Y0) + zy, cy1 = Mm(c.Y1 + 1) + zy;                 // mm sur la page
-            if (c.Hauteur < 0.6 * pxMm && c.Largeur < 0.6 * pxMm) continue;      // poussière
+            // Écriture qui descend sous la case (queue d'un 4, d'un 9…) : le chiffre est coupé, on ne le devine pas.
+            if (c.Y1 >= h - 1 && c.Hauteur >= 0.25 * pxMm && c.Largeur <= 2.0 * pxMm && cx1 > marge + 1.3 && cx0 < LargeurCase - 0.9)
+                return new CasePaletteLue([], "écriture qui dépasse sous la case");
+            if (c.Hauteur < 1.2 * pxMm && c.Largeur < 1.2 * pxMm) continue;      // poussière, reste de trait
+            if (cy1 <= HautCases + 0.4) continue;                                 // dans le bandeau gris seulement : pas un nombre de la case
+            if (c.Hauteur < 0.5 * pxMm) continue;                                // reste d'un trait du cadre (pas un chiffre)
+            if (cx1 < marge + 1.3 || cx0 > LargeurCase - 0.9) continue;          // reste du bord vertical de la case
+            if (c.Largeur < 0.5 * pxMm && (cx0 < marge + 2.5 || cx1 > LargeurCase - 1.5)) continue;
             // Texte du bandeau « PALETTES EUROPE » (petit, dans le bandeau, au centre de la page).
             var px0 = gauche + cx0; var px1 = gauche + cx1;
-            if (cy1 <= HautCases + 0.3 && px0 >= BandeauX0 && px1 <= BandeauX1 && cy1 - cy0 < 2.6) continue;
+            if (cy1 <= HautCases + 0.3 && px0 >= BandeauX0 && px1 <= BandeauX1 && cy1 - cy0 < 3.1) continue;
             // Libellé imprimé de la case (petites lettres grasses, à gauche).
-            var finLibelle = 1.5 + LargeursLibelles[i] + 0.8;
-            var dansLibelle = cx0 >= 0.8 && cx1 <= finLibelle && cy0 >= HautCases + 0.6 && cy1 <= HautCases + 6.2;
+            var finLibelle = 1.5 + LargeursLibelles[i] + 2.0;   // l'encre bave un peu à l'impression et au scan
+            // Dernière lettre du libellé un peu plus large au scan (page réduite, encre qui bave) : centre dans le libellé.
+            var dansLibelle = cx0 >= 0.8 && (cx1 <= finLibelle || ((cx0 + cx1) / 2 < finLibelle && cx1 <= finLibelle + 1.0))
+                              && cy0 >= HautCases + 0.6 && cy1 <= HautCases + 6.2;
             if (dansLibelle && cy1 - cy0 <= 2.9) continue;
             // Encre qui touche le libellé sans y être contenue : on écrit dessus, on ne peut pas séparer.
             if (cx0 < finLibelle && cx1 > 0.8 && cy1 > HautCases + 1.6 && cy0 < HautCases + 5.0 && !dansLibelle)
@@ -174,10 +191,91 @@ public static class PalettesCmr
                 int y = p / w, x = p % w;
                 img[y - c.Y0, x - c.X0] = (255 - g[y, x]) / 255f;
             }
-            var (classe, proba) = LecteurChiffres.Lire(img);
-            lus.Add(new CaracterePalette(Mm(c.X0) + marge, Mm(c.X1 + 1) + marge, Mm(c.Y0) + zy, hauteurMm, classe, proba));
+            var (classe, proba, directe) = LecteurChiffres.Lire(img);
+            lus.Add(new CaracterePalette(Mm(c.X0) + marge, Mm(c.X1 + 1) + marge, Mm(c.Y0) + zy, hauteurMm, classe, proba, directe));
         }
         return new CasePaletteLue(lus, null);
+    }
+
+    /// <summary>Position réelle (repère du code-barres) d'une case : bord gauche, haut du bandeau gris et échelle d'impression.</summary>
+    public readonly record struct Calage(double Gauche, double Haut, double Echelle);
+
+    /// <summary>
+    /// Retrouve la case <paramref name="i"/> par ses traits : haut du bandeau (146), haut et bas de la case (150,5 et 158),
+    /// puis ses deux bords verticaux. Null si les traits ne sont pas trouvés (on ne lit pas au hasard).
+    /// </summary>
+    public static Calage? Caler(RepereCmr r, int i)
+    {
+        var gauche = GaucheCases + i * LargeurCase;
+        const double x0 = -9, y0 = 126, hauteur = 52;      // fenêtre de recherche autour de la case (mm, autour de gauche)
+        var g = r.Extraire(gauche + x0, y0, LargeurCase - 2 * x0, hauteur);
+        int h = g.GetLength(0), w = g.GetLength(1);
+        if (h < 20 || w < 20) return null;
+        var pxMm = r.PxMm;
+        // Lignes horizontales : rangées très foncées sur la partie centrale de la case.
+        int cx0 = (int)((-x0 + 6) * pxMm), cx1 = Math.Min(w, (int)((-x0 + LargeurCase - 6) * pxMm));
+        var lignes = Traits(Enumerable.Range(0, h).Select(y => Part(g, y, y + 1, cx0, cx1)).ToArray()).Select(v => y0 + v / pxMm).ToList();
+        Calage? meilleur = null; var ecart = double.MaxValue;
+        foreach (var t in lignes)
+            foreach (var a in lignes.Where(a => a - t is > 3.6 and < 5.2))
+                foreach (var b in lignes.Where(b => b - a is > 6.3 and < 8.1 && b - t is > 10.5 and < 12.8))
+                {
+                    var e = (b - t) / (BasCases - HautBandeau);
+                    if (Math.Abs((a - t) / e - (HautCases - HautBandeau)) > 0.6) continue;
+                    // Bords verticaux de la case, entre le haut et le bas de la case.
+                    int ry0 = (int)((a - y0 + 1) * pxMm), ry1 = (int)((b - y0 - 1) * pxMm);
+                    if (ry1 - ry0 < 3) continue;
+                    var colonnes = Traits(Enumerable.Range(0, w).Select(x => PartColonne(g, x, ry0, ry1)).ToArray()).Select(v => gauche + x0 + v / pxMm).ToList();
+                    var bords = (from l in colonnes from d in colonnes
+                                 where Math.Abs((d - l) / e - LargeurCase) < 1.2
+                                 select (l, d)).OrderBy(p => Math.Abs((p.d - p.l) / e - LargeurCase)).FirstOrDefault();
+                    if (bords == default) continue;
+                    var dist = Math.Abs(t - HautBandeau) + Math.Abs(bords.l - gauche);
+                    if (dist < ecart) { ecart = dist; meilleur = new Calage(bords.l, t, e); }
+                }
+        return meilleur;
+    }
+
+    private static double Part(byte[,] g, int y0, int y1, int x0, int x1)
+    {
+        long n = 0, t = 0;
+        for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) { t++; if (g[y, x] < RepereCmr.Fonce) n++; }
+        return t == 0 ? 0 : (double)n / t;
+    }
+
+    private static double PartColonne(byte[,] g, int x, int y0, int y1)
+    {
+        long n = 0;
+        for (var y = y0; y < y1; y++) if (g[y, x] < RepereCmr.Fonce) n++;
+        return y1 <= y0 ? 0 : (double)n / (y1 - y0);
+    }
+
+    /// <summary>Centres (en px) des suites de positions dont la part d'encre dépasse 60 % : les traits.</summary>
+    private static List<double> Traits(double[] profil)
+    {
+        var r = new List<double>();
+        for (var k = 0; k < profil.Length; k++)
+        {
+            if (profil[k] < 0.6) continue;
+            var debut = k; while (k < profil.Length && profil[k] >= 0.6) k++;
+            if (k - debut <= 12) r.Add((debut + k - 1) / 2.0 + 0.5);
+        }
+        return r;
+    }
+
+    private static void EffacerBords(bool[,] e, int bande, int longueur)
+    {
+        int h = e.GetLength(0), w = e.GetLength(1);
+        foreach (var x in Enumerable.Range(0, Math.Min(bande, w)).Concat(Enumerable.Range(Math.Max(0, w - bande), Math.Min(bande, w))))
+        {
+            var y = 0;
+            while (y < h)
+            {
+                if (!e[y, x]) { y++; continue; }
+                var debut = y; while (y < h && e[y, x]) y++;
+                if (y - debut >= longueur) for (var k = debut; k < y; k++) e[k, x] = false;
+            }
+        }
     }
 
     private static void EffacerTraits(bool[,] e, int longueurH, int longueurV)

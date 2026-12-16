@@ -518,6 +518,23 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.53.0 (lecture des palettes réglée sur de vraies CMR scannées, sans migration)
+- `PalettesCmr.Caler` : chaque case est recalée sur ses propres traits (haut du bandeau, haut et bas de la case, bords
+  gauche et droit) dans une fenêtre autour de la position attendue ; l'échelle d'impression en sort (≈ 0,96 quand
+  l'imprimante « ajuste à la page »). La zone lue est convertie avec ce calage.
+- `RepereCmr.Extraire` ne borne plus la zone à l'image : le hors-image est blanc, la zone garde sa position (sinon la
+  case Chargées d'une page réduite était décalée de 2 mm).
+- `LireCase` : la zone va jusqu'au bord droit (nombre imprimé collé au bord) ; bords verticaux effacés
+  (`EffacerBords`) ; on écarte poussières (< 1,2 mm), encre restée dans le bandeau gris, restes de traits ; libellé
+  toléré jusqu'à +2 mm (encre qui bave) ; encre qui touche le bas de la zone = gêne « écriture qui dépasse sous la
+  case ».
+- `LecteurChiffres.Lire` : six vues (telle quelle, ±8°, inclinée ±0,25, épaissie) ; classe et probabilité = moyenne des
+  vues ; `ProbabiliteDirecte` (vue telle quelle) sert seulement à reconnaître le nombre imprimé attendu (≥ 0,6).
+- Poids réentraînés avec des chiffres « au stylo » (gabarits de tracés par chiffre, lissés, épaisseur et inclinaison
+  variables) en plus de MNIST, des chiffres imprimés et des 1/7 français. Seuil 0,98 : 99,2 % des chiffres au stylo
+  lus sûrs, 0,06 % d'erreurs parmi eux. Sur les 13 vraies CMR de test : 32 cases sur 52 lues sûres, 0 erreur.
+- Tests : page réduite à 96 % (200 dpi), chiffre qui descend sous la case.
+
 ### Version 1.52.0 (migration 0057 — palettes Europe lues sur les CMR scannées, debug n°33)
 - `Domaine.Dossiers.RepereCmr` : repérage commun de la CMR scannée (code-barres FG, orientation, recalage), extrait de
   `SignaturesCmr` ; `Extraire` rend une zone en mm à l'endroit.

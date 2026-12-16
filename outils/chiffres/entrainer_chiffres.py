@@ -100,6 +100,66 @@ def Europeen(img28, chiffre):
         d.line([(xm - l, ym + inc), (xm + l, ym - inc)], fill=255, width=ep)
     return np.asarray(im.resize((28, 28), Image.BILINEAR))
 
+# Chiffres tracés au stylo, en plusieurs styles d'écriture (dont les styles français absents de MNIST : « 2 » en Z,
+# « 4 » ouvert, « 1 » à crochet, « 7 » barré, « 0 » rond). Chaque style est une liste de traits ; un trait est une suite
+# de points de contrôle (x de 0 à 0,7, y de 0 en haut à 1 en bas), lissée comme une courbe de Bézier.
+STYLES = {
+    0: [[[(0.35 + 0.35 * math.sin(2 * math.pi * k / 12), 0.5 - 0.5 * math.cos(2 * math.pi * k / 12)) for k in range(13)]],
+        [[(0.35 + 0.37 * math.sin(2 * math.pi * k / 12 - 0.4), 0.5 - 0.5 * math.cos(2 * math.pi * k / 12 - 0.4)) for k in range(15)]]],
+    1: [[[(0.35, 0), (0.35, 1)]],
+        [[(0.1, 0.3), (0.35, 0), (0.35, 1)]],
+        [[(0.05, 0.25), (0.4, 0), (0.38, 1)], [(0.15, 1), (0.6, 1)]]],
+    2: [[[(0.05, 0.25), (0.15, -0.05), (0.7, -0.05), (0.6, 0.35), (0.05, 1), (0.7, 1)]],
+        [[(0.0, 0.05), (0.65, 0.05), (0.05, 0.95), (0.7, 0.95)]],
+        [[(0.05, 0.1), (0.6, 0.0), (0.05, 0.95), (0.3, 1.05), (0.7, 0.9)]],
+        [[(0.05, 0.3), (0.3, -0.05), (0.7, 0.2), (0.1, 0.9), (0.0, 1.0), (0.2, 0.85), (0.7, 1.0)]]],
+    3: [[[(0.05, 0.1), (0.6, -0.1), (0.6, 0.45), (0.2, 0.48)], [(0.2, 0.48), (0.75, 0.5), (0.7, 1.1), (0.05, 0.9)]],
+        [[(0.05, 0.02), (0.65, 0.02), (0.25, 0.45), (0.75, 0.55), (0.65, 1.05), (0.05, 0.9)]]],
+    4: [[[(0.5, 0), (0.0, 0.7), (0.7, 0.7)], [(0.5, 0.3), (0.5, 1)]],
+        [[(0.1, 0), (0.05, 0.55), (0.6, 0.55)], [(0.55, 0.0), (0.55, 1.0)]],
+        [[(0.1, 0.0), (0.05, 0.5), (0.35, 0.6), (0.6, 0.45), (0.6, 0.0)], [(0.6, 0.0), (0.58, 1.05)]],
+        [[(0.15, 0.0), (0.05, 0.45), (0.65, 0.5), (0.65, 0.0), (0.6, 1.05)]]],
+    5: [[[(0.6, 0), (0.12, 0), (0.08, 0.45)], [(0.08, 0.45), (0.6, 0.3), (0.75, 1.05), (0.05, 0.95)]],
+        [[(0.1, 0.0), (0.08, 0.45), (0.55, 0.35), (0.7, 0.75), (0.4, 1.0), (0.05, 0.9)], [(0.1, 0.0), (0.65, 0.0)]]],
+    6: [[[(0.55, 0), (0.0, 0.3), (0.0, 1.0), (0.35, 1.0), (0.65, 0.8), (0.55, 0.5), (0.15, 0.55), (0.05, 0.75)]],
+        [[(0.65, 0.05), (0.2, 0.2), (0.0, 0.7), (0.3, 1.0), (0.65, 0.75), (0.4, 0.5), (0.05, 0.7)]]],
+    7: [[[(0, 0), (0.7, 0), (0.25, 1)]],
+        [[(0, 0), (0.7, 0), (0.25, 1)], [(0.2, 0.5), (0.65, 0.5)]],
+        [[(0.0, 0.15), (0.05, 0.0), (0.7, 0.02), (0.3, 1.0)], [(0.25, 0.5), (0.65, 0.48)]]],
+    8: [[[(0.35, 0.5), (0.0, 0.3), (0.35, 0), (0.7, 0.3), (0.35, 0.5), (0.0, 0.75), (0.35, 1), (0.7, 0.75), (0.35, 0.5)]]],
+    9: [[[(0.65, 0.25), (0.35, 0), (0.0, 0.25), (0.35, 0.5), (0.65, 0.3)], [(0.65, 0.1), (0.6, 1.0)]],
+        [[(0.65, 0.25), (0.35, 0), (0.0, 0.25), (0.35, 0.5), (0.65, 0.3), (0.6, 0.7), (0.3, 1.0)]]],
+}
+
+def Lisser(pts, n=24):
+    """Courbe passant près des points de contrôle (Catmull-Rom)."""
+    if len(pts) == 2: return [pts[0], pts[1]]
+    p = [pts[0]] + pts + [pts[-1]]; r = []
+    for i in range(1, len(p) - 2):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[i + 1], p[i + 2]
+        for k in range(n):
+            t = k / n; t2 = t * t; t3 = t2 * t
+            r.append(tuple(0.5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2
+                                 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in range(2)))
+    r.append(pts[-1]); return r
+
+def AuStylo(ch):
+    """Un chiffre écrit au stylo dans un des styles, chaque point tremblé, penché, épaissi au hasard."""
+    style = random.choice(STYLES[ch]); bruit = random.uniform(0.015, 0.05)
+    larg = random.uniform(0.75, 1.3); pente = random.uniform(-0.35, 0.25)
+    im = Image.new('L', (96, 96), 0); d = ImageDraw.Draw(im); ep = random.randint(3, 8)
+    for trait in style:
+        pts = [(x * larg + random.gauss(0, bruit), y + random.gauss(0, bruit)) for x, y in trait]
+        pts = [(18 + 60 * (x - pente * (y - 0.5)), 14 + 64 * y) for x, y in Lisser(pts)]
+        d.line(pts, fill=255, width=ep, joint='curve')
+    im = im.rotate(random.uniform(-10, 10), resample=Image.BILINEAR)
+    taille = random.randint(22, 60)
+    im = im.resize((taille, taille), Image.BILINEAR)
+    if random.random() < 0.3: im = im.filter(ImageFilter.GaussianBlur(random.uniform(0.3, 0.8)))
+    a = np.asarray(im, np.float32) / 255.0
+    a[a < 0.12] = 0
+    return Normaliser(a)
+
 def Imprime(ch):
     """Chiffre imprimé (police de la CMR) : FG imprime les palettes prévues en gras."""
     nom = random.choice(['LiberationSans-Bold.ttf', 'LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf'])
@@ -159,7 +219,7 @@ UNS_T = np.nonzero(y_test == 1)[0]; SEPTS_T = np.nonzero(y_test == 7)[0]
 
 def Morceau(args):
     """Une part des exemples (les parts sont construites en parallèle, chacune avec sa graine)."""
-    graine, partie, nb_deformes, nb_imprimes, nb_autres, nb_europeens = args
+    graine, partie, nb_deformes, nb_imprimes, nb_autres, nb_europeens, nb_stylo = args
     random.seed(graine)
     X, Y = [], []
     if partie == 0:
@@ -174,22 +234,26 @@ def Morceau(args):
     for _ in range(nb_europeens):
         ch = random.choice([1, 1, 7]); i = random.choice(UNS if ch == 1 else SEPTS)
         X.append(Deformer(Europeen(X_mnist[i], ch))); Y.append(ch)
+    for _ in range(nb_stylo):
+        ch = random.randrange(10); X.append(AuStylo(ch)); Y.append(ch)
     return X, Y
 
-def Construire(nb_deformes, nb_imprimes, nb_autres, nb_europeens, parts=8):
+def Construire(nb_deformes, nb_imprimes, nb_autres, nb_europeens, nb_stylo, parts=8):
     from multiprocessing import Pool
-    t = [(1000 + k, k, nb_deformes // parts, nb_imprimes // parts, nb_autres // parts, nb_europeens // parts) for k in range(parts)]
+    t = [(1000 + k, k, nb_deformes // parts, nb_imprimes // parts, nb_autres // parts, nb_europeens // parts, nb_stylo // parts) for k in range(parts)]
     with Pool() as pool: r = pool.map(Morceau, t)
     X = [x for xs, _ in r for x in xs]; Y = [y for _, ys in r for y in ys]
     return np.stack(X).reshape(len(X), 784).astype(np.float32), np.array(Y)
 
 print('construction…', flush=True)
-X, Y = Construire(90000, 15000, 40000, 24000)
+X, Y = Construire(90000, 15000, 45000, 24000, 60000)
 Xt = np.stack([Normaliser(x.astype(np.float32) / 255.0) for x in X_test]).reshape(-1, 784)
 Xd = np.stack([Deformer(x) for x in X_test]).reshape(-1, 784)
 Xn = np.stack([PasUnChiffre(X_test) for _ in range(3000)]).reshape(-1, 784)
 ie = [random.choice(UNS_T) for _ in range(1500)] + [random.choice(SEPTS_T) for _ in range(1500)]
 Xe = np.stack([Deformer(Europeen(X_test[i], int(y_test[i]))) for i in ie]).reshape(-1, 784); ye = y_test[ie]
+random.seed(777)
+ys = np.array([random.randrange(10) for _ in range(5000)]); Xs = np.stack([AuStylo(int(c)) for c in ys]).reshape(-1, 784)
 print('exemples', X.shape, flush=True)
 
 # Réseau : 784 → 256 → 128 → 11 (ReLU), Adam, entropie croisée.
@@ -227,11 +291,11 @@ for epoque in range(20):
                 M[i] = 0.9 * M[i] + 0.1 * G; V[i] = 0.999 * V[i] + 0.001 * G * G
                 P[i] -= lr * (M[i] / (1 - 0.9 ** pas)) / (np.sqrt(V[i] / (1 - 0.999 ** pas)) + 1e-8)
     def Precision(x, y): return (Probas(Avant(x)[-1]).argmax(1) == y).mean()
-    print(f'époque {epoque}: mnist {Precision(Xt, y_test):.4f}  déformés {Precision(Xd, y_test):.4f}  non-chiffres {Precision(Xn, np.full(len(Xn), 10)):.4f}  1/7 français {Precision(Xe, ye):.4f}', flush=True)
+    print(f'époque {epoque}: mnist {Precision(Xt, y_test):.4f}  déformés {Precision(Xd, y_test):.4f}  non-chiffres {Precision(Xn, np.full(len(Xn), 10)):.4f}  1/7 français {Precision(Xe, ye):.4f}  stylo {Precision(Xs, ys):.4f}', flush=True)
 
 # Taux d'erreur parmi les lectures sûres, selon le seuil : c'est ce qui compte (le reste part en « doute »).
 for seuil in (0.9, 0.95, 0.98, 0.99):
-    for nom, x, y in (('mnist', Xt, y_test), ('déformés', Xd, y_test), ('1/7 français', Xe, ye)):
+    for nom, x, y in (('mnist', Xt, y_test), ('déformés', Xd, y_test), ('1/7 français', Xe, ye), ('stylo', Xs, ys)):
         p = Probas(Avant(x)[-1]); c = p.max(1) >= seuil; ok = p.argmax(1) == y
         print(f'seuil {seuil} {nom}: sûrs {c.mean():.3f}, erreurs parmi les sûrs {(~ok[c]).mean():.4f}')
     p = Probas(Avant(Xn)[-1]); c = (p.max(1) >= seuil) & (p.argmax(1) < 10)

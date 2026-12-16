@@ -71,16 +71,20 @@ public sealed class RepereCmr
     /// </summary>
     public byte[,] Extraire(double x, double y, double largeur, double hauteur)
     {
-        var (px0, py0, px1, py1) = Pixels(x, y, largeur, hauteur);
-        int w = Math.Max(0, px1 - px0), h = Math.Max(0, py1 - py0);
+        // Sans bornage : une zone qui déborde de l'image (page réduite à l'impression, scan décalé) garde sa taille et sa
+        // position, le hors-image est blanc. Sinon tout ce qui est lu dedans serait décalé.
+        var x0 = x + Dx; var y0 = y + Dy;
+        if (Retournee) { x0 = 210 - (x0 + largeur); y0 = HauteurMm - (y0 + hauteur); }
+        int px0 = (int)Math.Round(x0 * PxMm), py0 = (int)Math.Round(y0 * PxMm);
+        int w = Math.Max(0, (int)Math.Round((x0 + largeur) * PxMm) - px0), h = Math.Max(0, (int)Math.Round((y0 + hauteur) * PxMm) - py0);
         var r = new byte[h, w];
         for (var j = 0; j < h; j++)
             for (var i = 0; i < w; i++)
             {
                 // Page retournée : la ligne du haut de la CMR est en bas de l'image, et la gauche à droite.
-                var sx = Retournee ? px1 - 1 - i : px0 + i;
-                var sy = Retournee ? py1 - 1 - j : py0 + j;
-                r[j, i] = Gris[sy * Largeur + sx];
+                var sx = Retournee ? px0 + w - 1 - i : px0 + i;
+                var sy = Retournee ? py0 + h - 1 - j : py0 + j;
+                r[j, i] = sx < 0 || sy < 0 || sx >= Largeur || sy >= Hauteur ? (byte)255 : Gris[sy * Largeur + sx];
             }
         return r;
     }

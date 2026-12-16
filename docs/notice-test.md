@@ -876,3 +876,14 @@ Rien ne change dans les écrans habituels. À vérifier :
 6. Merci de m'envoyer 5 à 10 vraies CMR signées et scannées avec des palettes écrites par les chauffeurs (y compris des
    ratures) : elles servent à régler la lecture sur vos vraies écritures.
 
+53. LECTURE DES PALETTES RÉGLÉE SUR DE VRAIES CMR (version 1.53.0)
+1. « Mettre à jour ». Rescannez les CMR de test déjà envoyées (ou de nouvelles), imprimées depuis FG, palettes écrites
+   à la main. « Ranger les CMR scannées ».
+2. Les cases nettes sont lues seules (environ 6 sur 10 sur vos 13 pages de test) ; les autres arrivent dans
+   « Palettes à vérifier » avec l'image des cases. Vérifiez qu'aucune case lue seule ne porte un mauvais nombre : écran
+   Palettes Europe, mouvement de chaque dossier.
+3. Imprimez une CMR avec « ajuster à la page » (page un peu réduite) : elle est lue comme une CMR à taille réelle.
+4. Écrivez un 4 dont la queue descend sous la case : la case part en vérification (« écriture qui dépasse sous la
+   case »).
+5. Dites-moi si une croix « X » dans une case veut dire 0 palette : pour l'instant elle part en vérification.
+
