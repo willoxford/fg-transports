@@ -31,11 +31,11 @@ public static class SignaturesCmr
     public const double SeuilDefaut = 3;
 
     /// <summary>Niveau de gris (0 noir – 255 blanc) en dessous duquel un pixel compte comme de l'encre.</summary>
-    public const byte Foncé = 140;
+    public const byte Foncé = RepereCmr.Fonce;
 
     // Positions sur la CMR imprimée (millimètres, page A4 portrait, origine en haut à gauche) — voir GabaritCmr.
     /// <summary>Centre du code-barres imprimé (x 155–200, y 7–14).</summary>
-    public static readonly (double X, double Y) CentreCodeBarres = (177.5, 10.5);
+    public static readonly (double X, double Y) CentreCodeBarres = RepereCmr.CentreCodeBarres;
     /// <summary>Zone libre de la case 22 (cadre x 10–73, y 216–266 ; libellé jusqu'à y 223,5).</summary>
     public static readonly Zone Case22 = new(13, 226, 57, 37);
     /// <summary>Zone libre de la case 24 (cadre x 137–200 ; libellés imprimés jusqu'à y 241).</summary>
@@ -55,76 +55,24 @@ public static class SignaturesCmr
     /// sont ses cases).
     /// </summary>
     public static ControleSignatures? Controler(byte[] gris, int largeur, int hauteur, (double X, double Y) codeBarres, double seuilPourMille)
-    {
-        if (largeur <= 0 || hauteur <= 0 || gris.Length < largeur * hauteur) return null;
-        var pxMm = largeur / 210.0;
-        // Page à l'endroit ou retournée (scannée tête en bas) : le code-barres est en haut à droite ou en bas à gauche.
-        var hauteurMm = hauteur / pxMm;
-        // Le lecteur de codes-barres peut donner la position dans l'image remise à l'endroit : le sens de la page se
-        // décide donc sur l'image elle-même (bande du code-barres en haut à droite, ou en bas à gauche si retournée).
-        double Densite(double x, double y, double l, double h)
-        {
-            int x0 = Math.Clamp((int)(x * pxMm), 0, largeur), x1 = Math.Clamp((int)((x + l) * pxMm), 0, largeur);
-            int y0 = Math.Clamp((int)(y * pxMm), 0, hauteur), y1 = Math.Clamp((int)((y + h) * pxMm), 0, hauteur);
-            long n = 0, t = (long)(x1 - x0) * (y1 - y0);
-            for (var yy = y0; yy < y1; yy++) for (var xx = x0; xx < x1; xx++) if (gris[yy * largeur + xx] < Foncé) n++;
-            return t == 0 ? 0 : (double)n / t;
-        }
-        var basGauche = Densite(5, hauteurMm - 22, 60, 19);
-        var hautDroite = Densite(145, 3, 60, 19);
-        if (basGauche > hautDroite && Proche(codeBarres.X / pxMm, codeBarres.Y / pxMm, CentreCodeBarres))
-            codeBarres = (largeur - codeBarres.X, hauteur - codeBarres.Y);
-        codeBarres = Recentrer(gris, largeur, hauteur, codeBarres, pxMm);
-        var cx = codeBarres.X / pxMm; var cy = codeBarres.Y / pxMm;
-        bool retournee;
-        double dx, dy;
-        if (Proche(cx, cy, CentreCodeBarres)) { retournee = false; dx = cx - CentreCodeBarres.X; dy = cy - CentreCodeBarres.Y; }
-        else if (Proche(210 - cx, hauteurMm - cy, CentreCodeBarres)) { retournee = true; dx = 210 - cx - CentreCodeBarres.X; dy = hauteurMm - cy - CentreCodeBarres.Y; }
-        else return null;
+        => RepereCmr.Trouver(gris, largeur, hauteur, codeBarres) is { } r ? Controler(r, seuilPourMille) : null;
 
+    public static ControleSignatures Controler(RepereCmr r, double seuilPourMille)
+    {
         double Encre(Zone z)
         {
-            var x0 = z.X + dx; var y0 = z.Y + dy;
-            if (retournee) { x0 = 210 - (x0 + z.Largeur); y0 = hauteurMm - (y0 + z.Hauteur); }
-            var px0 = Math.Clamp((int)Math.Round(x0 * pxMm), 0, largeur); var px1 = Math.Clamp((int)Math.Round((x0 + z.Largeur) * pxMm), 0, largeur);
-            var py0 = Math.Clamp((int)Math.Round(y0 * pxMm), 0, hauteur); var py1 = Math.Clamp((int)Math.Round((y0 + z.Hauteur) * pxMm), 0, hauteur);
+            var (px0, py0, px1, py1) = r.Pixels(z.X, z.Y, z.Largeur, z.Hauteur);
             long total = (long)(px1 - px0) * (py1 - py0);
             if (total <= 0) return 0;
             long fonces = 0;
             for (var y = py0; y < py1; y++)
             {
-                var ligne = y * largeur;
-                for (var x = px0; x < px1; x++) if (gris[ligne + x] < Foncé) fonces++;
+                var ligne = y * r.Largeur;
+                for (var x = px0; x < px1; x++) if (r.Gris[ligne + x] < Foncé) fonces++;
             }
             return 1000.0 * fonces / total;
         }
-
         var e22 = Encre(Case22); var e24 = Encre(Case24);
         return new ControleSignatures(e22 >= seuilPourMille, e24 >= seuilPourMille, Math.Round(e22, 1), Math.Round(e24, 1));
     }
-
-    /// <summary>
-    /// Le lecteur donne la largeur exacte du code-barres, mais seulement la ligne qu'il a lue, pas sa hauteur : on
-    /// retrouve le haut et le bas du bloc de barres autour de ce point (lignes chargées d'encre) et on prend leur milieu.
-    /// </summary>
-    internal static (double X, double Y) Recentrer(byte[] gris, int largeur, int hauteur, (double X, double Y) p, double pxMm)
-    {
-        int cx = Math.Clamp((int)p.X, 0, largeur - 1), cy = Math.Clamp((int)p.Y, 0, hauteur - 1);
-        int demi = (int)(15 * pxMm);   // ±15 mm : à l'intérieur du code-barres (45 mm de large)
-        int xa = Math.Max(0, cx - demi), xb = Math.Min(largeur, cx + demi);
-        bool LigneChargee(int y)
-        {
-            int n = 0; for (var x = xa; x < xb; x++) if (gris[y * largeur + x] < Foncé) n++;
-            return n > (xb - xa) * 0.25;
-        }
-        if (!LigneChargee(cy)) return p;
-        int haut = cy, bas = cy;
-        while (haut > 0 && LigneChargee(haut - 1)) haut--;
-        while (bas < hauteur - 1 && LigneChargee(bas + 1)) bas++;
-        return (p.X, (haut + bas) / 2.0);
-    }
-
-    /// <summary>Le code-barres est à moins de 20 mm de sa place (scan décalé, marges du scanner).</summary>
-    private static bool Proche(double x, double y, (double X, double Y) attendu)
-        => Math.Abs(x - attendu.X) <= 20 && Math.Abs(y - attendu.Y) <= 20;
 }

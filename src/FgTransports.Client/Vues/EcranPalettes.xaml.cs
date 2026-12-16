@@ -23,7 +23,7 @@ public partial class EcranPalettes : UserControl
         GrilleSoldes.Contexte = GrilleHistorique.Contexte = GrilleNonApurees.Contexte = ctx;
         BoutonSaisir.IsEnabled = BoutonRegul.IsEnabled = ctx.Droits.A(Droits.PalettesSaisir);
         _attente.Tick += async (_, _) => { _attente.Stop(); await ActualiserAsync(); };
-        foreach (var t in new[] { "palettes_mouvements", "dossiers" })
+        foreach (var t in new[] { "palettes_mouvements", "dossiers", "palettes_a_verifier" })
             ctx.AbonnerTable(t, _ => { if (_pret && IsVisible) { _attente.Stop(); _attente.Start(); } });
         Loaded += async (_, _) => { if (_pret) return; _pret = true; await ActualiserAsync(); };
     }
@@ -40,6 +40,9 @@ public partial class EcranPalettes : UserControl
             GrilleSoldes.ItemsSource = soldes;
             GrilleSoldes.SelectedItem = soldes.FirstOrDefault(s => s.TiersId == garde) ?? soldes.FirstOrDefault();
             GrilleNonApurees.ItemsSource = await _ctx.Palettes.NonApureesAsync();
+            var aVerifier = await _ctx.Palettes.NombreAVerifierAsync();
+            BoutonAVerifier.Content = $"À vérifier (CMR scannées) : {aVerifier}…";
+            BoutonAVerifier.FontWeight = aVerifier > 0 ? FontWeights.Bold : FontWeights.Normal;
             ((TabItem)Vues.Items[1]).Header = $"Palettes non apurées ({((IReadOnlyCollection<PaletteNonApuree>)GrilleNonApurees.ItemsSource).Count})";
             await ChargerHistoriqueAsync();
         });
@@ -91,6 +94,12 @@ public partial class EcranPalettes : UserControl
     {
         if (_ctx is null || GrilleNonApurees.SelectedItem is not PaletteNonApuree p) return;
         if (await FenetrePalettes.DossierAsync(_ctx, p.DossierId, p.Numero, Window.GetWindow(this))) await ActualiserAsync();
+    }
+
+    /// <summary>Retour de debug n°33 : les palettes lues avec un doute sur les CMR scannées.</summary>
+    private void AVerifier_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is not null) FenetrePalettesAVerifier.Ouvrir(_ctx, Window.GetWindow(this));
     }
 
     private void Recap_Click(object sender, RoutedEventArgs e)

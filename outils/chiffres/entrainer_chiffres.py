@@ -1,0 +1,244 @@
+# Entraîne le petit réseau de lecture des chiffres manuscrits (palettes Europe sur les CMR).
+# Classes 0-9 = chiffres, 10 = « pas un chiffre » (rature, tiret, barre, gribouillis…).
+# La normalisation (Normaliser) est reproduite à l'identique en C# (LecteurChiffres.Normaliser).
+import gzip, struct, sys, os, math, random
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+RACINE = sys.argv[1]          # dossier des fichiers MNIST
+POLICES = sys.argv[2]         # dossier des polices Liberation
+SORTIE = sys.argv[3]          # fichier des poids
+rng = np.random.default_rng(42); random.seed(42)
+
+def lire_images(nom):
+    with gzip.open(os.path.join(RACINE, nom)) as f:
+        _, n, h, w = struct.unpack('>IIII', f.read(16))
+        return np.frombuffer(f.read(), np.uint8).reshape(n, h, w)
+def lire_etiquettes(nom):
+    with gzip.open(os.path.join(RACINE, nom)) as f:
+        f.read(8); return np.frombuffer(f.read(), np.uint8)
+
+def Normaliser(encre):
+    """encre : tableau float (0 = blanc, 1 = encre). Recadre, ramène le grand côté à 20 px, centre par le barycentre dans 28×28."""
+    ys, xs = np.nonzero(encre > 0.1)
+    if len(ys) == 0: return np.zeros((28, 28), np.float32)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    c = encre[y0:y1, x0:x1]
+    h, w = c.shape
+    e = 20.0 / max(h, w)
+    nh, nw = max(1, int(round(h * e))), max(1, int(round(w * e)))
+    r = Redimensionner(c, nh, nw)
+    t = np.zeros((28, 28), np.float32)
+    oy, ox = (28 - nh) // 2, (28 - nw) // 2
+    t[oy:oy + nh, ox:ox + nw] = r
+    s = t.sum()
+    if s > 0:
+        yy, xx = np.mgrid[0:28, 0:28]
+        cy, cx = (yy * t).sum() / s, (xx * t).sum() / s
+        dy, dx = int(round(13.5 - cy)), int(round(13.5 - cx))
+        t = Decaler(t, dy, dx)
+    return np.clip(t, 0, 1)
+
+def Redimensionner(c, nh, nw):
+    """Moyenne des pixels source dont le centre tombe dans la case cible ; plus proche voisin s'il n'y en a aucun."""
+    h, w = c.shape
+    r = np.zeros((nh, nw), np.float32)
+    for i in range(nh):
+        sy0, sy1 = i * h / nh, (i + 1) * h / nh
+        ya, yb = int(math.ceil(sy0 - 0.5)), int(math.ceil(sy1 - 0.5))
+        for j in range(nw):
+            sx0, sx1 = j * w / nw, (j + 1) * w / nw
+            xa, xb = int(math.ceil(sx0 - 0.5)), int(math.ceil(sx1 - 0.5))
+            if yb > ya and xb > xa: r[i, j] = c[ya:yb, xa:xb].mean()
+            else: r[i, j] = c[min(h - 1, int((sy0 + sy1) / 2)), min(w - 1, int((sx0 + sx1) / 2))]
+    return r
+
+def Decaler(t, dy, dx):
+    r = np.zeros_like(t)
+    ys, yd = (slice(max(0, -dy), 28 - max(0, dy)), slice(max(0, dy), 28 - max(0, -dy)))
+    xs, xd = (slice(max(0, -dx), 28 - max(0, dx)), slice(max(0, dx), 28 - max(0, -dx)))
+    r[yd, xd] = t[ys, xs]
+    return r
+
+def Deformer(img28, epaisseur=True):
+    """Variation d'écriture : grandit, tourne, penche, épaissit/amincit, flou de scan."""
+    im = Image.fromarray(img28).resize((84, 84), Image.BILINEAR)
+    im = im.rotate(random.uniform(-14, 14), resample=Image.BILINEAR)
+    sh = random.uniform(-0.3, 0.3)
+    im = im.transform(im.size, Image.AFFINE, (1, sh, -sh * 42, 0, random.uniform(0.85, 1.15), 0), resample=Image.BILINEAR)
+    if epaisseur:
+        k = random.choice([None, None, 'max3', 'max5', 'min3'])
+        if k == 'max3': im = im.filter(ImageFilter.MaxFilter(3))
+        elif k == 'max5': im = im.filter(ImageFilter.MaxFilter(5))
+        elif k == 'min3': im = im.filter(ImageFilter.MinFilter(3))
+    # petite résolution de scan (un chiffre de CMR fait ~25-40 px de haut à 200-300 dpi)
+    taille = random.randint(22, 60)
+    im = im.resize((taille, taille), Image.BILINEAR)
+    if random.random() < 0.3: im = im.filter(ImageFilter.GaussianBlur(random.uniform(0.3, 0.9)))
+    a = np.asarray(im, np.float32) / 255.0
+    a = np.clip(a * random.uniform(0.7, 1.2), 0, 1)
+    a[a < 0.12] = 0     # le fond d'un scan est mis à blanc par le seuil
+    return Normaliser(a)
+
+def Europeen(img28, chiffre):
+    """Écriture française : « 1 » avec un crochet en haut (parfois un pied), « 7 » barré au milieu."""
+    im = Image.fromarray(img28).resize((84, 84), Image.BILINEAR)
+    a = np.asarray(im); ys, xs = np.nonzero(a > 100)
+    if len(ys) == 0: return img28
+    y0, y1 = ys.min(), ys.max(); h = y1 - y0
+    d = ImageDraw.Draw(im); ep = random.randint(5, 9)
+    if chiffre == 1:
+        xt = xs[ys <= y0 + 3].mean()
+        l = random.uniform(0.25, 0.5) * h; ang = math.radians(random.uniform(15, 55))
+        d.line([(xt, y0 + 1), (xt - l * math.cos(ang), y0 + 1 + l * math.sin(ang))], fill=255, width=ep)
+        if random.random() < 0.3:
+            xb = xs[ys >= y1 - 3].mean(); lb = random.uniform(0.2, 0.35) * h
+            d.line([(xb - lb, y1), (xb + lb, y1 + random.uniform(-3, 3))], fill=255, width=ep)
+    else:
+        ym = int(y0 + h * random.uniform(0.45, 0.6)); xm = xs[np.abs(ys - ym) <= 2].mean() if (np.abs(ys - ym) <= 2).any() else xs.mean()
+        l = random.uniform(0.18, 0.3) * h; inc = random.uniform(-4, 4)
+        d.line([(xm - l, ym + inc), (xm + l, ym - inc)], fill=255, width=ep)
+    return np.asarray(im.resize((28, 28), Image.BILINEAR))
+
+def Imprime(ch):
+    """Chiffre imprimé (police de la CMR) : FG imprime les palettes prévues en gras."""
+    nom = random.choice(['LiberationSans-Bold.ttf', 'LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf'])
+    f = ImageFont.truetype(os.path.join(POLICES, nom), random.randint(18, 44))
+    im = Image.new('L', (80, 80), 0); d = ImageDraw.Draw(im)
+    d.text((15, 5), ch, fill=255, font=f)
+    im = im.rotate(random.uniform(-4, 4), resample=Image.BILINEAR)
+    if random.random() < 0.5: im = im.filter(ImageFilter.GaussianBlur(random.uniform(0.3, 1.0)))
+    a = np.asarray(im, np.float32) / 255.0
+    a[a < 0.12] = 0
+    return Normaliser(a)
+
+def Trait(d, w, h, ep):
+    d.line([(random.uniform(0, w), random.uniform(0, h)), (random.uniform(0, w), random.uniform(0, h))], fill=255, width=ep)
+
+def PasUnChiffre(images):
+    """Rature, tiret, barre, croix, gribouillis, deux chiffres l'un sur l'autre, tache."""
+    genre = random.randrange(8)
+    im = Image.new('L', (84, 84), 0); d = ImageDraw.Draw(im); ep = random.randint(3, 9)
+    if genre == 0:      # chiffre barré
+        base = Image.fromarray(images[random.randrange(len(images))]).resize((84, 84), Image.BILINEAR)
+        im.paste(base); d = ImageDraw.Draw(im)
+        for _ in range(random.randint(1, 3)):
+            y = random.uniform(20, 64)
+            d.line([(random.uniform(0, 20), y + random.uniform(-15, 15)), (random.uniform(64, 84), y + random.uniform(-15, 15))], fill=255, width=ep)
+    elif genre == 1:    # tiret
+        y = random.uniform(35, 49); d.line([(random.uniform(5, 25), y), (random.uniform(55, 80), y + random.uniform(-6, 6))], fill=255, width=ep)
+    elif genre == 2:    # barre penchée « / » nettement inclinée
+        a = math.radians(random.choice([1, -1]) * random.uniform(35, 70)); l = random.uniform(25, 40)
+        d.line([(42 - l * math.sin(a), 42 + l * math.cos(a)), (42 + l * math.sin(a), 42 - l * math.cos(a))], fill=255, width=ep)
+    elif genre == 3:    # croix
+        d.line([(10, 10), (74, 74)], fill=255, width=ep); d.line([(74, 10), (10, 74)], fill=255, width=ep)
+    elif genre == 4:    # gribouillis
+        pts = [(random.uniform(5, 79), random.uniform(5, 79)) for _ in range(random.randint(6, 14))]
+        d.line(pts, fill=255, width=ep)
+    elif genre == 5:    # deux chiffres superposés
+        for _ in range(2):
+            b = Image.fromarray(images[random.randrange(len(images))]).resize((84, 84), Image.BILINEAR)
+            b = b.transform(b.size, Image.AFFINE, (1, 0, random.uniform(-12, 12), 0, 1, random.uniform(-8, 8)))
+            im = Image.fromarray(np.maximum(np.asarray(im), np.asarray(b)))
+    elif genre == 6:    # tache / remplissage
+        x, y = random.uniform(10, 40), random.uniform(10, 40)
+        d.ellipse([x, y, x + random.uniform(25, 44), y + random.uniform(25, 44)], fill=255)
+    else:               # gros trait de rature horizontal sur plusieurs chiffres
+        for _ in range(random.randint(2, 5)): Trait(d, 84, 84, ep)
+    taille = random.randint(22, 60)
+    im = im.resize((taille, taille), Image.BILINEAR)
+    a = np.asarray(im, np.float32) / 255.0
+    a[a < 0.12] = 0
+    return Normaliser(a)
+
+X_mnist = lire_images('train-images-idx3-ubyte.gz'); y_mnist = lire_etiquettes('train-labels-idx1-ubyte.gz')
+X_test = lire_images('t10k-images-idx3-ubyte.gz'); y_test = lire_etiquettes('t10k-labels-idx1-ubyte.gz')
+
+UNS = np.nonzero(y_mnist == 1)[0]; SEPTS = np.nonzero(y_mnist == 7)[0]
+UNS_T = np.nonzero(y_test == 1)[0]; SEPTS_T = np.nonzero(y_test == 7)[0]
+
+def Morceau(args):
+    """Une part des exemples (les parts sont construites en parallèle, chacune avec sa graine)."""
+    graine, partie, nb_deformes, nb_imprimes, nb_autres, nb_europeens = args
+    random.seed(graine)
+    X, Y = [], []
+    if partie == 0:
+        for i in range(len(X_mnist)):
+            X.append(Normaliser(X_mnist[i].astype(np.float32) / 255.0)); Y.append(int(y_mnist[i]))
+    for _ in range(nb_deformes):
+        i = random.randrange(len(X_mnist)); X.append(Deformer(X_mnist[i])); Y.append(int(y_mnist[i]))
+    for _ in range(nb_imprimes):
+        ch = random.randrange(10); X.append(Imprime(str(ch))); Y.append(ch)
+    for _ in range(nb_autres):
+        X.append(PasUnChiffre(X_mnist)); Y.append(10)
+    for _ in range(nb_europeens):
+        ch = random.choice([1, 1, 7]); i = random.choice(UNS if ch == 1 else SEPTS)
+        X.append(Deformer(Europeen(X_mnist[i], ch))); Y.append(ch)
+    return X, Y
+
+def Construire(nb_deformes, nb_imprimes, nb_autres, nb_europeens, parts=8):
+    from multiprocessing import Pool
+    t = [(1000 + k, k, nb_deformes // parts, nb_imprimes // parts, nb_autres // parts, nb_europeens // parts) for k in range(parts)]
+    with Pool() as pool: r = pool.map(Morceau, t)
+    X = [x for xs, _ in r for x in xs]; Y = [y for _, ys in r for y in ys]
+    return np.stack(X).reshape(len(X), 784).astype(np.float32), np.array(Y)
+
+print('construction…', flush=True)
+X, Y = Construire(90000, 15000, 40000, 24000)
+Xt = np.stack([Normaliser(x.astype(np.float32) / 255.0) for x in X_test]).reshape(-1, 784)
+Xd = np.stack([Deformer(x) for x in X_test]).reshape(-1, 784)
+Xn = np.stack([PasUnChiffre(X_test) for _ in range(3000)]).reshape(-1, 784)
+ie = [random.choice(UNS_T) for _ in range(1500)] + [random.choice(SEPTS_T) for _ in range(1500)]
+Xe = np.stack([Deformer(Europeen(X_test[i], int(y_test[i]))) for i in ie]).reshape(-1, 784); ye = y_test[ie]
+print('exemples', X.shape, flush=True)
+
+# Réseau : 784 → 256 → 128 → 11 (ReLU), Adam, entropie croisée.
+tailles = [784, 256, 128, 11]
+W = [rng.normal(0, math.sqrt(2 / tailles[i]), (tailles[i], tailles[i + 1])).astype(np.float32) for i in range(3)]
+B = [np.zeros(tailles[i + 1], np.float32) for i in range(3)]
+mW = [np.zeros_like(w) for w in W]; vW = [np.zeros_like(w) for w in W]
+mB = [np.zeros_like(b) for b in B]; vB = [np.zeros_like(b) for b in B]
+
+def Avant(x):
+    a = [x]
+    for i in range(3):
+        z = a[-1] @ W[i] + B[i]
+        a.append(np.maximum(z, 0) if i < 2 else z)
+    return a
+
+def Probas(z):
+    z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+
+pas = 0
+for epoque in range(20):
+    lr = 1e-3 if epoque < 10 else (3e-4 if epoque < 16 else 1e-4)
+    ordre = rng.permutation(len(X))
+    for k in range(0, len(X), 128):
+        idx = ordre[k:k + 128]; x = X[idx]; y = Y[idx]
+        # bruit léger de scan
+        x = np.clip(x + rng.normal(0, 0.03, x.shape).astype(np.float32) * (x > 0), 0, 1)
+        a = Avant(x); p = Probas(a[-1])
+        g = p; g[np.arange(len(y)), y] -= 1; g /= len(y)
+        pas += 1
+        for i in (2, 1, 0):
+            gW = a[i].T @ g; gB = g.sum(0)
+            if i > 0: g = (g @ W[i].T) * (a[i] > 0)
+            for (P, G, M, V) in ((W, gW, mW, vW), (B, gB, mB, vB)):
+                M[i] = 0.9 * M[i] + 0.1 * G; V[i] = 0.999 * V[i] + 0.001 * G * G
+                P[i] -= lr * (M[i] / (1 - 0.9 ** pas)) / (np.sqrt(V[i] / (1 - 0.999 ** pas)) + 1e-8)
+    def Precision(x, y): return (Probas(Avant(x)[-1]).argmax(1) == y).mean()
+    print(f'époque {epoque}: mnist {Precision(Xt, y_test):.4f}  déformés {Precision(Xd, y_test):.4f}  non-chiffres {Precision(Xn, np.full(len(Xn), 10)):.4f}  1/7 français {Precision(Xe, ye):.4f}', flush=True)
+
+# Taux d'erreur parmi les lectures sûres, selon le seuil : c'est ce qui compte (le reste part en « doute »).
+for seuil in (0.9, 0.95, 0.98, 0.99):
+    for nom, x, y in (('mnist', Xt, y_test), ('déformés', Xd, y_test), ('1/7 français', Xe, ye)):
+        p = Probas(Avant(x)[-1]); c = p.max(1) >= seuil; ok = p.argmax(1) == y
+        print(f'seuil {seuil} {nom}: sûrs {c.mean():.3f}, erreurs parmi les sûrs {(~ok[c]).mean():.4f}')
+    p = Probas(Avant(Xn)[-1]); c = (p.max(1) >= seuil) & (p.argmax(1) < 10)
+    print(f'seuil {seuil} non-chiffres lus comme un chiffre sûr : {c.mean():.4f}')
+
+with open(SORTIE, 'wb') as f:
+    f.write(b'FGCH1')
+    for i in range(3):
+        f.write(struct.pack('<ii', *W[i].shape)); f.write(W[i].astype('<f4').tobytes()); f.write(B[i].astype('<f4').tobytes())
+print('poids écrits', os.path.getsize(SORTIE), 'octets')

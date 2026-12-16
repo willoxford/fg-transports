@@ -858,3 +858,21 @@ Rien ne change dans les écrans habituels. À vérifier :
    dossier.
 5. Envoyez une confirmation d'affrètement par mail depuis un dossier. Onglet Dossiers : la colonne « Confirmé par »
    donne votre nom (la date est dans l'infobulle).
+
+52. PALETTES EUROPE LUES SUR LES CMR SCANNÉES (version 1.52.0)
+1. « Mettre à jour ». Prenez un dossier « palettes consignées » (par exemple 26 palettes), imprimez sa CMR : 26 est
+   imprimé dans Chargées et Livrées. Faites-la signer (cases 22 et 24), sans rien écrire dans les palettes, scannez-la,
+   « Ranger les CMR scannées » : le compte rendu dit « Palettes lues : 1 ». Écran Palettes Europe : le mouvement du
+   dossier est là, 26 chargées, 26 livrées.
+2. Une autre CMR : le chauffeur écrit à la main « 4 » dans « Rendues à l'expéditeur ». Rangez-la : les palettes sont
+   lues (26 / 4 / 26 / 0) si l'écriture est nette.
+3. Une autre CMR : raturez un chiffre dans une case, ou écrivez un nombre différent de celui imprimé. Rangez-la : le
+   logiciel propose « Palettes à vérifier ». La fenêtre montre l'image des 4 cases ; tapez les bons nombres, Valider :
+   le lot suivant s'affiche, et la grille du dossier est enregistrée.
+4. Écran Palettes Europe : le bouton « À vérifier (CMR scannées) » donne le nombre de lots en attente et ouvre la même
+   fenêtre.
+5. Rescannez une CMR déjà rangée dont la grille a été changée à la main : rien n'est écrasé, le lot part en
+   vérification avec « grille déjà saisie… différente du scan ».
+6. Merci de m'envoyer 5 à 10 vraies CMR signées et scannées avec des palettes écrites par les chauffeurs (y compris des
+   ratures) : elles servent à régler la lecture sur vos vraies écritures.
+

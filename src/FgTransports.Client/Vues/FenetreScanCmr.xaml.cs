@@ -34,6 +34,9 @@ public partial class FenetreScanCmr : Window
         public string Anomalie { get; set; } = "";
         /// <summary>Rangée quand même après vérification à l'œil (« Ranger quand même »).</summary>
         public bool Forcee { get; set; }
+        /// <summary>Retour de debug n°33 : cases Palettes Europe lues (null : CMR d'un autre modèle) et image du bandeau.</summary>
+        public CasePaletteLue[]? Palettes { get; set; }
+        public byte[]? ImagePalettes { get; set; }
         public bool EnAnomalie => DossierId is not null && !Rangee && Anomalie.Length > 0 && !Forcee;
         public bool ARanger => DossierId is not null && !Rangee && (Anomalie.Length == 0 || Forcee);
         public event PropertyChangedEventHandler? PropertyChanged;
@@ -96,7 +99,8 @@ public partial class FenetreScanCmr : Window
                 }
                 var chemin = Path.Combine(_temp, $"{Path.GetFileNameWithoutExtension(fichier)} - page {i + 1}.pdf");
                 await File.WriteAllBytesAsync(chemin, await Task.Run(() => LectureScans.ExtrairePage(pdf, index)));
-                var page = new PageCmr { Fichier = Path.GetFileName(fichier), Page = i + 1, CheminPage = chemin, Numero = r.Numero };
+                var page = new PageCmr { Fichier = Path.GetFileName(fichier), Page = i + 1, CheminPage = chemin, Numero = r.Numero,
+                                         Palettes = lue.Palettes, ImagePalettes = lue.ImagePalettes };
                 page.Detail = r.Explication;
                 // Les deux signatures (cases 22 et 24) sont obligatoires. Une page qui n'est pas une CMR imprimée par FG :
                 // on ne sait pas où sont ses cases, elle est à vérifier à l'œil.
@@ -153,6 +157,8 @@ public partial class FenetreScanCmr : Window
             return;
         var depot = new DepotScansCmr(_ctx.Base);
         var faites = 0;
+        var palettesLues = 0;
+        var palettesAVerifier = 0;
         IsEnabled = false;
         try
         {
@@ -168,13 +174,41 @@ public partial class FenetreScanCmr : Window
                 if (await Dialogues.EssayerAsync(() => depot.JoindreAsync(p.DossierId!.Value, nom)))
                 {
                     p.Rangee = true; p.Etat = "Rangée"; p.Statut = "LIVRÉ"; faites++;
+                    // Retour de debug n°33 : les palettes Europe des 4 cases remplissent la grille du dossier, ou partent
+                    // dans « Palettes à vérifier » au moindre doute.
+                    string? resultat = null;
+                    if (await Dialogues.EssayerAsync(async () => resultat = await RangerPalettesAsync(p)))
+                    {
+                        if (resultat == "ENREGISTRE") { palettesLues++; p.Detail = "palettes lues sur la CMR"; }
+                        else if (resultat == "A_VERIFIER") { palettesAVerifier++; p.Detail = "palettes à vérifier"; }
+                    }
                 }
             }
         }
         finally { IsEnabled = true; MettreAJourResume(); }
         Notifications.Afficher($"{faites} CMR rangée(s) dans leur dossier."
-                               + (anomalies.Count > 0 ? $" {anomalies.Count} en anomalie, laissée(s) en attente de CMR." : ""));
+                               + (anomalies.Count > 0 ? $" {anomalies.Count} en anomalie, laissée(s) en attente de CMR." : "")
+                               + (palettesLues > 0 ? $" Palettes lues : {palettesLues}." : ""));
         Grille.Items.Refresh();
+        if (palettesAVerifier > 0)
+        {
+            if (_ctx.Droits.A(Droits.PalettesSaisir))
+            {
+                if (Dialogues.Confirmer($"{palettesAVerifier} CMR ont des palettes Europe à vérifier (rature, écriture difficile, nombre différent…).\n\nLes vérifier maintenant ?"))
+                    FenetrePalettesAVerifier.Ouvrir(_ctx, this);
+            }
+            else Dialogues.Info($"{palettesAVerifier} CMR ont des palettes Europe à vérifier : elles sont dans « Palettes à vérifier » (écran Palettes Europe).");
+        }
+    }
+
+    /// <summary>Décide les palettes de la page rangée (comparées à ce que FG a imprimé) et les enregistre.</summary>
+    private async Task<string> RangerPalettesAsync(PageCmr p)
+    {
+        var palettes = _ctx!.Palettes;
+        if (p.Palettes is null) return await palettes.DepuisCmrAsync(p.DossierId!.Value, null, false, null, null);
+        var imprimees = await palettes.ImprimeesAsync(p.DossierId!.Value);
+        var l = PalettesCmr.Decider(p.Palettes, imprimees);
+        return await palettes.DepuisCmrAsync(p.DossierId!.Value, l.Cases.Select(c => c.Valeur).ToArray(), l.Sure, l.Doutes, p.ImagePalettes);
     }
 
     /// <summary>Après avoir regardé la page : la signature est bien là (lecture trompée par un scan pâle, etc.).</summary>

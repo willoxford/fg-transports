@@ -56,6 +56,33 @@ public sealed class PaletteNonApuree
     public string Motif { get; set; } = "";
 }
 
+/// <summary>Retour de debug n°33 : un lot dont les palettes lues sur la CMR scannée sont à vérifier à la main.</summary>
+public sealed class PalettesAVerifier
+{
+    public long Id { get; set; }
+    public int Version { get; set; }
+    public long DossierId { get; set; }
+    public string Numero { get; set; } = "";
+    public string? DonneurCode { get; set; }
+    public string? DonneurNom { get; set; }
+    public DateTime? DateLivraison { get; set; }
+    public string Doute { get; set; } = "";
+    public byte[]? Image { get; set; }
+    public DateTime CreeLe { get; set; }
+    /// <summary>Proposition de la lecture (null : illisible) ; modifiée à l'écran avant validation.</summary>
+    public int? Chargees { get; set; }
+    public int? Rendues { get; set; }
+    public int? Livrees { get; set; }
+    public int? Recues { get; set; }
+    /// <summary>Grille déjà saisie au dossier (version null : pas de grille).</summary>
+    public int? VersionGrille { get; set; }
+    public int? GrilleChargees { get; set; }
+    public int? GrilleRendues { get; set; }
+    public int? GrilleLivrees { get; set; }
+    public int? GrilleRecues { get; set; }
+    public string? Grille => VersionGrille is null ? null : $"{GrilleChargees} / {GrilleRendues} / {GrilleLivrees} / {GrilleRecues}";
+}
+
 /// <summary>Palettes Europe (§13) : saisie au retour de la CMR, soldes par donneur d'ordre, non apurées, récapitulatif.</summary>
 public sealed class DepotPalettes(Base b)
 {
@@ -107,6 +134,56 @@ public sealed class DepotPalettes(Base b)
             select exists (select 1 from fg.statuts where categorie_document_id = @categorieId and marque_livre and actif)
                and coalesce((select lower(valeur) from fg.parametres where cle = 'palettes.grille_auto'), 'oui') in ('oui', 'o', 'true', '1')
             """, new { categorieId }));
+
+    // ------------------------------------------------------------------ retour de debug n°33 : CMR scannées
+
+    /// <summary>
+    /// Nombres imprimés dans les 4 cases de la CMR du dossier (même règle que l'impression : la grille si elle existe,
+    /// sinon, en palettes consignées, autant de chargées que de livrées). Null : case vide.
+    /// </summary>
+    public async Task<int?[]> ImprimeesAsync(long dossierId)
+    {
+        var r = await b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<(bool Grille, int? C, int? R, int? L, int? Rc, bool Consignees, int? Nombre)>(
+            """
+            select m.id is not null, m.chargees, m.rendues, m.livrees, m.recues, d.palettes_consignees, d.palettes_nombre
+            from fg.dossiers d left join fg.palettes_mouvements m on m.dossier_id = d.id where d.id = @dossierId
+            """, new { dossierId }));
+        static int? P(int? v) => v is > 0 ? v : null;
+        if (r.Grille) return [P(r.C), P(r.R), P(r.L), P(r.Rc)];
+        return r.Consignees && r.Nombre is > 0 ? [r.Nombre, null, r.Nombre, null] : [null, null, null, null];
+    }
+
+    /// <summary>
+    /// Enregistre la lecture d'une CMR rangée : grille créée si la lecture est sûre, sinon lot mis à vérifier.
+    /// <paramref name="valeurs"/> null : CMR d'un autre modèle (cases non lues). Retourne RIEN, IDENTIQUE, ENREGISTRE ou A_VERIFIER.
+    /// </summary>
+    public Task<string> DepuisCmrAsync(long dossierId, int?[]? valeurs, bool sure, string? doute, byte[]? image)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string>(
+            "select fg.palettes_depuis_cmr(@dossierId, @lue, @sure, @c, @r, @l, @rc, @doute, @image)",
+            new { dossierId, lue = valeurs is not null, sure, c = valeurs?[0], r = valeurs?[1], l = valeurs?[2], rc = valeurs?[3], doute, image }))!;
+
+    public async Task<IReadOnlyList<PalettesAVerifier>> AVerifierAsync()
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<PalettesAVerifier>(
+            """
+            select a.id, a.version, a.dossier_id, d.numero, t.code as donneur_code, t.raison_sociale as donneur_nom,
+                   d.date_livraison, a.doute, a.image, a.cree_le, a.chargees, a.rendues, a.livrees, a.recues,
+                   m.version as version_grille, m.chargees as grille_chargees, m.rendues as grille_rendues,
+                   m.livrees as grille_livrees, m.recues as grille_recues
+            from fg.palettes_a_verifier a
+            join fg.dossiers d on d.id = a.dossier_id
+            left join fg.tiers t on t.id = d.donneur_ordre_id
+            left join fg.palettes_mouvements m on m.dossier_id = a.dossier_id
+            order by a.cree_le, d.numero
+            """))).AsList();
+
+    public Task<int> NombreAVerifierAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select count(*)::int from fg.palettes_a_verifier"));
+
+    /// <summary>Valide un lot vérifié à la main : la grille du dossier prend ces valeurs, le lot sort de la liste.</summary>
+    public Task ValiderAVerifierAsync(PalettesAVerifier a, int chargees, int rendues, int livrees, int recues)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync(
+            "select fg.valider_palettes_cmr(@Id, @Version, @chargees, @rendues, @livrees, @recues, @VersionGrille)",
+            new { a.Id, a.Version, chargees, rendues, livrees, recues, a.VersionGrille }));
 
     public async Task<IReadOnlyList<SoldePalettes>> SoldesAsync()
         => (await b.AvecConnexionAsync(c => c.QueryAsync<SoldePalettes>("select * from fg.v_palettes_soldes order by code"))).AsList();

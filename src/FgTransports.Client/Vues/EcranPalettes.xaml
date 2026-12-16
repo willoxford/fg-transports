@@ -7,6 +7,8 @@
             <WrapPanel>
                 <Button x:Name="BoutonSaisir" Content="Saisir les palettes d'un dossier…" Tag="&#xE70F;" Style="{StaticResource BoutonPrincipal}" Click="SaisirDossier_Click" />
                 <Button x:Name="BoutonRegul" Content="Régularisation…" Tag="&#xE710;" Margin="6,0" Click="Regularisation_Click" />
+                <Button x:Name="BoutonAVerifier" Content="À vérifier (CMR scannées)…" Tag="&#xE7BA;" Margin="0,0,6,0" Click="AVerifier_Click"
+                        ToolTip="Palettes lues sur les CMR scannées avec un doute : à trier à la main, lot par lot" />
                 <Button Content="Récapitulatif…" Tag="&#xE749;" Click="Recap_Click" />
                 <Button Content="Actualiser" Tag="&#xE72C;" Margin="6,0" Click="Actualiser_Click" />
                 <Button Content="Export Excel" Tag="&#xE9F9;" Click="Export_Click" />

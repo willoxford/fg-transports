@@ -518,6 +518,25 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.52.0 (migration 0057 — palettes Europe lues sur les CMR scannées, debug n°33)
+- `Domaine.Dossiers.RepereCmr` : repérage commun de la CMR scannée (code-barres FG, orientation, recalage), extrait de
+  `SignaturesCmr` ; `Extraire` rend une zone en mm à l'endroit.
+- `Domaine.Dossiers.LecteurChiffres` : petit réseau de neurones (784-256-128-11, classe 10 = « pas un chiffre »),
+  poids en ressource `Ressources/chiffres.bin` (format FGCH1), entraîné par `outils/chiffres/entrainer_chiffres.py`
+  sur MNIST (manuscrit public, CC BY-SA 3.0), chiffres imprimés Liberation, « 1 » à crochet et « 7 » barré français,
+  et ratures. `Normaliser` reproduit exactement la préparation du script. Rien ne sort du poste.
+- `Domaine.Dossiers.PalettesCmr` : `LireCases` (zone de chaque case + bandeau au-dessus, traits du cadre effacés,
+  composantes d'encre, libellés imprimés écartés, écriture sur le libellé = gêne, morceaux d'un même chiffre fusionnés,
+  trait > 11 mm = rature) puis `Decider` (retire le nombre imprimé attendu, à droite et de la taille du 11 pt gras ;
+  introuvable = doute ; puis un seul nombre de 1–2 chiffres, chaque chiffre ≥ 0,98 de confiance, ≤ 66, égal à
+  l'imprimé s'il y en a un). Testé sur de vraies CMR rendues, écrites au « stylo » et scannées (décalées, à l'envers).
+- `LectureScans.PageLue.Palettes` + `ImagePalettes` (PNG du bandeau). `DepotPalettes.ImprimeesAsync` (même règle que
+  l'impression), `DepuisCmrAsync` → `fg.palettes_depuis_cmr` (security definer, droit `dossiers.modifier`) :
+  RIEN / IDENTIQUE / ENREGISTRE / A_VERIFIER ; une grille existante différente n'est jamais écrasée.
+- Table `fg.palettes_a_verifier` (une par dossier, image PNG) ; `fg.valider_palettes_cmr` (droit `palettes.saisir`,
+  contrôle de version du lot et de la grille, journal PALETTES_CMR). `FenetrePalettesAVerifier`, bouton dans
+  `EcranPalettes`, proposition à la fin du rangement dans `FenetreScanCmr`.
+
 ### Version 1.51.0 (migration 0056 — nouveautés Winfret V.6 n°06, 09, 13, 14)
 - n°06 : `tiers.demat_adresse_vente/achat`, `hors_reforme`, `hors_reforme_motif` (onglet « Dématérialisation ») ;
   `agences.adresse_facturation_electronique` (descripteur Agences). Règle `Domaine.Tiers.Dematerialisation.Anomalie`

@@ -1,0 +1,65 @@
+<Window x:Class="FgTransports.Client.Vues.FenetrePalettesAVerifier"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Palettes à vérifier (CMR scannées)" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1100" Height="680" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8"
+                   Text="Lots dont les palettes Europe n'ont pas pu être lues avec certitude sur la CMR scannée (rature, écriture difficile, deux nombres, nombre différent de celui imprimé…). Pour chaque lot : regardez les cases, tapez les 4 nombres (0 si la case est vide) puis « Valider » : la grille palettes du dossier est enregistrée et le lot passe au suivant." />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Actualiser" Click="Actualiser_Click" />
+                <Button Content="Fermer" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <TextBlock x:Name="Resume" VerticalAlignment="Center" FontWeight="SemiBold" />
+        </DockPanel>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="8" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <c:GrilleTableur x:Name="Grille" NomDisposition="palettes.averifier" TitreExport="Palettes à vérifier" SelectionChanged="Grille_SelectionChanged">
+                <c:GrilleTableur.Columns>
+                    <DataGridTextColumn Header="Dossier" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
+                    <DataGridTextColumn Header="Livraison" Binding="{Binding DateLivraison, StringFormat=dd/MM/yyyy}" SortMemberPath="DateLivraison" Width="80" />
+                    <DataGridTextColumn Header="Client" Binding="{Binding DonneurCode}" SortMemberPath="DonneurCode" Width="90" />
+                    <DataGridTextColumn Header="Nom" Binding="{Binding DonneurNom}" SortMemberPath="DonneurNom" Width="180" />
+                    <DataGridTextColumn Header="Lu : chargées" Binding="{Binding Chargees}" Width="80" />
+                    <DataGridTextColumn Header="rendues" Binding="{Binding Rendues}" Width="60" />
+                    <DataGridTextColumn Header="livrées" Binding="{Binding Livrees}" Width="60" />
+                    <DataGridTextColumn Header="reçues" Binding="{Binding Recues}" Width="60" />
+                    <DataGridTextColumn Header="Doute" Binding="{Binding Doute}" Width="*" Foreground="{StaticResource Alerte}" />
+                </c:GrilleTableur.Columns>
+            </c:GrilleTableur>
+            <Border x:Name="Detail" Grid.Row="2" Style="{StaticResource Carte}" Padding="12,10" IsEnabled="False">
+                <DockPanel>
+                    <TextBlock x:Name="TitreDetail" DockPanel.Dock="Top" Style="{StaticResource TitreSection}" Margin="0,0,0,6" Text="Choisissez un lot" />
+                    <TextBlock x:Name="DouteDetail" DockPanel.Dock="Top" Foreground="{StaticResource Alerte}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Bordure}" BorderThickness="1" Background="White" Margin="0,0,0,8" MinHeight="60">
+                        <Grid>
+                            <Image x:Name="ImageCases" Stretch="Uniform" MaxHeight="150" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock x:Name="SansImage" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource TexteDiscret}"
+                                       Text="Pas d'image : CMR d'un autre modèle. Regardez la CMR (« Voir la CMR »)." Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="Chargées" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="Chargees" Width="54" Margin="0,0,14,0" />
+                        <TextBlock Text="Rendues à l'expéditeur" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="Rendues" Width="54" Margin="0,0,14,0" />
+                        <TextBlock Text="Livrées" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="Livrees" Width="54" Margin="0,0,14,0" />
+                        <TextBlock Text="Reçues du destinataire" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="Recues" Width="54" Margin="0,0,14,0" />
+                        <Button x:Name="BoutonValider" Content="Valider" Style="{StaticResource BoutonPrincipal}" IsDefault="True" Click="Valider_Click" />
+                        <Button Content="Voir la CMR" Margin="6,0" Click="VoirCmr_Click" />
+                        <Button Content="Ouvrir le dossier" Click="OuvrirDossier_Click" />
+                        <TextBlock x:Name="GrilleExistante" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                    </WrapPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

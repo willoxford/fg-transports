@@ -6,4 +6,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FgTransports.Domaine.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Poids du lecteur de chiffres (palettes Europe des CMR scannées) : entraînés par outils/chiffres -->
+    <EmbeddedResource Include="Ressources\chiffres.bin" LogicalName="FgTransports.Domaine.Ressources.chiffres.bin" />
+  </ItemGroup>
 </Project>
