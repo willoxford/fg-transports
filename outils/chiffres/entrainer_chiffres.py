@@ -224,8 +224,16 @@ def Croix():
     croisement n'importe où, parfois avec une petite boucle au bout d'un trait."""
     im = Image.new('L', (96, 96), 0); d = ImageDraw.Draw(im); ep = random.randint(3, 8)
     j = lambda v, a=0.18: v + random.uniform(-a, a)
-    genre = random.randrange(4)
-    if genre < 3:
+    genre = random.randrange(6)
+    if genre >= 4:       # croisement tout près d'un bout (« < » croisé, vraies croix des chauffeurs), parfois sans lever le stylo
+        xa, ya = random.uniform(-0.05, 0.18), random.uniform(0.5, 0.9)
+        xb, yb = random.uniform(-0.05, 0.18), random.uniform(0.1, 0.5)
+        traits = [[(j(1.0, 0.12), j(0.0, 0.15)), (xa, ya)], [(xb, yb), (j(0.95, 0.12), j(1.0, 0.1))]]
+        if random.random() < 0.5: traits = [traits[0] + [(xa + random.uniform(-0.05, 0.1), min(1.0, ya + random.uniform(0.05, 0.2)))]] + traits[1:]
+        if random.random() < 0.4: traits = [traits[0] + [(xb, yb)] + traits[1][1:]]
+        if random.random() < 0.5: traits = [[(1 - x, y) for x, y in t] for t in traits]
+        if random.random() < 0.3: traits = [[(y, x) for x, y in t] for t in traits]
+    elif genre < 3:
         cx = random.uniform(0.15, 0.85)   # abscisse du croisement : les traits ne vont pas forcément d'un coin à l'autre
         t1 = [(j(0.0), j(0.0)), (j(1.0), j(1.0))]; t2 = [(j(1.0), j(0.0)), (j(0.0), j(1.0))]
         if genre == 1:   # croisement décalé : une branche courte

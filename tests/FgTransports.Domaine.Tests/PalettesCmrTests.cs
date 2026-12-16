@@ -272,4 +272,13 @@ public class PalettesCmrTests
         Assert.Equal("écriture qui dépasse sous la case", l.Rendues.Doute);
         Assert.True(l.Chargees.Sure && l.Livrees.Sure && l.Recues.Sure, Detail(l));
     }
+
+    [Fact]
+    public void Croix_dans_une_case_vaut_zero()
+    {
+        // Réponse de Ludovic : une croix dans une case veut dire 0 palette.
+        var l = Lire(Scanne(Ecrire(Cmr(new PalettesEuropeDoc(26, null, 26, null)), (1, "x", 35), (3, "x", 36))), [26, null, 26, null]);
+        Assert.True(l.Cases.Select(c => c.Valeur).SequenceEqual([26, 0, 26, 0]), Detail(l));
+        Assert.True(l.Sure, Detail(l));
+    }
 }
