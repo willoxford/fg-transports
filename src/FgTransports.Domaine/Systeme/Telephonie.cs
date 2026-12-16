@@ -37,16 +37,18 @@ public static class Telephonie
     }
 
     /// <summary>
-    /// Audit n°7 : le lien est lancé par Windows sur chaque poste. On n'accepte qu'un lien « schéma:… » d'appel ou web,
+    /// Audit n°7 : le lien est lancé par Windows sur chaque poste. On n'accepte qu'un lien d'appel connu (tel, callto, sip, Webex, Teams…) ou https,
     /// jamais un fichier, un chemin réseau ni un protocole système de Windows (ms-…, search-ms…), qui lanceraient un programme.
     /// </summary>
+    private static readonly HashSet<string> SchemasAppel = ["tel", "callto", "sip", "sips", "ciscotel", "msteams", "skype", "https"];
+
     public static bool ModeleSur(string modele)
     {
         var deuxPoints = modele.IndexOf(':');
         if (deuxPoints < 2 || modele.Contains('\\')) return false;
         var schema = modele[..deuxPoints].ToLowerInvariant();
         if (!char.IsAsciiLetter(schema[0]) || !schema.All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '-' or '.')) return false;
-        return schema is not ("file" or "javascript" or "vbscript" or "shell") && !schema.StartsWith("ms-", StringComparison.Ordinal)
-               && !schema.StartsWith("search", StringComparison.Ordinal);
+        // Audit complet : liste blanche (seuls les liens d'appel connus et le web sécurisé) plutôt que liste noire.
+        return SchemasAppel.Contains(schema) || schema.StartsWith("webex", StringComparison.Ordinal);
     }
 }

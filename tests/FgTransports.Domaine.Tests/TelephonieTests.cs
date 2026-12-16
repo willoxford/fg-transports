@@ -37,6 +37,9 @@ public class TelephonieTests
     [InlineData("ms-msdt:{numero}")]
     [InlineData("search-ms:query={numero}")]
     [InlineData("C:\\x.exe {numero}")]
+    [InlineData("ldap:{numero}")]
+    [InlineData("vscode:{numero}")]
+    [InlineData("http://exemple.invalid/{numero}")]
     public void Audit7_un_modele_qui_lancerait_un_programme_est_ignore(string modele)
         => Assert.Equal("tel:0556123456", Telephonie.Lien(modele, "0556123456"));
 
