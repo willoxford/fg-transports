@@ -893,3 +893,9 @@ Rien ne change dans les écrans habituels. À vérifier :
 2. Tracez une croix vite et de travers : la case part dans « Palettes à vérifier », 0 souvent déjà proposé.
 3. Sur une CMR où FG a imprimé 26, tracez une croix sur le 26 : la case part en vérification (rature).
 
+55. MÉTRAGE TAPÉ À LA MAIN (version 1.55.0)
+1. « Mettre à jour ». Ouvrez un dossier, tapez un métrage (par exemple 2,40), puis tout de suite « Enregistrer et
+   fermer » (ou Ctrl+S) sans changer de case. Rouvrez le dossier : 2,40 est toujours là.
+2. Même essai avec une marchandise dont l'emballage n'a pas de métrage (colis…) : le métrage tapé reste.
+3. Changez la quantité d'une ligne de palettes : le métrage se recalcule, comme avant.
+

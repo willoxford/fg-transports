@@ -1082,6 +1082,13 @@ public partial class FenetreDossier : Window, IEnregistrable
             GrilleMarchandises.CommitEdit(DataGridEditingUnit.Row, true);
             GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true);
             if (Keyboard.FocusedElement is TextBox tb) tb.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+            // Retour de debug n°35 : le métrage affiché est celui qu'on enregistre. Tapé puis Ctrl+S sans quitter la
+            // case, il n'était pas marqué « tapé à la main » et l'enregistrement le recalculait (0 sans emballage).
+            if (!_d.Verrouille)
+            {
+                MetrageSiLignesChangees();
+                (_d.Ml, _d.MlForce) = CalculsDossier.MetrageTape(LignesCalcul(), _d.Ml);
+            }
         }
         _d.Marchandises = _marchandises.ToList();
         _d.Prefacturation = _prefact.ToList();

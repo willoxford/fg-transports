@@ -518,6 +518,12 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.55.0 (debug n°35 — métrage tapé à la main, sans migration)
+- `FenetreDossier.SynchroniserLignes` (appelé à chaque enregistrement) : après la validation de la case en cours,
+  recalcul éventuel si les lignes ont changé, puis `MetrageTape` : `ml_force` = « le métrage affiché n'est pas celui du
+  calcul ». Avant, un métrage validé seulement à l'enregistrement (Ctrl+S dans la case) gardait `ml_force = false` et
+  `DepotDossiers.CalculerAsync` le remplaçait par le calcul (0 sans emballage à métrage).
+
 ### Version 1.54.0 (une croix dans une case palettes vaut 0, sans migration)
 - `LecteurChiffres.Croix` = classe 11 (réseau 784-256-128-12) ; `entrainer_chiffres.py` génère des croix à la main
   (`Croix()`, 4 styles) et un chiffre recouvert d'une croix reste « pas un chiffre ». Seuil 0,98 : 97,9 % des croix
