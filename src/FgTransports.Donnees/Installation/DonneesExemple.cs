@@ -206,7 +206,7 @@ public static class DonneesExemple
             var aFacturer = (await cnx.QueryAsync<(long Dossier, long Tiers)>(
                 "select dossier_id, tiers_id from fg.v_a_facturer where anomalies = '' and tiers_id is not null order by tiers_code, numero",
                 transaction: tx)).GroupBy(x => x.Tiers).Take(2).ToList();
-            var jours = new[] { 35, 20 };
+            var jours = new[] { 50, 20 };   // 30 jours date de facture : la première est échue depuis 20 jours
             for (var k = 0; k < aFacturer.Count; k++)
             {
                 await cnx.ExecuteAsync("update fg.dossiers set date_enlevement = current_date - @j - 2, date_livraison = current_date - @j - 1 where id = @id",
