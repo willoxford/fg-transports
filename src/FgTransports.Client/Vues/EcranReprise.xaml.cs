@@ -356,7 +356,9 @@ public partial class EcranReprise : UserControl
         var garde = g.Tiers.FirstOrDefault(t => t.Garder);
         if (garde is null) { Dialogues.Erreur("Cochez le tiers à garder."); return; }
         var autres = g.Tiers.Where(t => t != garde).ToList();
-        if (!Dialogues.Confirmer($"Garder {garde.Code} et y rattacher {string.Join(", ", autres.Select(t => t.Code))} ?\n\n" +
+        var bloquees = await new DepotTiers(_ctx.Base).CodesBloquesAsync([.. g.Tiers.Select(t => t.Id)]);
+        if (!Dialogues.Confirmer(FenetreFusion.AvertissementBloquees(bloquees, garde.Code) +
+                                 $"Garder {garde.Code} et y rattacher {string.Join(", ", autres.Select(t => t.Code))} ?\n\n" +
                                  "Tous leurs dossiers, factures, règlements et palettes iront sur " + garde.Code + ". " +
                                  "Les autres fiches restent visibles comme « fusionnées »." )) return;
         var ok = await Dialogues.EssayerAsync(() => FusionnerGroupeAsync(new DepotTiers(_ctx.Base), g));
@@ -368,7 +370,11 @@ public partial class EcranReprise : UserControl
         if (_ctx is null) return;
         var coches = _groupes.Where(g => g.AFusionner).ToList();
         if (coches.Count == 0) return;
-        if (!Dialogues.Confirmer($"Fusionner les {coches.Count} groupe(s) cochés ?\n\n" +
+        var bloquees = await new DepotTiers(_ctx.Base).CodesBloquesAsync([.. coches.SelectMany(g => g.Tiers).Select(t => t.Id)]);
+        var avertissement = bloquees.Count == 0 ? ""
+            : $"⚠ ATTENTION : fusion avec des fiches bloquées ({string.Join(", ", bloquees.Take(10))}{(bloquees.Count > 10 ? $"… {bloquees.Count} en tout" : "")}).\n" +
+              "Dans leur groupe, la fiche gardée sera bloquée (plus de nouvelle commande tant que la Compta ou le Secrétariat ne l'aura pas débloquée).\n\n";
+        if (!Dialogues.Confirmer(avertissement + $"Fusionner les {coches.Count} groupe(s) cochés ?\n\n" +
                                  "Dans chaque groupe, la fiche cochée (en premier) est gardée : les dossiers, factures, règlements et palettes " +
                                  "des autres lui sont rattachés. Les autres fiches restent visibles comme « fusionnées ».\n\n" +
                                  "Seuls les groupes « très probables » sont cochés d'office ; les groupes « à vérifier » se cochent un par un.")) return;

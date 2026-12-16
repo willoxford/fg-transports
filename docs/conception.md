@@ -518,6 +518,27 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.45.0 (migration 0052 — réponses de Ludovic à l'audit n°6)
+- **Client bloqué** : `v_a_facturer` n'a plus l'anomalie « Client bloqué » (le blocage ne concerne que les nouvelles
+  commandes). `dossier_tiers_bloques` : à la création, les 5 tiers sont contrôlés ; en modification, seuls donneur d'ordre,
+  expéditeur et destinataire (le groupage pose librement son chauffeur dans `enlevement_par_id` / `livraison_par_id`).
+  `FenetreDossier` : « Enlèvement par » / « Livraison par » refusent un tiers bloqué seulement sur un nouveau dossier.
+  Fusion avec une fiche bloquée : avertissement (`FenetreFusion.AvertissementBloquees`, `DepotTiers.CodesBloquesAsync`).
+- **Délai de paiement** : défaut de `tiers.delai_paiement_jours` à 30 (et `FicheTiers`). Migration : fiches à 0, en fin de
+  mois ou reprises de Winfret → 30 jours sans fin de mois (fournisseur reprise → 30). `reprise_integrer` (étape tiers) et
+  `reprise_tiers_complements` n'écrivent plus de délai ; `AnalyseExport` ne lit plus que la lettre du mode de règlement.
+- **Mode de règlement sur la facture** : `modes_reglement.mention_facture` ({IBAN}, {BIC}, {SOCIETE}) et `code_facturx`
+  (UNTDID 4461 : 58 virement SEPA, 20 chèque, 59 prélèvement, 1 LCR non précisé). `factures.reglement` (jsonb) est posé par
+  le déclencheur `facture_reglement` à l'émission (figé ensuite). `ReglementFacture.Mention` / `CodeFacturX` (Domaine) ;
+  `FactureDoc.Reglement` / `CodePaiement`, `RelanceDoc.Reglement` ; sans mode : virement sur notre IBAN comme avant.
+  Factur-X : le compte (IBAN) n'accompagne que les codes de virement.
+- **Fiche tiers** : onglet « Compta » (comptabilité client + fournisseur) ; l'onglet « Fournisseur » est supprimé.
+- **Suivi des factures** : paramètre `suivi.tranches_retard` (« 1:#F59E0B;15:#EA580C;30:#DC2626;45:#7F1D1D »,
+  « aucune » = pas de couleur) lu par `RetardFactures` ; colonne « Retard (j) » et fond de ligne `RetardFactures.Teinte`.
+  `LigneSuiviFacture.Procedure` crée une case vide par étape dans `DatesEtapes` (plus d'erreurs de liaison).
+- **Claude et « livré »** : déclencheur `claude_sans_livraison` sur `dossiers` (statut `marque_livre` ou `livre_le` posé par
+  une session Claude → refus FG005) ; `ServiceClaude` refuse et ne propose pas ces statuts.
+
 ### Version 1.44.0 (migration 0051 — corrections de l'audit de nuit n°6)
 Rapport : `docs/audits/2026-12-audit-nuit-6.md`.
 - **Fusion et tiers bloqués** : `dossier_tiers_bloques` laisse passer les écritures de la fusion (`fg.en_fusion_tiers()`) :

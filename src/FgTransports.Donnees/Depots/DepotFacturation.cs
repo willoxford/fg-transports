@@ -82,8 +82,28 @@ public sealed class LigneSuiviFacture
     public IReadOnlyDictionary<long, DateTime> EtapesFaites { get; private set; } = new Dictionary<long, DateTime>();
     /// <summary>Pour les colonnes du suivi : une colonne par étape (clé = identifiant de l'étape).</summary>
     public Dictionary<string, DateTime?> DatesEtapes { get; private set; } = [];
-    /// <summary>Procédure en vigueur (étapes actives dans l'ordre), posée au chargement.</summary>
-    public IReadOnlyList<EtapeRecouvrement> Procedure { get; set; } = [];
+    /// <summary>Procédure en vigueur (étapes actives dans l'ordre), posée au chargement. Chaque étape a sa case dans
+    /// <see cref="DatesEtapes"/>, vide si elle n'est pas faite (sinon la colonne de l'étape ne trouve pas sa valeur).</summary>
+    public IReadOnlyList<EtapeRecouvrement> Procedure
+    {
+        get => _procedure;
+        set
+        {
+            _procedure = value ?? [];
+            foreach (var e in _procedure) DatesEtapes.TryAdd(e.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), null);
+        }
+    }
+    private IReadOnlyList<EtapeRecouvrement> _procedure = [];
+    /// <summary>Tranches de couleur du retard (paramètre « suivi.tranches_retard »), posées au chargement.</summary>
+    public IReadOnlyList<TrancheRetard> TranchesRetard { get; set; } = [];
+    /// <summary>Jours écoulés depuis l'échéance, pour une facture pas entièrement réglée (0 sinon).</summary>
+    public int JoursRetard => RetardFactures.Jours(EstAvoir, Reste, DateEcheance, DateTime.Today);
+    public int? JoursRetardAffiches => JoursRetard > 0 ? JoursRetard : null;
+    /// <summary>Couleur de la tranche de retard atteinte (rien si pas en retard).</summary>
+    public string? CouleurRetard => RetardFactures.Couleur(JoursRetard, TranchesRetard);
+    /// <summary>Fond clair de la ligne, de la couleur du retard.</summary>
+    public string? FondRetard => CouleurRetard is { } c ? RetardFactures.Teinte(c) : null;
+    public bool EnRetard => CouleurRetard is not null;
     public EtapeRecouvrement? DerniereEtape => Recouvrement.Derniere(Procedure, EtapesFaites);
     public string? EmailFacturation { get; set; }
     public string? EmailContact { get; set; }
@@ -204,13 +224,21 @@ public sealed class DepotFacturation(Base b)
         var tvaTotal = tva.Sum(x => x.Montant);
         var (soc, iban, bic) = await SocieteAsync();
         var mention = await MentionAsync(regime, t.TvaIntra);
+        var mode = await ModeReglementAsync(t.ModeReglementId);
         var echeance = RegleFacturation.Echeance(date, t.DelaiPaiementJours, t.FinDeMois);
         return new FactureDoc("(aperçu)", false, date, echeance,
             new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, t.RefFactureLibelle),
             docLignes, tva, ht, tvaTotal, ht + tvaTotal, regime, mention,
             RegleFacturation.Conditions(await new DepotImpressions(b).ParametreAsync("facture.conditions"), date, echeance),
-            null, null, null, soc, iban, bic, Apercu: true);
+            null, null, null, soc, iban, bic, Apercu: true,
+            Reglement: ReglementFacture.Mention(mode, iban, bic, soc.RaisonSociale), CodePaiement: ReglementFacture.CodeFacturX(mode, iban));
     }
+
+    /// <summary>Mode de règlement d'une fiche client (phrase et code Factur-X), ou rien.</summary>
+    private Task<ModeReglementFacture?> ModeReglementAsync(long? id)
+        => id is null ? Task.FromResult<ModeReglementFacture?>(null)
+           : b.AvecConnexionAsync(c => c.QueryFirstOrDefaultAsync<ModeReglementFacture?>(
+               "select code, libelle, mention_facture as mention, code_facturx as codefacturx from fg.modes_reglement where id = @id", new { id }));
 
     private async Task<string> MentionAsync(string regime, string? tva)
     {
@@ -251,6 +279,7 @@ public sealed class DepotFacturation(Base b)
         public DateTime DateFacture { get; set; }
         public DateTime DateEcheance { get; set; }
         public string Client { get; set; } = "{}";
+        public string? Reglement { get; set; }
         public string RegimeTva { get; set; } = "";
         public string? MentionTva { get; set; }
         public decimal TotalHt { get; set; }
@@ -268,7 +297,7 @@ public sealed class DepotFacturation(Base b)
     {
         var e = await c.QuerySingleAsync<EnteteSql>(
             """
-            select f.numero, f.nature, f.date_facture, f.date_echeance, f.client::text as client, f.regime_tva, f.mention_tva,
+            select f.numero, f.nature, f.date_facture, f.date_echeance, f.client::text as client, f.reglement::text as reglement, f.regime_tva, f.mention_tva,
                    f.total_ht, f.total_tva, f.total_ttc, o.numero as origine, o.date_facture as date_origine, f.motif
             from fg.factures f left join fg.factures o on o.id = f.facture_origine_id where f.id = @id
             """, new { id }, tx);
@@ -284,10 +313,19 @@ public sealed class DepotFacturation(Base b)
             .Select(x => new TvaFactureDoc(x.Taux, x.Base, x.Montant)).ToList();
         var soc = await c.QueryFirstAsync<SocieteSql>("select * from fg.societes order by par_defaut desc, id limit 1", transaction: tx);
         var conditions = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'facture.conditions'", transaction: tx);
+        // Mode de règlement gardé à l'émission (rien sur une facture d'avant la 1.45.0 : virement, comme alors).
+        ModeReglementFacture? mode = null;
+        if (e.Reglement is { } rj)
+        {
+            var r = JsonDocument.Parse(rj).RootElement;
+            string? R(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+            mode = new ModeReglementFacture(R("code"), R("libelle"), R("mention"), R("code_facturx"));
+        }
         return new FactureDoc(e.Numero, e.Nature == "AVOIR", e.DateFacture, e.DateEcheance,
             new ClientFactureDoc(S("code") ?? "", adresse, S("siren"), S("tva"), S("reference_libelle")),
             lignes, tva, e.TotalHt, e.TotalTva, e.TotalTtc, e.RegimeTva, e.MentionTva, RegleFacturation.Conditions(conditions, e.DateFacture, e.DateEcheance), e.Origine, e.DateOrigine, e.Motif,
-            soc.Doc(), soc.Iban, soc.Bic);
+            soc.Doc(), soc.Iban, soc.Bic,
+            Reglement: ReglementFacture.Mention(mode, soc.Iban, soc.Bic, soc.RaisonSociale), CodePaiement: ReglementFacture.CodeFacturX(mode, soc.Iban));
     }
 
     private sealed class SocieteSql
@@ -365,7 +403,8 @@ public sealed class DepotFacturation(Base b)
               and (@tiersId::bigint is null or tiers_id = @tiersId) and (not @seulementNonReglees or reste <> 0)
             order by date_facture desc, numero desc
             """, new { du, au, tiersId, seulementNonReglees }))).AsList();
-        foreach (var l in lignes) l.Procedure = procedure;
+        var tranches = RetardFactures.Lire(await new DepotImpressions(b).ParametreAsync("suivi.tranches_retard", RetardFactures.Defaut));
+        foreach (var l in lignes) { l.Procedure = procedure; l.TranchesRetard = tranches; }
         return lignes;
     }
 
@@ -427,10 +466,12 @@ public sealed class DepotFacturation(Base b)
     {
         var t = await new DepotTiers(b).LireAsync(r.TiersId) ?? throw new ErreurMetier("Client introuvable.");
         var (soc, iban, bic) = await SocieteAsync();
+        var mode = await ModeReglementAsync(t.ModeReglementId);
         return new RelanceDoc(r.Etape.Libelle, r.Etape.ObjetLettre, new ClientFactureDoc(t.Code, DepotImpressions.Adresse(t, null), t.Siren, t.TvaIntra, null), date,
             r.Etape.Texte ?? "",
             r.Factures.Select(f => new LigneRelanceDoc(f.Numero, f.DateFacture, f.DateEcheance, f.TotalTtc, f.Reste)).ToList(),
-            RegleFacturation.Conditions(await new DepotImpressions(b).ParametreAsync("facture.conditions"), null, null), soc, iban, bic);
+            RegleFacturation.Conditions(await new DepotImpressions(b).ParametreAsync("facture.conditions"), null, null), soc, iban, bic,
+            ReglementFacture.Mention(mode, iban, bic, soc.RaisonSociale));
     }
 
     // ------------------------------------------------------------------ règlements

@@ -388,6 +388,9 @@ public partial class FenetreDossier : Window, IEnregistrable
     {
         var peutModifierFacture = _ctx?.Droits.A(Droits.DossiersFactures) == true;
         var droit = _d.Id == 0 ? Droits.DossiersCreer : Droits.DossiersModifier;
+        // Tiers bloqué (décision du 16/12/2026) : refusé partout dans une nouvelle commande ; sur une commande existante,
+        // seulement comme donneur d'ordre, expéditeur ou destinataire (le transporteur / correspondant reste libre).
+        ChampEnlevementPar.RefuseTiersBloques = ChampLivraisonPar.RefuseTiersBloques = _d.Id == 0;
         BoutonEnregistrer.IsEnabled = BoutonEnregistrerNouveau.IsEnabled = _ctx?.Droits.A(droit) == true && !_lectureSeule;
         ContenuCommande.IsEnabled = ContenuPrefact.IsEnabled = ContenuAutres.IsEnabled = !_lectureSeule;
         var figes = _d.Verrouille && !peutModifierFacture;

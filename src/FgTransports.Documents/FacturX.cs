@@ -101,9 +101,11 @@ public static class FacturX
 
         var reglement = new XElement(Ram + "ApplicableHeaderTradeSettlement",
             new XElement(Ram + "InvoiceCurrencyCode", "EUR"),
-            string.IsNullOrWhiteSpace(d.Iban) ? null : new XElement(Ram + "SpecifiedTradeSettlementPaymentMeans",
-                new XElement(Ram + "TypeCode", "58"),
-                new XElement(Ram + "PayeePartyCreditorFinancialAccount", new XElement(Ram + "IBANID", d.Iban.Replace(" ", "")))),
+            d.CodePaiementFacturX is not { } code ? null : new XElement(Ram + "SpecifiedTradeSettlementPaymentMeans",
+                new XElement(Ram + "TypeCode", code),
+                // virement : notre compte (IBAN) ; chèque, LCR, prélèvement : le code seul
+                code is "30" or "42" or "58" && !string.IsNullOrWhiteSpace(d.Iban)
+                    ? new XElement(Ram + "PayeePartyCreditorFinancialAccount", new XElement(Ram + "IBANID", d.Iban.Replace(" ", ""))) : null),
             tva,
             d.Avoir ? null : new XElement(Ram + "SpecifiedTradePaymentTerms",
                 new XElement(Ram + "Description", d.Conditions ?? d.Echeance),

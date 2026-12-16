@@ -160,7 +160,7 @@
                         <TextBlock Text="État" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
                         <WrapPanel>
                             <CheckBox Content="Actif" IsChecked="{Binding Actif}" ToolTip="Un tiers inactif n'est plus proposé dans les dossiers." />
-                            <CheckBox x:Name="CaseBloque" Content="Bloqué" IsChecked="{Binding Bloque}" ToolTip="Un tiers bloqué ne peut plus être pris dans un dossier ni facturé. Réservé à la Compta et au Secrétariat." />
+                            <CheckBox x:Name="CaseBloque" Content="Bloqué" IsChecked="{Binding Bloque}" ToolTip="Un tiers bloqué ne peut plus être pris dans une nouvelle commande (les commandes déjà faites restent comme elles sont et se facturent normalement). Réservé à la Compta et au Secrétariat." />
                             <CheckBox Content="Vérifié : pas un doublon" IsChecked="{Binding PasDoublon}" Margin="12,3,0,3"
                                       ToolTip="Ce tiers n'est plus proposé par « Chercher les doublons » (ex. agences d'un même groupe, même SIREN)." />
                         </WrapPanel>
@@ -198,7 +198,6 @@
                         <Grid.RowDefinitions>
                             <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
                             <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
-                            <RowDefinition /><RowDefinition /><RowDefinition />
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="Valeurs reprises dans les nouveaux dossiers" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
@@ -229,44 +228,23 @@
                         <TextBlock Grid.Row="3" Grid.Column="2" Text="Laquelle ?" Style="{StaticResource Libelle}" />
                         <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding RefFactureLibelle, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock Grid.Row="4" Grid.ColumnSpan="4" Text="Comptabilité client" Style="{StaticResource TitreSection}" />
-                        <TextBlock Grid.Row="5" Text="Délai de paiement (jours)" Style="{StaticResource Libelle}" />
-                        <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal">
-                            <TextBox Width="60" Text="{Binding DelaiPaiementJours, UpdateSourceTrigger=LostFocus}" />
-                            <CheckBox Content="fin de mois" IsChecked="{Binding FinDeMois}" />
-                            <TextBlock Text="(0 = à réception)" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="4,0,10,0" />
-                            <TextBlock Text="TVA" Style="{StaticResource Libelle}" />
-                            <ComboBox Width="190" SelectedValue="{Binding RegimeTva}" SelectedValuePath="Tag"
-                                      ToolTip="Automatique : France = TVA ; client professionnel UE avec n° de TVA = autoliquidation ; hors UE = sans TVA">
-                                <ComboBoxItem Content="Automatique (pays + n° TVA)" Tag="{x:Null}" />
-                                <ComboBoxItem Content="France (TVA)" Tag="FRANCE" />
-                                <ComboBoxItem Content="UE — autoliquidation" Tag="UE" />
-                                <ComboBoxItem Content="Hors UE — sans TVA" Tag="HORS_UE" />
-                            </ComboBox>
-                        </StackPanel>
-                        <TextBlock Grid.Row="5" Grid.Column="2" Text="Mode de règlement" Style="{StaticResource Libelle}" />
-                        <ComboBox x:Name="ChampModeReglement" Grid.Row="5" Grid.Column="3" SelectedValuePath="Id" SelectedValue="{Binding ModeReglementId}" />
-                        <TextBlock Grid.Row="6" Text="Compte général" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding CompteGeneralClient, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Grid.Row="6" Grid.Column="2" Text="Compte auxiliaire" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="6" Grid.Column="3" Text="{Binding CompteAuxiliaireClient, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Grid.Row="7" Text="E-mail de facturation" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding EmailFacturation, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Row="4" Text="E-mail de facturation" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding EmailFacturation, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock Grid.Row="8" Grid.ColumnSpan="4" Text="Adresse de facturation (si différente)" Style="{StaticResource TitreSection}" />
-                        <TextBlock Grid.Row="9" Text="Raison sociale" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactRaisonSociale, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" />
-                        <TextBlock Grid.Row="10" Text="Adresse" Style="{StaticResource Libelle}" />
-                        <TextBox Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactAdresse1, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Grid.Row="11" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactAdresse2, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactAdresse3, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Grid.Row="13" Text="Code postal / ville" Style="{StaticResource Libelle}" />
-                        <StackPanel Grid.Row="13" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal">
+                        <TextBlock Grid.Row="5" Grid.ColumnSpan="4" Text="Adresse de facturation (si différente)" Style="{StaticResource TitreSection}" />
+                        <TextBlock Grid.Row="6" Text="Raison sociale" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactRaisonSociale, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" />
+                        <TextBlock Grid.Row="7" Text="Adresse" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactAdresse1, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactAdresse2, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding FactAdresse3, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Row="10" Text="Code postal / ville" Style="{StaticResource Libelle}" />
+                        <StackPanel Grid.Row="10" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal">
                             <TextBox Width="90" Text="{Binding FactCodePostal, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Width="260" Text="{Binding FactVille, UpdateSourceTrigger=PropertyChanged}" CharacterCasing="Upper" />
                         </StackPanel>
-                        <TextBlock Grid.Row="14" Text="Pays" Style="{StaticResource Libelle}" />
-                        <ComboBox x:Name="ChampPaysFacturation" Grid.Row="14" Grid.Column="1" SelectedValuePath="Code" SelectedValue="{Binding FactPaysCode}" />
+                        <TextBlock Grid.Row="11" Text="Pays" Style="{StaticResource Libelle}" />
+                        <ComboBox x:Name="ChampPaysFacturation" Grid.Row="11" Grid.Column="1" SelectedValuePath="Code" SelectedValue="{Binding FactPaysCode}" />
                     </Grid>
                 </ScrollViewer>
             </TabItem>
@@ -293,26 +271,57 @@
                 </DockPanel>
             </TabItem>
 
-            <!-- ======================= Fournisseur ======================= -->
-            <TabItem Header="Fournisseur">
-                <Grid Margin="10" VerticalAlignment="Top">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="180" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="150" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
-                    <TextBlock Grid.ColumnSpan="4" Text="Comptabilité fournisseur (sous-traitants)" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
-                    <TextBlock Grid.Row="1" Text="Délai de paiement (jours)" Style="{StaticResource Libelle}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" Width="60" HorizontalAlignment="Left" Text="{Binding DelaiPaiementFournisseurJours, UpdateSourceTrigger=LostFocus}" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Mode de règlement" Style="{StaticResource Libelle}" />
-                    <ComboBox x:Name="ChampModeReglementFournisseur" Grid.Row="1" Grid.Column="3" SelectedValuePath="Id" SelectedValue="{Binding ModeReglementFournisseurId}" />
-                    <TextBlock Grid.Row="2" Text="Compte général" Style="{StaticResource Libelle}" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CompteGeneralFournisseur, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Grid.Row="2" Grid.Column="2" Text="Compte auxiliaire" Style="{StaticResource Libelle}" />
-                    <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding CompteAuxiliaireFournisseur, UpdateSourceTrigger=PropertyChanged}" />
-                </Grid>
+            <!-- ======================= Compta ======================= -->
+            <!-- Toutes les informations comptables du tiers au même endroit (exports EBP, plus tard Pennylane). -->
+            <TabItem Header="Compta">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="10" VerticalAlignment="Top">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.ColumnSpan="4" Text="Comptabilité client" Style="{StaticResource TitreSection}" Margin="0,0,0,6" />
+                        <TextBlock Grid.Row="1" Text="Délai de paiement (jours)" Style="{StaticResource Libelle}" />
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                            <TextBox Width="60" Text="{Binding DelaiPaiementJours, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="30 jours date de facture pour tous (la loi). À changer seulement s'il y a un accord avec ce client." />
+                            <CheckBox Content="fin de mois" IsChecked="{Binding FinDeMois}" />
+                            <TextBlock Text="(30 = règle ; 0 = à réception)" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Mode de règlement" Style="{StaticResource Libelle}" />
+                        <ComboBox x:Name="ChampModeReglement" Grid.Row="1" Grid.Column="3" SelectedValuePath="Id" SelectedValue="{Binding ModeReglementId}"
+                                  ToolTip="Imprimé sur la facture et la relance (virement avec notre IBAN, chèque, LCR…)" />
+                        <TextBlock Grid.Row="2" Text="Régime de TVA" Style="{StaticResource Libelle}" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" Width="190" HorizontalAlignment="Left" SelectedValue="{Binding RegimeTva}" SelectedValuePath="Tag"
+                                  ToolTip="Automatique : France = TVA ; client professionnel UE avec n° de TVA = autoliquidation ; hors UE = sans TVA">
+                            <ComboBoxItem Content="Automatique (pays + n° TVA)" Tag="{x:Null}" />
+                            <ComboBoxItem Content="France (TVA)" Tag="FRANCE" />
+                            <ComboBoxItem Content="UE — autoliquidation" Tag="UE" />
+                            <ComboBoxItem Content="Hors UE — sans TVA" Tag="HORS_UE" />
+                        </ComboBox>
+                        <TextBlock Grid.Row="3" Text="Compte général" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CompteGeneralClient, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Row="3" Grid.Column="2" Text="Compte auxiliaire" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding CompteAuxiliaireClient, UpdateSourceTrigger=PropertyChanged}" />
+
+                        <TextBlock Grid.Row="4" Grid.ColumnSpan="4" Text="Comptabilité fournisseur (sous-traitants)" Style="{StaticResource TitreSection}" Margin="0,10,0,6" />
+                        <TextBlock Grid.Row="5" Text="Délai de paiement (jours)" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="5" Grid.Column="1" Width="60" HorizontalAlignment="Left" Text="{Binding DelaiPaiementFournisseurJours, UpdateSourceTrigger=LostFocus}" />
+                        <TextBlock Grid.Row="5" Grid.Column="2" Text="Mode de règlement" Style="{StaticResource Libelle}" />
+                        <ComboBox x:Name="ChampModeReglementFournisseur" Grid.Row="5" Grid.Column="3" SelectedValuePath="Id" SelectedValue="{Binding ModeReglementFournisseurId}" />
+                        <TextBlock Grid.Row="6" Text="Compte général" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding CompteGeneralFournisseur, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Row="6" Grid.Column="2" Text="Compte auxiliaire" Style="{StaticResource Libelle}" />
+                        <TextBox Grid.Row="6" Grid.Column="3" Text="{Binding CompteAuxiliaireFournisseur, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Grid.Row="7" Grid.ColumnSpan="4" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}"
+                                   Text="Les coordonnées bancaires (RIB) du tiers sont dans l'onglet suivant." />
+                    </Grid>
+                </ScrollViewer>
             </TabItem>
 
             <!-- ======================= RIB ======================= -->

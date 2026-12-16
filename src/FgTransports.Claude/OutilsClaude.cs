@@ -160,7 +160,7 @@ public sealed class OutilsClaude
             Marchandises = marchandises, PoidsKg = poids_kg, Commentaires = commentaires,
         }));
 
-    [McpServerTool(Name = "changer_statut", Destructive = true, ReadOnly = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix).")]
+    [McpServerTool(Name = "changer_statut", Destructive = true, ReadOnly = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix). Jamais « livré » : c'est fait à la main dans FG Transports.")]
     public static Task<string> ChangerStatut([Description("Numéro du dossier")] string numero, [Description("Code ou libellé du statut")] string statut)
         => Liaison.EcrireAsync(s => s.ChangerStatutAsync(numero, statut));
 }

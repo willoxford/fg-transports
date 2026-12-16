@@ -62,7 +62,7 @@ public class FacturationTests(BaseDeTest bdd)
         Assert.Equal(475.55m, doc.TotalHt);
         Assert.Equal(95.11m, doc.TotalTva);                // 20 % de 475,55 = 95,11
         Assert.Equal(570.66m, doc.TotalTtc);
-        Assert.Equal(DateTime.Today, doc.DateEcheance);    // paiement à réception
+        Assert.Equal(DateTime.Today.AddDays(30), doc.DateEcheance);    // 30 jours date de facture (règle pour tous)
         Assert.Equal(3, doc.Lignes.Count);
         Assert.Contains("encaissements", doc.MentionTva);
 

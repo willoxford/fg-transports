@@ -79,6 +79,8 @@ public sealed class StatutListe
     public string Libelle { get; set; } = "";
     public string Couleur { get; set; } = "#9AA5B1";
     public bool Manuel { get; set; }
+    /// <summary>Statut « livré » : jamais posé par Claude (manuel seulement).</summary>
+    public bool MarqueLivre { get; set; }
     public override string ToString() => Libelle;
 }
 
@@ -140,7 +142,7 @@ public sealed class DepotDossiers(Base b)
 
     public Task<IReadOnlyList<StatutListe>> StatutsAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<StatutListe>)(await c.QueryAsync<StatutListe>(
-            "select id, code, libelle, couleur, manuel from fg.statuts where actif order by ordre")).AsList());
+            "select id, code, libelle, couleur, manuel, marque_livre as marquelivre from fg.statuts where actif order by ordre")).AsList());
 
     public Task<IReadOnlyList<FgTransports.Domaine.Dossiers.InstructionRapide>> InstructionsRapidesAsync()
         => b.AvecConnexionAsync(async c => (IReadOnlyList<FgTransports.Domaine.Dossiers.InstructionRapide>)(await c.QueryAsync<FgTransports.Domaine.Dossiers.InstructionRapide>(

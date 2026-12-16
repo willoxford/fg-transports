@@ -42,7 +42,10 @@ public partial class FenetreFusion : Window
         if (_ctx is null) return;
         if (Conserve.TiersChoisi is not { } c || Absorbe.TiersChoisi is not { } a) { Dialogues.Erreur("Choisissez les deux tiers."); return; }
         if (c.Id == a.Id) { Dialogues.Erreur("Choisissez deux tiers différents."); return; }
-        if (!Dialogues.Confirmer($"Fusionner {a.Code} ({a.RaisonSociale}) dans {c.Code} ({c.RaisonSociale}) ?\n\n" +
+        // Fusion avec une fiche bloquée : la fiche gardée devient bloquée (décision du 16/12/2026), on prévient avant.
+        var bloquees = new[] { c, a }.Where(t => t.Bloque).Select(t => t.Code).ToList();
+        if (!Dialogues.Confirmer(AvertissementBloquees(bloquees, c.Code) +
+                                 $"Fusionner {a.Code} ({a.RaisonSociale}) dans {c.Code} ({c.RaisonSociale}) ?\n\n" +
                                  $"Tout ce qui concerne {a.Code} sera rattaché à {c.Code}, et {a.Code} sera désactivé.", "Confirmer la fusion")) return;
         await Dialogues.EssayerAsync(async () =>
         {
@@ -52,4 +55,10 @@ public partial class FenetreFusion : Window
             DialogResult = true;
         });
     }
+
+    /// <summary>« Attention : fusion avec une fiche bloquée » en tête de la confirmation (rien si aucune ne l'est).</summary>
+    internal static string AvertissementBloquees(IReadOnlyCollection<string> bloquees, string garde)
+        => bloquees.Count == 0 ? ""
+           : $"⚠ ATTENTION : fusion avec une fiche bloquée ({string.Join(", ", bloquees)}).\n" +
+             $"La fiche gardée {garde} sera bloquée : elle ne pourra plus être prise dans une nouvelle commande tant que la Compta ou le Secrétariat ne l'aura pas débloquée.\n\n";
 }

@@ -30,6 +30,16 @@
             </StackPanel>
         </Border>
         <c:GrilleTableur x:Name="Grille" NomDisposition="factures.suivi" TitreExport="Suivi des factures" SelectionMode="Extended" MouseDoubleClick="Grille_DoubleClick" PreviewKeyDown="Grille_PreviewKeyDown">
+            <!-- Factures en retard : fond de la couleur de leur tranche de retard (paramètre « suivi.tranches_retard »). -->
+            <c:GrilleTableur.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding EnRetard}" Value="True">
+                            <Setter Property="Background" Value="{Binding FondRetard, Converter={StaticResource CouleurVersPinceau}}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </c:GrilleTableur.RowStyle>
             <c:GrilleTableur.Columns>
                 <DataGridTextColumn Header="N°" Binding="{Binding Numero}" SortMemberPath="Numero" Width="85" FontWeight="SemiBold" />
                 <DataGridTemplateColumn Header="État" SortMemberPath="Etat" Width="150">
@@ -44,6 +54,17 @@
                 <DataGridTextColumn Header="Nature" Binding="{Binding Nature}" SortMemberPath="Nature" Width="65" />
                 <DataGridTextColumn Header="Date" Binding="{Binding DateFacture, StringFormat=dd/MM/yyyy}" SortMemberPath="DateFacture" Width="80" />
                 <DataGridTextColumn Header="Échéance" Binding="{Binding EcheanceTexte}" SortMemberPath="DateEcheance" Width="80" />
+                <DataGridTemplateColumn Header="Retard (j)" SortMemberPath="JoursRetard" Width="70">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border Background="{Binding CouleurRetard, Converter={StaticResource CouleurVersPinceau}, TargetNullValue={x:Static Brushes.Transparent}}" CornerRadius="9" Padding="8,1" HorizontalAlignment="Right"
+                                    ToolTip="Jours écoulés depuis l'échéance (facture pas entièrement réglée)">
+                                <TextBlock Text="{Binding JoursRetardAffiches}" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{Binding CouleurRetard, Converter={StaticResource CouleurVersTexte}, TargetNullValue={StaticResource Texte}}" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Client" Binding="{Binding TiersCode}" SortMemberPath="TiersCode" Width="100" />
                 <DataGridTextColumn Header="Nom" Binding="{Binding TiersNom}" SortMemberPath="TiersNom" Width="*" MinWidth="150" />
                 <DataGridTextColumn Header="Dossiers" Binding="{Binding NbDossiers}" SortMemberPath="NbDossiers" Width="60" />

@@ -213,6 +213,10 @@ public static class DescripteursTables
         [
             new("code", "Code", Obligatoire: true, Largeur: 80, Majuscules: true),
             new("libelle", "Libellé", Obligatoire: true, Largeur: 220),
+            new("mention_facture", "Phrase sur la facture", TypeColonne.TexteLong, Largeur: 380,
+                Aide: "Imprimée sur la facture et la relance. {IBAN}, {BIC} et {SOCIETE} sont remplacés par nos coordonnées. Vide : « Règlement par » + le libellé"),
+            new("code_facturx", "Code Factur-X", Largeur: 90,
+                Aide: "Moyen de paiement dans la facture électronique (UNTDID 4461) : 58 virement SEPA, 20 chèque, 59 prélèvement SEPA, 1 non précisé"),
             Ordre, Actif,
         ], "ordre, code"),
 

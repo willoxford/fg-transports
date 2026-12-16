@@ -768,3 +768,19 @@ Rien ne change dans les écrans habituels. À vérifier :
    (contact, horaires, adresse de facturation…) reste en place.
 5. « Restaurer une sauvegarde » : le bouton « Choisir un autre fichier… » permet de prendre une sauvegarde rangée
    ailleurs (par exemple « FG Transports - copie des données de test » dans Documents).
+
+45. VOS RÉPONSES À L'AUDIT N°6 (version 1.45.0)
+1. « Mettre à jour », puis lancez FG Transports.
+2. Client bloqué : bloquez un client qui a un dossier livré (Compta ou Secrétariat). Le dossier est toujours dans
+   « À facturer », sans anomalie, et se facture. Essayez de créer une nouvelle commande pour ce client : refusé, avec le motif.
+3. Chauffeur bloqué : bloquez un chauffeur, puis mettez-le dans un groupage avec des commandes existantes : c'est accepté.
+4. Fusion : dans « Fusionner deux tiers », choisissez une fiche bloquée : la confirmation commence par
+   « ATTENTION : fusion avec une fiche bloquée ».
+5. Créez un tiers : son délai de paiement est 30 jours (onglet « Compta »), sans fin de mois. L'onglet « Compta »
+   regroupe délai, mode de règlement, TVA et comptes client et fournisseur.
+6. Mettez le mode « Chèque » sur un client, faites-lui une facture : en bas, « Règlement par chèque à l'ordre de … ».
+   Avec « Virement », la ligne donne notre IBAN comme avant.
+7. Suivi des factures : colonne « Retard (j) » ; les factures en retard sont sur fond coloré (jaune dès 1 jour, orange
+   à 15, rouge à 30, rouge foncé à 45). Les couleurs se changent dans Paramètres › Paramètres divers.
+8. Si Claude est branché : demandez-lui de passer un dossier en livré. Il doit refuser ; vous, vous pouvez le faire à la main.
+

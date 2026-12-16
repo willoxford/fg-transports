@@ -14,9 +14,13 @@ public sealed record FactureDoc(
     string Numero, bool Avoir, DateTime DateFacture, DateTime DateEcheance, ClientFactureDoc Client,
     IReadOnlyList<LigneFactureDoc> Lignes, IReadOnlyList<TvaFactureDoc> Tva, decimal TotalHt, decimal TotalTva, decimal TotalTtc,
     string RegimeTva, string? MentionTva, string? Conditions, string? FactureOrigine, DateTime? DateFactureOrigine, string? Motif,
-    SocieteDoc Societe, string? Iban, string? Bic, bool Apercu = false)
+    SocieteDoc Societe, string? Iban, string? Bic, bool Apercu = false, string? Reglement = null, string? CodePaiement = null)
 {
     public string Titre => Avoir ? "AVOIR" : "FACTURE";
+    /// <summary>Phrase de règlement imprimée (mode de règlement du client) ; à défaut, le virement sur notre IBAN.</summary>
+    public string? ReglementImprime => Reglement ?? Reglements.Virement(Iban, Bic);
+    /// <summary>Code Factur-X du moyen de paiement ; à défaut, virement SEPA (58) si notre IBAN est connu.</summary>
+    public string? CodePaiementFacturX => CodePaiement ?? (string.IsNullOrWhiteSpace(Iban) ? null : "58");
     public string Echeance => DateEcheance <= DateFacture ? "À réception de facture" : DateEcheance.ToString("dd/MM/yyyy", CultureInfo.GetCultureInfo("fr-FR"));
 }
 
@@ -140,9 +144,15 @@ public sealed class GabaritFacture(FactureDoc d) : IGabarit
         y = Math.Max(yt, y + 24) + 3;
         if (!string.IsNullOrWhiteSpace(d.MentionTva)) { t.Texte(12, y, 186, 8, d.MentionTva, Police.Sans(8, true)); y += 6; }
         if (!d.Avoir && !string.IsNullOrWhiteSpace(d.Conditions)) { t.Texte(12, y, 186, 12, d.Conditions, Police.Sans(7.5)); y += 11; }
-        if (!d.Avoir && !string.IsNullOrWhiteSpace(d.Iban))
-            t.Texte(12, y, 186, 5, $"Règlement par virement — IBAN : {d.Iban}{(string.IsNullOrWhiteSpace(d.Bic) ? "" : "   BIC : " + d.Bic)}", Police.Sans(8, true));
+        if (!d.Avoir && !string.IsNullOrWhiteSpace(d.ReglementImprime))
+            t.Texte(12, y, 186, 5, d.ReglementImprime, Police.Sans(8, true));
     }
+}
+
+internal static class Reglements
+{
+    public static string? Virement(string? iban, string? bic)
+        => string.IsNullOrWhiteSpace(iban) ? null : $"Règlement par virement — IBAN : {iban}{(string.IsNullOrWhiteSpace(bic) ? "" : "   BIC : " + bic)}";
 }
 
 /// <summary>Une facture qui reste due, citée dans une lettre de relance.</summary>
@@ -150,9 +160,10 @@ public sealed record LigneRelanceDoc(string Numero, DateTime Date, DateTime Eche
 
 /// <summary>Lettre d'une étape de recouvrement (relance, mise en demeure…) : nom et objet réglés dans les paramètres.</summary>
 public sealed record RelanceDoc(string Etape, string? Objet, ClientFactureDoc Client, DateTime Date, string Texte, IReadOnlyList<LigneRelanceDoc> Factures,
-    string? Conditions, SocieteDoc Societe, string? Iban, string? Bic)
+    string? Conditions, SocieteDoc Societe, string? Iban, string? Bic, string? Reglement = null)
 {
     public decimal Total => Factures.Sum(f => f.Reste);
+    public string? ReglementImprime => Reglement ?? Reglements.Virement(Iban, Bic);
 }
 
 public sealed class GabaritRelance(RelanceDoc d) : IGabarit
@@ -213,8 +224,8 @@ public sealed class GabaritRelance(RelanceDoc d) : IGabarit
         t.Texte(110, y + 3, 50, 5, "Total dû", Police.Sans(10, true));
         t.Texte(158, y + 3, 35, 5, d.Total.ToString("N2", Fr) + " €", Police.Sans(10, true), Alignement.Droite);
         y += 12;
-        if (!string.IsNullOrWhiteSpace(d.Iban))
-        { t.Texte(15, y, 180, 5, $"Règlement par virement — IBAN : {d.Iban}{(string.IsNullOrWhiteSpace(d.Bic) ? "" : "   BIC : " + d.Bic)}", Police.Sans(9)); y += 7; }
+        if (!string.IsNullOrWhiteSpace(d.ReglementImprime))
+        { t.Texte(15, y, 180, 5, d.ReglementImprime, Police.Sans(9)); y += 7; }
         if (!string.IsNullOrWhiteSpace(d.Conditions)) { t.Texte(15, y, 180, 12, d.Conditions, Police.Sans(8)); y += 13; }
         t.Texte(15, y, 180, 12, "Si votre règlement nous est parvenu entre-temps, merci de ne pas tenir compte de ce courrier.\n\nVeuillez agréer, Madame, Monsieur, nos salutations distinguées.", Police.Sans(9.5));
         t.Texte(120, y + 22, 75, 5, "Le service comptabilité", Police.Sans(9.5, true));

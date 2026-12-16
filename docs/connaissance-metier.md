@@ -276,6 +276,20 @@ Colonnes de la liste D-ROUTE (🔎 capture) : Dossier, DO_Code, Enl_Ref, Enlève
   inconnu pour l'instant, donc réglable dans l'admin.
 - Alerte chaque matin, heure réglable, pour les comptes Compta, Secrétariat et Direction (types réglables dans l'admin).
 
+### Réponses de Ludovic à l'audit n°6 (16/12/2026)
+- **Délais** : « la loi impose 30 jours, c'est 30 jours facture ». Tout le monde à 30 jours date de facture, sans fin de mois,
+  y compris les fiches de Winfret ; aucun accord à 40 ou 60 jours aujourd'hui, mais on doit pouvoir en mettre un sur une
+  fiche. Sous-traitants : 30 jours pour tous. Au-delà de l'échéance : relances 1, 2, 3 avec leurs délais.
+  Dans Winfret, « fin de mois le 10 » voulait dire que le client paie le 10 du mois suivant (≈ 40 jours) : plus utilisé.
+- **Suivi des factures** : voir d'un coup d'œil, par couleur, les factures en retard de N jours.
+- **Mode de règlement** imprimé sur la facture (virement + IBAN, LCR, chèque…), changeable par la Compta. Fiche tiers :
+  un onglet « Compta » avec les infos comptables (comptes, mode, délai, RIB) pour les exports EBP puis Pennylane.
+- **Client bloqué** : se facture normalement (livré → attente CMR → à facturer). Le blocage ne vaut que pour une **nouvelle**
+  commande ; les anciennes restent comme elles sont. Un chauffeur, correspondant ou sous-traitant bloqué n'est pas refusé
+  dans un groupage. Débloquer : Compta ou Secrétariat. Fusion avec une fiche bloquée : la fiche gardée est bloquée,
+  avec un avertissement.
+- **Claude** ne passe jamais un dossier en « livré » : c'est manuel (possible même sans CMR).
+
 ## 16. Ce qu'il regarde (pilotage)
 
 - ✅ **Métrages, lots, CA.** (Cf. repères de rentabilité en CA par jour ouvré.)

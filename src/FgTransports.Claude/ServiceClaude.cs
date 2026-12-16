@@ -132,7 +132,7 @@ public sealed class ServiceClaude(Base b)
             sens = (await dep.SensAsync()).Select(x => new { code = x.Code, libelle = x.Libelle }),
             services = (await dep.ServicesAsync()).Select(x => new { code = x.Code, libelle = x.Libelle }),
             emballages = (await dep.EmballagesAsync()).Select(x => new { code = x.Code, libelle = x.Libelle }),
-            statuts_manuels = (await dep.StatutsAsync()).Where(s => s.Manuel).Select(x => new { code = x.Code, libelle = x.Libelle }),
+            statuts_manuels = (await dep.StatutsAsync()).Where(s => s.Manuel && !s.MarqueLivre).Select(x => new { code = x.Code, libelle = x.Libelle }),
         });
     }
 
@@ -167,6 +167,8 @@ public sealed class ServiceClaude(Base b)
         var s = (await new DepotDossiers(b).StatutsAsync()).Where(x => x.Manuel)
                     .FirstOrDefault(x => Egal(x.Code, statut) || Egal(x.Libelle, statut))
                 ?? throw new ErreurMetier($"Statut « {statut} » inconnu ou non modifiable à la main. Voir listes_de_choix.");
+        // Passer un dossier en livré reste manuel (décision du 16/12/2026) : la base le refuse aussi.
+        if (s.MarqueLivre) throw new ErreurMetier($"Claude ne passe pas un dossier en « {s.Libelle} » : c'est à faire à la main dans FG Transports.");
         await new DepotDossiers(b).PoserStatutAsync(d.Id, s.Id);
         return $"Dossier {d.Numero} : statut « {s.Libelle} ».";
     }

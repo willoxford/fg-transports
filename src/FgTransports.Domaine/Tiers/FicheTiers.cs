@@ -63,7 +63,7 @@ public sealed class FicheTiers
     /// <summary>Les CMR partent dans un mail à part, à l'adresse de contact (sinon avec la facture, à l'adresse de facturation).</summary>
     public bool CmrMailSepare { get; set; }
 
-    public int DelaiPaiementJours { get; set; } = 0;   // 0 = paiement à réception de facture
+    public int DelaiPaiementJours { get; set; } = 30;   // 30 jours date de facture pour tous (la loi) ; 0 = à réception
     /// <summary>Régime de TVA : vide = déduit du pays et du n° de TVA ; sinon FRANCE, UE ou HORS_UE.</summary>
     public string? RegimeTva { get; set; }
     public bool FinDeMois { get; set; }

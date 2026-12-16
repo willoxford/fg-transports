@@ -141,8 +141,8 @@ public class RepriseTiersExportTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
             Assert.True((bool)alpha.ref_facture_obligatoire);
             Assert.True((bool)alpha.actif);
             Assert.False((bool)alpha.bloque);
-            Assert.Equal(30, (int)alpha.delai_paiement_jours);
-            Assert.True((bool)alpha.fin_de_mois);
+            Assert.Equal(30, (int)alpha.delai_paiement_jours);     // 30 jours date de facture pour tous :
+            Assert.False((bool)alpha.fin_de_mois);                // le délai Winfret (« fin de mois ») n'est pas repris
             Assert.Equal("CHQ", (string)alpha.mode);
             Assert.Equal("Quai n°3", (string)alpha.info_documents);
 

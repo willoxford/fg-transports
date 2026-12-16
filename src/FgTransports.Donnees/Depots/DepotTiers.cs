@@ -246,6 +246,11 @@ public sealed class DepotTiers(Base b)
         => b.EnTransactionAsync(async (c, tx) => (IReadOnlyList<ResultatFusion>)(await c.QueryAsync<ResultatFusion>(
             "select table_nom as table, lignes from fg.fusionner_tiers(@conserveId, @absorbeId)", new { conserveId, absorbeId }, tx)).AsList());
 
+    /// <summary>Codes des fiches bloquées parmi celles données (avertissement avant une fusion).</summary>
+    public Task<IReadOnlyList<string>> CodesBloquesAsync(IReadOnlyCollection<long> ids)
+        => b.AvecConnexionAsync(async c => (IReadOnlyList<string>)(await c.QueryAsync<string>(
+            "select code from fg.tiers where bloque and id = any(@ids) order by code", new { ids = ids.ToArray() })).AsList());
+
     /// <summary>
     /// Fusionne un groupe de doublons en une seule opération : soit toutes les fiches sont rattachées à la fiche gardée,
     /// soit aucune (un groupe ne reste jamais fusionné à moitié).

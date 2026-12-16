@@ -402,8 +402,9 @@ public sealed partial class AnalyseExport
         var memo = Texte(l, "Memo_Interne");
         // Remarque d'état d'un tiers non bloqué (ex. « PAS D ECHANGE PALETTE ») : gardée dans le mémo interne.
         if (!bloque && etat is not null) memo = memo is null ? $"État Winfret : {etat}" : $"{memo}\nÉtat Winfret : {etat}";
-        var (modeC, joursC, finMoisC) = Reglement(Texte(l, "Mode_ReglC"));
-        var (modeF, joursF, _) = Reglement(Texte(l, "Mode_ReglF"));
+        // Seul le moyen de paiement est repris : le délai est de 30 jours date de facture pour tous (décision du 16/12/2026).
+        var (modeC, _, _) = Reglement(Texte(l, "Mode_ReglC"));
+        var (modeF, _, _) = Reglement(Texte(l, "Mode_ReglF"));
 
         _fiches[code] = new LigneSource
         {
@@ -419,12 +420,12 @@ public sealed partial class AnalyseExport
             ["est_donneur_ordre"] = Oui(l, "DO"), ["est_sous_traitant"] = Oui(l, "Fournisseur"),
             ["est_chauffeur"] = Oui(l, "Chauffeur"), ["est_correspondant"] = Oui(l, "Correspondant"),
             ["ref_facture_obligatoire"] = Oui(l, "Ref_Sur_Facture"),
-            ["mode_reglement"] = modeC, ["delai_paiement_jours"] = joursC, ["fin_de_mois"] = finMoisC,
+            ["mode_reglement"] = modeC,
             ["compte_auxiliaire_client"] = Texte(l, "cpt_Cauxil"), ["compte_auxiliaire_fournisseur"] = Texte(l, "cpt_Fauxil"),
             ["bloque"] = bloque, ["motif_blocage"] = bloque ? etat : null,
             ["hayon_defaut"] = Oui(l, "Tiers_Hayon"), ["palettes_europe_defaut"] = Oui(l, "Tiers_PalEur"), ["adr_defaut"] = Oui(l, "Marchandises_ADR"),
             ["service_defaut"] = Texte(l, "Service_Pdf"),
-            ["mode_reglement_fournisseur"] = modeF, ["delai_paiement_fournisseur_jours"] = joursF,
+            ["mode_reglement_fournisseur"] = modeF,
         };
         // Une colonne absente du fichier (export réglé autrement, autre version de Winfret) ne change rien à la fiche :
         // sans cela, une case absente serait lue « non » et, par exemple, débloquerait tous les tiers.
@@ -440,11 +441,11 @@ public sealed partial class AnalyseExport
         ("siren", "Siren"), ("tva_intra", "NTVA"), ("memo_interne", "Memo_Interne"), ("info_documents", "Memo_BL"),
         ("est_donneur_ordre", "DO"), ("est_sous_traitant", "Fournisseur"), ("est_chauffeur", "Chauffeur"),
         ("est_correspondant", "Correspondant"), ("ref_facture_obligatoire", "Ref_Sur_Facture"),
-        ("mode_reglement", "Mode_ReglC"), ("delai_paiement_jours", "Mode_ReglC"), ("fin_de_mois", "Mode_ReglC"),
+        ("mode_reglement", "Mode_ReglC"),
         ("compte_auxiliaire_client", "cpt_Cauxil"), ("compte_auxiliaire_fournisseur", "cpt_Fauxil"),
         ("bloque", "Fiche_Bloque"), ("motif_blocage", "Fiche_Bloque"),
         ("hayon_defaut", "Tiers_Hayon"), ("palettes_europe_defaut", "Tiers_PalEur"), ("adr_defaut", "Marchandises_ADR"),
-        ("service_defaut", "Service_Pdf"), ("mode_reglement_fournisseur", "Mode_ReglF"), ("delai_paiement_fournisseur_jours", "Mode_ReglF"),
+        ("service_defaut", "Service_Pdf"), ("mode_reglement_fournisseur", "Mode_ReglF"),
     ];
 
     /// <summary>Colonnes de l'export des tiers attendues mais absentes du fichier (affichées dans le résumé).</summary>
