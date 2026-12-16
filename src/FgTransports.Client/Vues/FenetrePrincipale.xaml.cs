@@ -368,6 +368,24 @@ public partial class FenetrePrincipale : Window
         else Notifications.Afficher("Ouvrez d'abord une liste (Tiers, Journal) pour l'exporter.");
     }
 
+    /// <summary>« Colonnes » : ajuste les largeurs de toutes les listes visibles de l'onglet affiché.</summary>
+    private void AjusterColonnes_Click(object sender, RoutedEventArgs e)
+    {
+        var grilles = Onglets.SelectedContent is DependencyObject racine ? GrillesVisibles(racine).ToList() : [];
+        if (grilles.Count == 0) { Notifications.Afficher("Ouvrez d'abord une liste (Dossiers, À facturer, Tiers…)."); return; }
+        foreach (var g in grilles) g.AjusterColonnes();
+    }
+
+    private static IEnumerable<Controles.GrilleTableur> GrillesVisibles(DependencyObject parent)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var enfant = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (enfant is Controles.GrilleTableur g) { if (g.IsVisible) yield return g; continue; }
+            foreach (var x in GrillesVisibles(enfant)) yield return x;
+        }
+    }
+
     private void NouveauDossier_Executed(object sender, ExecutedRoutedEventArgs e) => NouveauDossier_Click(sender, e);
     private void NouveauDossier_Click(object sender, RoutedEventArgs e) => CreerDossier();
 

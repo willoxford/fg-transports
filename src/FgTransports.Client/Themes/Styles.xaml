@@ -487,6 +487,11 @@
         </Setter>
     </Style>
 
+    <!-- Rangées de champs (barres de filtres…) : tout est centré en hauteur sur la même ligne. -->
+    <Style TargetType="WrapPanel">
+        <Setter Property="c:CentrageVertical.Actif" Value="True" />
+    </Style>
+
     <!-- ============================== Listes façon tableur ============================== -->
     <Style TargetType="DataGrid">
         <Setter Property="AutoGenerateColumns" Value="False" />

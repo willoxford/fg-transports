@@ -117,6 +117,23 @@ public class GrilleTableur : DataGrid
             Notifications.Afficher("Modèle de la liste enregistré pour vous.");
     }
 
+    /// <summary>
+    /// « Ajuster les colonnes » (retour de test, 16/12/2026) : chaque colonne visible prend la largeur de son contenu
+    /// (en-tête et lignes affichées), puis la place libre de la liste est répartie entre elles. Seules les largeurs
+    /// changent : l'ordre et l'emplacement des colonnes restent tels quels. Rien n'est enregistré (« Enregistrer le modèle »).
+    /// </summary>
+    public void AjusterColonnes()
+    {
+        var visibles = Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
+        if (visibles.Count == 0 || !IsLoaded) return;
+        foreach (var c in visibles) c.Width = DataGridLength.Auto;
+        UpdateLayout();
+        var largeurs = visibles.Select(c => Domaine.Ecrans.LargeurColonnes.Contenu(c.ActualWidth)).ToList();
+        var disponible = ActualWidth - SystemParameters.VerticalScrollBarWidth - BorderThickness.Left - BorderThickness.Right - 4;
+        var finales = Domaine.Ecrans.LargeurColonnes.Repartir(largeurs, disponible);
+        for (var i = 0; i < visibles.Count; i++) visibles[i].Width = new DataGridLength(finales[i]);
+    }
+
     private void RetablirDisposition()
     {
         if (_dispositionParDefaut is not null) Appliquer(_dispositionParDefaut);
@@ -152,6 +169,7 @@ public class GrilleTableur : DataGrid
         menu.Items.Add(Element($"Regrouper par « {colonne.Header} »", () => Regrouper(colonne), !string.IsNullOrEmpty(colonne.SortMemberPath)));
         menu.Items.Add(Element("Retirer les regroupements", () => Items.GroupDescriptions.Clear(), Items.GroupDescriptions.Count > 0));
         menu.Items.Add(new Separator());
+        menu.Items.Add(Element("Ajuster la largeur des colonnes", AjusterColonnes));
         menu.Items.Add(Element("Enregistrer le modèle (pour moi)", () => _ = EnregistrerDispositionAsync(), NomDisposition is not null));
         menu.Items.Add(Element("Revenir à la disposition d'origine", RetablirDisposition));
         entete.ContextMenu = menu;

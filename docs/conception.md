@@ -518,6 +518,15 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.48.0 (sans migration — retours de test du 16/12/2026)
+- `GrilleTableur.AjusterColonnes` : largeur `Auto` sur les colonnes visibles, mesure, puis `LargeurColonnes`
+  (Domaine/Ecrans, testé) borne chaque colonne (40–360 px) et répartit la place libre au prorata. Bouton « Colonnes »
+  de la barre d'outils (toutes les grilles visibles de l'onglet), menu Fichier et menu des en-têtes. Rien n'est
+  enregistré automatiquement : la disposition reste celle du modèle de l'utilisateur.
+- `CentrageVertical.Actif` (propriété attachée), posée par le style implicite de `WrapPanel` : les enfants à
+  l'alignement vertical par défaut (étiré) sont centrés ; un alignement choisi dans l'écran est respecté.
+- `ListeDossiers` : `CellStyle` sans cadre sur la case active, sélection d'un bleu un peu plus franc sur toute la ligne.
+
 ### Version 1.47.0 (sans migration — nouvelle présentation des documents)
 - Maquettes refaites par Ludovic (avec ChatGPT) et validées le 16/12/2026 pour l'étiquette, la facture / l'avoir, la
   relance, la confirmation d'affrètement et le récapitulatif palettes. CMR (document réglementé, maquette avec textes

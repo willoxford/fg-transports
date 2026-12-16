@@ -66,6 +66,20 @@
                     <MenuItem x:Name="MenuSupprimer" Header="Supprimer…" Click="Supprimer_Click" Foreground="{StaticResource Danger}" />
                 </ContextMenu>
             </c:GrilleTableur.ContextMenu>
+            <!-- Retour de test (16/12/2026) : un clic surligne toute la ligne du dossier, pas la case seule. -->
+            <c:GrilleTableur.CellStyle>
+                <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                    <Style.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="#BFD6F2" />
+                            <Setter Property="BorderBrush" Value="#BFD6F2" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </c:GrilleTableur.CellStyle>
             <c:GrilleTableur.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>

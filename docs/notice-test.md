@@ -803,3 +803,11 @@ Rien ne change dans les écrans habituels. À vérifier :
    Pliez la feuille dans une enveloppe à fenêtre : l'adresse du client doit apparaître dans la fenêtre.
 5. Imprimez une lettre de relance et un récapitulatif palettes Europe : « Total dû » et le solde sont encadrés en gros.
 6. La CMR et le manifeste de groupage sont les mêmes qu'avant.
+
+48. COLONNES, SÉLECTION, BARRES DE FILTRES (version 1.48.0)
+1. « Mettre à jour », puis ouvrez « À facturer » : cliquez sur « Colonnes » dans la barre d'outils. Les colonnes
+   s'élargissent à leur contenu et occupent toute la largeur ; leur ordre ne change pas. Même chose sur Dossiers, Tiers…
+2. Ajustez une colonne à la main, puis clic droit sur un en-tête › « Enregistrer le modèle (pour moi) » ; fermez et
+   rouvrez l'onglet : vos largeurs sont gardées.
+3. Onglet Dossiers : cliquez sur une case : toute la ligne du dossier est surlignée, sans cadre autour de la case.
+4. Barre Période / Utilisateur / Agence / Tiers : tous les libellés et champs sont alignés au milieu, à la même hauteur.

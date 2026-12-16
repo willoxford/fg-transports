@@ -56,6 +56,7 @@
                 <MenuItem Header="Tout enregistrer" InputGestureText="Ctrl+Maj+S" Click="ToutEnregistrer_Click" />
                 <Separator />
                 <MenuItem x:Name="MenuExport" Header="Exporter la liste vers Excel" Click="Export_Click" />
+                <MenuItem Header="Ajuster la largeur des colonnes" Click="AjusterColonnes_Click" />
                 <Separator />
                 <MenuItem x:Name="MenuSauvegarder" Header="Sauvegarder la base maintenant" Click="SauvegarderMaintenant_Click" />
                 <MenuItem Header="Paramétrer mon compte…" Click="ParametrerCompte_Click" />
@@ -128,6 +129,8 @@
                 <Button Style="{StaticResource BoutonBarre}" Tag="&#xE721;" Content="Rechercher" Click="Rechercher_Click" ToolTip="Ctrl+K" />
                 <Button Style="{StaticResource BoutonBarre}" Tag="&#xE72C;" Content="Actualiser" Click="Actualiser_Click" ToolTip="F5" />
                 <Button x:Name="BarreExport" Style="{StaticResource BoutonBarre}" Tag="&#xE9F9;" Content="Excel" Click="Export_Click" ToolTip="Exporter la liste affichée vers Excel" />
+                <Button Style="{StaticResource BoutonBarre}" Tag="&#xE9A6;" Content="Colonnes" Click="AjusterColonnes_Click"
+                        ToolTip="Ajuster la largeur des colonnes de la liste affichée à leur contenu, en utilisant toute la place (l'ordre des colonnes ne change pas). Pour garder ces largeurs : clic droit sur un en-tête › Enregistrer le modèle." />
                 <Border Width="1" Background="{StaticResource BordureBarre}" Margin="6,6" />
                 <Button x:Name="BarreSauvegarde" Style="{StaticResource BoutonBarre}" Tag="&#xE896;" Content="Sauvegarder" Click="SauvegarderMaintenant_Click" ToolTip="Copie de sécurité de la base, sans bloquer personne" />
                 <Button x:Name="BarreParametres" Style="{StaticResource BoutonBarre}" Tag="&#xE713;" Content="Paramètres" Click="OuvrirParametres_Click" />
