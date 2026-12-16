@@ -518,6 +518,13 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.46.0 (migration 0053 — onglet Compta réservé)
+- Droit `tiers.compta` (Compta et Secrétariat d'office, réglable par type de compte). Déclencheur `b_compta_droit`
+  (`tiers_compta_droit`) : pour une session du logiciel sans ce droit, refus (FG001) de tout changement des délais,
+  fin de mois, modes de règlement, régime de TVA et comptes client / fournisseur ; à la création, seules les valeurs de
+  départ (30 jours, rien d'autre) passent. Un texte vide vaut « rien ». La reprise et la fusion ne sont pas concernées.
+- `FenetreTiers` : `ContenuCompta` grisé et `BandeauCompta` affiché sans le droit (`Droits.TiersCompta`).
+
 ### Version 1.45.0 (migration 0052 — réponses de Ludovic à l'audit n°6)
 - **Client bloqué** : `v_a_facturer` n'a plus l'anomalie « Client bloqué » (le blocage ne concerne que les nouvelles
   commandes). `dossier_tiers_bloques` : à la création, les 5 tiers sont contrôlés ; en modification, seuls donneur d'ordre,

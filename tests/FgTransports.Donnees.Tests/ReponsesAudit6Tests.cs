@@ -159,4 +159,39 @@ public class ReponsesAudit6Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         await e.Dossiers().PoserStatutAsync(d.Id, livre);
         Assert.NotNull(Valeur<DateTime?>("select livre_le from fg.dossiers where id = @Id", d));
     }
+
+    // ------------------------------------------------------------------ onglet Compta : Compta et Secrétariat seulement
+
+    [Fact]
+    public async Task Seules_la_compta_et_le_secretariat_modifient_l_onglet_compta()
+    {
+        await using var e = await _bdd.ConnecterAsync("exploit");
+        await using var c = await _bdd.ConnecterAsync("compta");
+        // L'exploitation crée un tiers (valeurs de départ) et modifie le reste de la fiche, comptes vides compris.
+        var id = await Tiers(e, "R6CPT" + Hasard());
+        var fiche = (await new DepotTiers(e).LireAsync(id))!;
+        fiche.Telephone = "05 56 00 00 00";
+        fiche.CompteGeneralClient = "";
+        await new DepotTiers(e).ModifierAsync(fiche);
+
+        // Mais pas le délai ni les comptes.
+        fiche = (await new DepotTiers(e).LireAsync(id))!;
+        fiche.DelaiPaiementJours = 45;
+        var ex = await Assert.ThrowsAsync<ErreurMetier>(() => new DepotTiers(e).ModifierAsync(fiche));
+        Assert.Contains("Compta et le Secrétariat", ex.Message);
+        var n = new FgTransports.Domaine.Tiers.FicheTiers { Code = "R6CPN" + Hasard(), RaisonSociale = "X", CodePostal = "33000", Ville = "Bordeaux",
+            PaysCode = "FR", CompteAuxiliaireClient = "411X" };
+        await Assert.ThrowsAsync<ErreurMetier>(() => new DepotTiers(e).CreerAsync(n));
+
+        // La Compta, oui.
+        fiche = (await new DepotTiers(c).LireAsync(id))!;
+        fiche.DelaiPaiementJours = 45;
+        fiche.CompteAuxiliaireClient = "411R6";
+        await new DepotTiers(c).ModifierAsync(fiche);
+        Assert.Equal(45, Valeur<int>("select delai_paiement_jours from fg.tiers where id = @id", new { id }));
+        Assert.Equal(1, Valeur<long>("""
+            select count(*) from fg.types_compte_droits d join fg.types_compte t on t.id = d.type_compte_id
+             where d.droit_code = 'tiers.compta' and t.nom = 'Secrétariat'
+            """));
+    }
 }

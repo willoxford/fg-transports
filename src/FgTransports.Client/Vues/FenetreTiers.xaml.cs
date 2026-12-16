@@ -217,6 +217,10 @@ public partial class FenetreTiers : Window, IEnregistrable
             var contenu = t.Content is ScrollViewer sv ? sv.Content : t.Content;
             if (contenu is UIElement u) u.IsEnabled = !_lectureSeule;
         }
+        // Onglet Compta : droit à part (Compta et Secrétariat par défaut), contrôlé aussi par la base.
+        var peutCompta = _ctx is not null && _ctx.Droits.A(Droits.TiersCompta);
+        ContenuCompta.IsEnabled = peutCompta && !_lectureSeule;
+        BandeauCompta.Visibility = peutCompta ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private static FicheTiers Copier(FicheTiers f) => JsonSerializer.Deserialize<FicheTiers>(JsonSerializer.Serialize(f))!;

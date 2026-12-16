@@ -784,3 +784,11 @@ Rien ne change dans les écrans habituels. À vérifier :
    à 15, rouge à 30, rouge foncé à 45). Les couleurs se changent dans Paramètres › Paramètres divers.
 8. Si Claude est branché : demandez-lui de passer un dossier en livré. Il doit refuser ; vous, vous pouvez le faire à la main.
 
+46. ONGLET COMPTA RÉSERVÉ (version 1.46.0)
+1. « Mettre à jour », puis connectez-vous avec un compte Exploitation (par exemple JORDAN) : ouvrez une fiche tiers,
+   onglet « Compta » : un bandeau jaune dit « Consultation seule » et les champs sont grisés. Le reste de la fiche se
+   modifie comme avant, et on peut créer un tiers.
+2. Avec un compte Compta (COLINE) ou Secrétariat : l'onglet « Compta » se modifie (délai, mode de règlement, comptes).
+3. Administration › Droits : le droit « Modifier les informations comptables d'un tiers (onglet Compta) » est coché pour
+   la Compta et le Secrétariat ; vous pouvez le donner à un autre type de compte.
+

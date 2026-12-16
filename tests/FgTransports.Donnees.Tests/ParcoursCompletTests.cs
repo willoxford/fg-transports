@@ -40,14 +40,14 @@ public class ParcoursCompletTests(BaseDeTest bdd, ITestOutputHelper sortie)
         await using var c = await bdd.ConnecterAsync("compta");
         var hasard = new Random(2026);
 
-        // ------------------------------------------------------------ tiers
+        // ------------------------------------------------------------ tiers (délais de paiement : posés par la Compta)
         var clients = new List<long>
         {
-            await Tiers(e, "PCGIR33MER", "Mérignac", "33700", t => { t.EstDonneurOrdre = true; t.DelaiPaiementJours = 30; }),
-            await Tiers(e, "PCATL33BOR", "Bordeaux", "33000", t => { t.EstDonneurOrdre = true; t.DelaiPaiementJours = 45; }),
+            await Tiers(c, "PCGIR33MER", "Mérignac", "33700", t => { t.EstDonneurOrdre = true; t.DelaiPaiementJours = 30; }),
+            await Tiers(c, "PCATL33BOR", "Bordeaux", "33000", t => { t.EstDonneurOrdre = true; t.DelaiPaiementJours = 45; }),
             await Tiers(e, "PCNOR59LIL", "Lille", "59000", t => { t.EstDonneurOrdre = true; }),
-            await Tiers(e, "PCVIN33LIB", "Libourne", "33500", t => { t.EstDonneurOrdre = true; t.DelaiPaiementJours = 60; }),
-            await Tiers(e, "PCBEL00BRU", "Bruxelles", "1000", t => { t.EstDonneurOrdre = true; t.PaysCode = "BE"; t.TvaIntra = "BE0123456789"; t.DelaiPaiementJours = 30; }),
+            await Tiers(c, "PCVIN33LIB", "Libourne", "33500", t => { t.EstDonneurOrdre = true; t.DelaiPaiementJours = 60; }),
+            await Tiers(c, "PCBEL00BRU", "Bruxelles", "1000", t => { t.EstDonneurOrdre = true; t.PaysCode = "BE"; t.TvaIntra = "BE0123456789"; t.DelaiPaiementJours = 30; }),
         };
         var expediteurs = new[]
         {
