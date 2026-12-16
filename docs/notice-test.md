@@ -916,3 +916,6 @@ Rien ne change dans les écrans habituels. À vérifier :
 3. Dans « Palettes à vérifier », videz une case et validez : le message « tapez un nombre » apparaît.
 4. Dans un dossier, changez l'article d'une ligne : la TVA suit le nouvel article.
 5. Paramétrage > Types de compte : décochez « Actif » sur le dernier type administrateur : c'est refusé.
+6. Débranchez le câble réseau (ou coupez le Wi-Fi) puis enregistrez un dossier : message clair « La connexion au serveur
+   a été perdue… ». Sur votre PC de test, la base est locale : l'essai ne vaut qu'au passage au serveur.
+7. « Mettre à jour » sans internet : le message arrive en 20 secondes au plus.

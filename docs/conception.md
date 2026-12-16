@@ -530,6 +530,11 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
 - Client : `Telephonie.ModeleSur` (liste blanche de schémas d'URL), `FichiersJoints.NomSur` (noms réservés Windows,
   120 caractères), export ZIP écrit en `.en-cours` puis renommé, `SignaturesCmr` calé sur les traits imprimés,
   `PdfTraceur`/`TraceurWpf` réduisent la police jusqu'à 60 % pour faire tenir un texte.
+- Audit complet (`AUDIT.md`) : `JournalTechnique` (Donnees ; un fichier par mois, 6 mois) alimenté par `Dialogues.Erreur`,
+  `UnobservedTaskException`, `AppDomain.UnhandledException` et `TraductionErreurs`. `Base` traduit toute `NpgsqlException`
+  (connexion perdue → `ErreurMetier("RESEAU")`) ; 40001 / 40P01 / 55P03 → message « un collègue modifiait… ».
+  `Telephonie.ModeleSur` : liste blanche de schémas. `GardeFousDepotTests` vérifie les règles du dépôt ; `.editorconfig`
+  et `dotnet format whitespace --verify-no-changes` en intégration continue.
 
 ### Version 1.56.0 (debug n°36 et n°37, migration 0058)
 - `fg.degrouper_dossier(dossier)` (security definer, droit `groupages.modifier`) : rassemble les étapes groupées du
