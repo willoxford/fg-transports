@@ -885,5 +885,11 @@ Rien ne change dans les écrans habituels. À vérifier :
 3. Imprimez une CMR avec « ajuster à la page » (page un peu réduite) : elle est lue comme une CMR à taille réelle.
 4. Écrivez un 4 dont la queue descend sous la case : la case part en vérification (« écriture qui dépasse sous la
    case »).
-5. Dites-moi si une croix « X » dans une case veut dire 0 palette : pour l'instant elle part en vérification.
+5. Une croix « X » dans une case : voir §54.
+
+54. UNE CROIX DANS UNE CASE PALETTES VAUT 0 (version 1.54.0)
+1. « Mettre à jour ». Imprimez une CMR sans palettes, tracez une croix bien nette dans « Rendues à l'expéditeur »,
+   scannez-la, « Ranger les CMR scannées » : la case vaut 0, sans vérification.
+2. Tracez une croix vite et de travers : la case part dans « Palettes à vérifier », 0 souvent déjà proposé.
+3. Sur une CMR où FG a imprimé 26, tracez une croix sur le 26 : la case part en vérification (rature).
 

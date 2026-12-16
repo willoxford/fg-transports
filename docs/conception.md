@@ -518,6 +518,15 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.54.0 (une croix dans une case palettes vaut 0, sans migration)
+- `LecteurChiffres.Croix` = classe 11 (réseau 784-256-128-12) ; `entrainer_chiffres.py` génère des croix à la main
+  (`Croix()`, 4 styles) et un chiffre recouvert d'une croix reste « pas un chiffre ». Seuil 0,98 : 97,9 % des croix
+  lues sûres ; chiffres pris pour une croix sûre : 0,02 % (MNIST), 0 (stylo).
+- `PalettesCmr.DeciderCase` : croix seule, sans nombre imprimé → 0 sûr si ≥ 0,98, sinon doute avec 0 proposé ; tout
+  autre signe non chiffre (classe ≥ 10) → doute. Tests : décision, et croix écrites sur une CMR scannée.
+- Essai d'un apprentissage avec des croix « < » croisées près d'un bout : les vraies croix devenaient « croix »
+  (≈ 0,8–0,9, donc doute) mais trois cases chiffrées sûres repassaient en doute : non retenu.
+
 ### Version 1.53.0 (lecture des palettes réglée sur de vraies CMR scannées, sans migration)
 - `PalettesCmr.Caler` : chaque case est recalée sur ses propres traits (haut du bandeau, haut et bas de la case, bords
   gauche et droit) dans une fenêtre autour de la position attendue ; l'échelle d'impression en sort (≈ 0,96 quand

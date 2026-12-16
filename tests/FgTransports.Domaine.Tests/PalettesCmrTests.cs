@@ -231,7 +231,7 @@ public class PalettesCmrTests
         Assert.Equal("rature ou signe illisible", PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.PasUnChiffre)], null), null).Doute);
         // Croix seule = 0 palette ; croix incertaine, ou sur une case où FG a imprimé un nombre : doute.
         Assert.Equal(new ValeurPalette(0, true, null), PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix)], null), null));
-        Assert.False(PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix, 0.9f)], null), null).Sure);
+        Assert.Equal(new ValeurPalette(0, false, "croix peu nette (0 proposé)"), PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix, 0.9f)], null), null));
         Assert.False(PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix), C(36, 4)], null), null).Sure);
         Assert.False(PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix)], null), 26).Sure);
         Assert.Equal("nombre trop long", PalettesCmr.DeciderCase(new([C(26, 1), C(29.5, 2), C(33, 3)], null), null).Doute);

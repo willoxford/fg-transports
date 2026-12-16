@@ -90,8 +90,8 @@ public static class PalettesCmr
         var n = nombres[0];
         // Une croix seule, nette, dans une case sans nombre imprimé : 0 palette (réponse de Ludovic). Sur un nombre
         // imprimé, c'est une rature : doute.
-        if (n.Count == 1 && n[0].Classe == LecteurChiffres.Croix && n[0].Probabilite >= ConfianceMin && imprime is null or 0)
-            return new ValeurPalette(0, true, null);
+        if (n.Count == 1 && n[0].Classe == LecteurChiffres.Croix && imprime is null or 0)
+            return n[0].Probabilite >= ConfianceMin ? new ValeurPalette(0, true, null) : new ValeurPalette(0, false, "croix peu nette (0 proposé)");
         if (n.Any(x => x.Classe >= LecteurChiffres.PasUnChiffre)) return new ValeurPalette(imprime, false, "rature ou signe illisible");
         if (n.Count > 2) return new ValeurPalette(Proposition(n), false, "nombre trop long");
         if (n.Any(x => x.Probabilite < ConfianceMin)) return new ValeurPalette(Proposition(n), false, "chiffre mal formé");
