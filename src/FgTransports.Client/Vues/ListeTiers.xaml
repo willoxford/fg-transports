@@ -42,6 +42,8 @@
                 <ContextMenu>
                     <MenuItem Header="Modifier" Click="Modifier_Click" InputGestureText="F2" />
                     <MenuItem Header="Dupliquer" Click="Dupliquer_Click" InputGestureText="Ctrl+D" />
+                    <MenuItem Header="Appeler le téléphone" Click="Appeler_Click" />
+                    <MenuItem Header="Appeler le portable" Click="AppelerPortable_Click" />
                     <MenuItem x:Name="MenuFusion" Header="Fusionner les deux tiers sélectionnés…" Click="Fusionner_Click" />
                     <MenuItem Header="Exporter vers Excel" Click="Export_Click" />
                     <Separator />

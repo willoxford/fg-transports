@@ -75,6 +75,7 @@ public static class DescripteursTables
             new("societe_id", "Société", TypeColonne.Reference, TableReference: "societes", ColonneReference: "raison_sociale", Largeur: 160),
             new("telephone", "Téléphone", Largeur: 120),
             new("email", "E-mail", Largeur: 200),
+            new("adresse_facturation_electronique", "Adresse électronique de facturation", Largeur: 220),
             Ordre, Actif,
         ], "ordre, code", "Nos agences (Mazères, Lesquin). Chacune est liée à sa fiche tiers."),
 

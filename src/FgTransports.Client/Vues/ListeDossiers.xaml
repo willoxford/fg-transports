@@ -98,6 +98,13 @@
                 <DataGridTextColumn Header="Coût" Binding="{Binding TotalAchat, StringFormat=N2}" SortMemberPath="TotalAchat" Width="75" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Marge" Binding="{Binding Marge, StringFormat=N2}" SortMemberPath="Marge" Width="75" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                 <DataGridTextColumn Header="Poste" Binding="{Binding Poste}" SortMemberPath="Poste" Width="80" />
+                <DataGridTextColumn Header="Confirmé par" Binding="{Binding ConfirmationPar}" SortMemberPath="ConfirmationPar" Width="85">
+                    <DataGridTextColumn.CellStyle>
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+                            <Setter Property="ToolTip" Value="{Binding ConfirmationInfo}" />
+                        </Style>
+                    </DataGridTextColumn.CellStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Archivé" Binding="{Binding ArchiveAffiche}" SortMemberPath="Archive" Width="70" />
                 <DataGridTextColumn x:Name="ColonneDateC" Header="Date_C" Binding="{Binding CreeLeLocal, StringFormat=dd/MM/yyyy HH:mm}" SortMemberPath="CreeLe" Width="110" />
                 <DataGridTextColumn Header="Service" Binding="{Binding Service}" SortMemberPath="Service" Width="90" />

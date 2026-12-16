@@ -845,3 +845,16 @@ Rien ne change dans les écrans habituels. À vérifier :
    « Anomalie CMR » remplie.
 5. Rescannez-la avec les deux signatures : elle est rangée et l'anomalie disparaît. Ou sélectionnez la page en anomalie
    et « Ranger quand même » après l'avoir regardée.
+
+51. NOUVEAUTÉS DE WINFRET V.6 REPRISES (version 1.51.0)
+1. « Mettre à jour ». Ouvrez la fiche d'un client, onglet « Dématérialisation » : l'état dit « Prêt pour la facture
+   électronique » ou ce qui manque. Effacez son SIREN : l'état passe en orange « SIREN manquant ».
+2. Menu Tiers › « Contrôle des SIREN (facture électronique) » : la liste des fiches à corriger. Double-cliquez une
+   ligne, corrigez le SIREN, enregistrez : la ligne disparaît.
+3. Fiche d'un tiers avec un téléphone : cliquez ☎. Webex doit proposer l'appel (la première fois, Windows peut demander
+   quel logiciel utiliser : choisissez Webex). Liste des tiers : clic droit › « Appeler le téléphone ».
+4. Menu Facturation › « Exporter les documents d'une période… » : prenez le mois dernier, cochez « CMR signée »,
+   Exporter, enregistrez le ZIP. Ouvrez-le : un dossier par sorte de document, chaque fichier commence par le n° du
+   dossier.
+5. Envoyez une confirmation d'affrètement par mail depuis un dossier. Onglet Dossiers : la colonne « Confirmé par »
+   donne votre nom (la date est dans l'infobulle).

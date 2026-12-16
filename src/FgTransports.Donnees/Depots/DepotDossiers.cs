@@ -50,6 +50,10 @@ public sealed class DossierLigne
     public bool Archive { get; set; }
     public DateTime? ArchiveLe { get; set; }
     public string? ArchivePar { get; set; }
+    /// <summary>Utilisateur qui a envoyé (mail, impression, PDF) la dernière confirmation d'affrètement.</summary>
+    public string? ConfirmationPar { get; set; }
+    public DateTime? ConfirmationLe { get; set; }
+    public string? ConfirmationInfo => ConfirmationLe is { } q ? $"Dernière confirmation d'affrètement envoyée par {ConfirmationPar} le {q.ToLocalTime():dd/MM/yyyy HH:mm}" : null;
     public string ArchiveAffiche => Archive ? "Archivé" : "";
     public DateTime? ArchiveLeLocal => ArchiveLe?.ToLocalTime();
 
@@ -165,8 +169,14 @@ public sealed class DepotDossiers(Base b)
                d.date_livraison, d.quantite, d.poids_kg, d.ml, ep.code as enlevement_par, lp.code as livraison_par,
                s.libelle as statut_libelle, s.couleur as statut_couleur, d.total_vente, d.total_achat, u.login as poste, d.cree_par, d.cree_le,
                sv.code as service, se.code as sens, d.agence_id, d.facturable, d.verrouille, d.enl_on_truck, d.liv_on_truck,
-               ar.id is not null as archive, ar.cree_le as archive_le, ua.login as archive_par
+               ar.id is not null as archive, ar.cree_le as archive_le, ua.login as archive_par,
+               cf.par as confirmation_par, cf.le as confirmation_le
           from fg.dossiers d
+          -- Nouveauté Winfret V.6 n°14 : qui a envoyé la dernière confirmation d'affrètement (un aperçu n'est pas un envoi).
+          left join lateral (select uc.login as par, i.cree_le as le
+                               from fg.impressions i left join fg.utilisateurs uc on uc.id = i.cree_par
+                              where i.objet_type = 'dossiers' and i.objet_id = d.id and i.document = 'CONFIRMATION' and i.mode <> 'APERCU'
+                              order by i.id desc limit 1) cf on true
           left join fg.dossiers_archives ar on ar.dossier_id = d.id
           left join fg.utilisateurs ua on ua.id = ar.cree_par
           left join fg.tiers o on o.id = d.donneur_ordre_id

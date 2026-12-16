@@ -61,3 +61,9 @@ Ces fonctions existent désormais dans Winfret : les reprendre reste dans la rè
 5. Contrôle DREAL déjà vécu, avec des archives papier en secours : n°09 reste utile mais passe après n°13.
 
 Ordre révisé : n°06, n°14, n°13 (Webex), n°09, puis n°01 selon la réponse sur les boîtes mail.
+
+## Réalisé (version 1.51.0)
+
+Ludovic a validé (« Lancer les quatre ») : n°06 (préparation facture électronique), n°14 (« Confirmé par »), n°13 (appel
+en un clic, Webex) et n°09 (export des documents d'une période, en ZIP). Restent à décider : n°01 (de quelle boîte mail
+partent factures et confirmations), n°02, n°11.

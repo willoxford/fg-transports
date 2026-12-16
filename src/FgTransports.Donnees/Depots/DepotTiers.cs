@@ -69,6 +69,8 @@ public sealed class DepotTiers(Base b)
         ("horaires", nameof(FicheTiers.Horaires)), ("contact", nameof(FicheTiers.Contact)),
         ("info_documents", nameof(FicheTiers.InfoDocuments)), ("info_infobulle", nameof(FicheTiers.InfoInfobulle)),
         ("memo_interne", nameof(FicheTiers.MemoInterne)),
+        ("demat_adresse_vente", nameof(FicheTiers.DematAdresseVente)), ("demat_adresse_achat", nameof(FicheTiers.DematAdresseAchat)),
+        ("hors_reforme", nameof(FicheTiers.HorsReforme)), ("hors_reforme_motif", nameof(FicheTiers.HorsReformeMotif)),
         ("est_donneur_ordre", nameof(FicheTiers.EstDonneurOrdre)), ("est_sous_traitant", nameof(FicheTiers.EstSousTraitant)),
         ("est_chauffeur", nameof(FicheTiers.EstChauffeur)), ("est_correspondant", nameof(FicheTiers.EstCorrespondant)),
         ("est_agence", nameof(FicheTiers.EstAgence)),
@@ -106,6 +108,32 @@ public sealed class DepotTiers(Base b)
 
     public Task<TiersLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<TiersLigne>(SqlListe + " where t.id = @id", new { id }));
+
+    /// <summary>
+    /// Nouveauté Winfret V.6 n°06 (« DEMAT : ANOMALIE SIREN ») : clients et sous-traitants actifs dont le SIREN manque ou
+    /// est faux pour la facture électronique (règle dans <see cref="Domaine.Tiers.Dematerialisation"/>).
+    /// </summary>
+    public async Task<IReadOnlyList<AnomalieSiren>> AnomaliesSirenAsync()
+    {
+        var l = await b.AvecConnexionAsync(c => c.QueryAsync<AnomalieSiren>(
+            """
+            select id, code, raison_sociale, pays_code, siren, tva_intra, hors_reforme,
+                   coalesce(nullif(btrim(demat_adresse_vente), ''), nullif(btrim(demat_adresse_achat), '')) as adresse_electronique,
+                   concat_ws(' / ', case when est_donneur_ordre then 'Client' end,
+                             case when est_sous_traitant and not est_chauffeur and not est_agence then 'Sous-traitant' end) as role
+              from fg.tiers
+             where actif and fusionne_dans_id is null
+               and (est_donneur_ordre or (est_sous_traitant and not est_chauffeur and not est_agence))
+             order by code
+            """));
+        var r = new List<AnomalieSiren>();
+        foreach (var t in l)
+        {
+            t.Anomalie = Domaine.Tiers.Dematerialisation.Anomalie(t.PaysCode, t.Siren, t.TvaIntra, t.HorsReforme, t.AdresseElectronique) ?? "";
+            if (t.Anomalie.Length > 0) r.Add(t);
+        }
+        return r;
+    }
 
     public Task<FicheTiers?> LireAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<FicheTiers>("select * from fg.tiers where id = @id", new { id }));
@@ -323,4 +351,19 @@ public sealed class DepotTiers(Base b)
                         ?? throw new ConflitModificationException("Les lignes de préfacturation de ce tiers", null, null);
             }
         });
+}
+
+/// <summary>Un tiers à corriger avant la facture électronique.</summary>
+public sealed class AnomalieSiren
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = "";
+    public string? RaisonSociale { get; set; }
+    public string? PaysCode { get; set; }
+    public string? Siren { get; set; }
+    public string? TvaIntra { get; set; }
+    public bool HorsReforme { get; set; }
+    public string? AdresseElectronique { get; set; }
+    public string? Role { get; set; }
+    public string Anomalie { get; set; } = "";
 }

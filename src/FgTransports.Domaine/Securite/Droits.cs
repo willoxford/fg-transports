@@ -15,6 +15,7 @@ public static class Droits
     public const string TiersRib = "tiers.rib";
     public const string TiersBloquer = "tiers.bloquer";
     public const string TiersCompta = "tiers.compta";
+    public const string DocumentsExporter = "documents.exporter";
     public const string ParametresModifier = "parametres.modifier";
     public const string UtilisateursGerer = "utilisateurs.gerer";
     public const string JournalConsulter = "journal.consulter";

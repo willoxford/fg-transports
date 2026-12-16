@@ -1,0 +1,28 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreControleSiren"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:FgTransports.Client.Controles"
+        Title="Contrôle des SIREN (facture électronique)" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="1000" Height="600" WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="16">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8"
+                   Text="Clients et sous-traitants français dont le SIREN manque ou est faux : la plateforme de facture électronique ne pourrait pas les trouver. Double-cliquez une ligne pour ouvrir la fiche et corriger le SIREN (onglet Général) ou cocher « hors réforme » (onglet Dématérialisation). C'est une alerte : rien n'est bloqué." />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Actualiser" Click="Actualiser_Click" />
+                <Button Content="Fermer" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <TextBlock x:Name="Resume" VerticalAlignment="Center" FontWeight="SemiBold" />
+        </DockPanel>
+        <c:GrilleTableur x:Name="Grille" NomDisposition="controle-siren" TitreExport="Anomalies SIREN" MouseDoubleClick="Grille_DoubleClick">
+            <c:GrilleTableur.Columns>
+                <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="90" />
+                <DataGridTextColumn Header="Raison sociale" Binding="{Binding RaisonSociale}" Width="230" />
+                <DataGridTextColumn Header="Rôle" Binding="{Binding Role}" Width="130" />
+                <DataGridTextColumn Header="SIREN" Binding="{Binding Siren}" Width="110" />
+                <DataGridTextColumn Header="N° TVA" Binding="{Binding TvaIntra}" Width="130" />
+                <DataGridTextColumn Header="Anomalie" Binding="{Binding Anomalie}" Width="*" Foreground="{StaticResource Alerte}" />
+            </c:GrilleTableur.Columns>
+        </c:GrilleTableur>
+    </DockPanel>
+</Window>

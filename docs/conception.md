@@ -518,6 +518,19 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.51.0 (migration 0056 — nouveautés Winfret V.6 n°06, 09, 13, 14)
+- n°06 : `tiers.demat_adresse_vente/achat`, `hors_reforme`, `hors_reforme_motif` (onglet « Dématérialisation ») ;
+  `agences.adresse_facturation_electronique` (descripteur Agences). Règle `Domaine.Tiers.Dematerialisation.Anomalie`
+  (testée : étranger et hors réforme exclus, SIREN manquant / clé fausse / fictif / différent de la TVA, une adresse
+  électronique suffit si le SIREN manque). `DepotTiers.AnomaliesSirenAsync` + `FenetreControleSiren`.
+- n°09 : `DepotExportDocuments` (catégories de `fg.documents` + PDF émis de `fg.factures`), noms par
+  `Domaine.Systeme.ExportDocuments` (un sous-dossier par catégorie, jamais d'écrasement), sortie ZIP, fichiers
+  introuvables listés dans LISEZ-MOI.txt. Droit `documents.exporter` (Compta, Secrétariat, Direction) vérifié en base par
+  `fg.noter_export_documents`, qui écrit le journal (objet « documents », opération EXPORT).
+- n°13 : `Domaine.Systeme.Telephonie` (numéro réduit aux chiffres, lien selon `telephonie.lien`, « tel:{numero} » par
+  défaut) ; `Services.Appel` ouvre le lien par Windows. Paramètre `telephonie.actif`.
+- n°14 : `DossierLigne.ConfirmationPar/Le` : dernière ligne `fg.impressions` CONFIRMATION hors APERCU (jointure latérale).
+
 ### Version 1.50.0 (migration 0055 — avoirs par ligne, signatures CMR)
 - `factures_lignes.ligne_origine_id` : une ligne d'avoir pointe la ligne qu'elle crédite. `fg.ligne_facture_creditee`
   (les anciens avoirs, sans lien, sont lus par dossier). `fg.avoir_sur_lignes` (cœur, non accordé à fg_app) ;

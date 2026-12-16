@@ -37,6 +37,12 @@ public sealed class FicheTiers
     public string? InfoInfobulle { get; set; }
     public string? MemoInterne { get; set; }
 
+    // Facture électronique (nouveauté Winfret V.6 n°06)
+    public string? DematAdresseVente { get; set; }
+    public string? DematAdresseAchat { get; set; }
+    public bool HorsReforme { get; set; }
+    public string? HorsReformeMotif { get; set; }
+
     public bool EstDonneurOrdre { get; set; }
     public bool EstSousTraitant { get; set; }
     public bool EstChauffeur { get; set; }

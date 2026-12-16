@@ -81,6 +81,7 @@
                 <MenuItem Header="Nouveau tiers" Click="NouveauTiers_Click" />
                 <MenuItem Header="Rechercher (dossiers et tiers)" InputGestureText="Ctrl+K" Click="Rechercher_Click" />
                 <MenuItem x:Name="MenuFusion" Header="Fusionner deux tiers…" Click="Fusion_Click" />
+                <MenuItem x:Name="MenuControleSiren" Header="Contrôle des SIREN (facture électronique)…" Click="ControleSiren_Click" />
             </MenuItem>
             <MenuItem Header="F_acturation">
                 <MenuItem x:Name="MenuAttenteCmr" Header="En attente de CMR" Click="OuvrirAttenteCmr_Click" />
@@ -90,6 +91,7 @@
                 <MenuItem x:Name="MenuReglements" Header="Règlements clients" Click="OuvrirReglements_Click" />
                 <Separator />
                 <MenuItem x:Name="MenuGrilles" Header="Grilles tarifaires…" Click="OuvrirGrilles_Click" />
+                <MenuItem x:Name="MenuExportDocuments" Header="Exporter les documents d'une période…" Click="ExportDocuments_Click" />
             </MenuItem>
             <MenuItem x:Name="MenuStatistiques" Header="_Statistiques">
                 <MenuItem x:Name="MenuStatsClients" Header="CA et marge par client" Click="StatsClients_Click" />

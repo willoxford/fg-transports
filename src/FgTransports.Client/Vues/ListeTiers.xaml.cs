@@ -236,6 +236,19 @@ public partial class ListeTiers : UserControl
             Notifications.Afficher($"Tiers {t.Code} supprimé.");
         });
     }
+
+    private void Appeler_Click(object sender, RoutedEventArgs e) => _ = AppelerAsync(false);
+    private void AppelerPortable_Click(object sender, RoutedEventArgs e) => _ = AppelerAsync(true);
+
+    private async Task AppelerAsync(bool portable)
+    {
+        if (_ctx is null || Courant is not { } l) return;
+        await Dialogues.EssayerAsync(async () =>
+        {
+            var t = await _ctx.Tiers.LireAsync(l.Id);
+            await Services.Appel.AppelerAsync(_ctx, portable ? t?.Portable : t?.Telephone);
+        });
+    }
 }
 
 /// <summary>Commande qui exécute une action (pour les raccourcis clavier).</summary>
@@ -244,4 +257,5 @@ public sealed class CommandeSimple(Action action) : ICommand
     public event EventHandler? CanExecuteChanged { add { } remove { } }
     public bool CanExecute(object? parameter) => true;
     public void Execute(object? parameter) => action();
+
 }

@@ -103,6 +103,7 @@ public partial class FenetrePrincipale : Window
         if (ctx.Droits.A(Droits.FournisseursConsulter)) OngletFournisseurs.Content = _fournisseurs = new EcranFournisseurs(ctx);
         else { OngletFournisseurs.Visibility = Visibility.Collapsed; MenuFournisseurs.Visibility = Visibility.Collapsed; }
 
+        MenuExportDocuments.Visibility = ctx.Droits.A(Droits.DocumentsExporter) ? Visibility.Visible : Visibility.Collapsed;
         MenuGrilles.Visibility = ctx.Droits.A(Droits.DossiersConsulter) || ctx.Droits.A(Droits.TarifsGerer) ? Visibility.Visible : Visibility.Collapsed;
         if (ctx.Droits.A(Droits.StatistiquesConsulter) || ctx.Droits.A(Droits.StatistiquesAdr))
         {
@@ -340,6 +341,8 @@ public partial class FenetrePrincipale : Window
 
     private void Accueil_Click(object sender, RoutedEventArgs e) => Onglets.SelectedItem = OngletAccueil;
     private void OuvrirTiers_Click(object sender, RoutedEventArgs e) => OuvrirTiers();
+    private void ExportDocuments_Click(object sender, RoutedEventArgs e) { if (_ctx is not null) new FenetreExportDocuments(_ctx) { Owner = this }.ShowDialog(); }
+    private void ControleSiren_Click(object sender, RoutedEventArgs e) { if (_ctx is not null) new FenetreControleSiren(_ctx) { Owner = this }.Show(); }
     private void NouveauTiers_Click(object sender, RoutedEventArgs e) => NouveauTiers();
     private void OuvrirParametres_Click(object sender, RoutedEventArgs e) { if (_parametres is not null) Onglets.SelectedItem = OngletParametres; }
 

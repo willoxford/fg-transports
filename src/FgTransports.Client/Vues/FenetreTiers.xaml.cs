@@ -250,6 +250,7 @@ public partial class FenetreTiers : Window, IEnregistrable
 
     private void MettreAJourEntete()
     {
+        MettreAJourDemat();
         BoutonVoirDossiers.IsEnabled = _fiche.Id != 0;
         TitreFiche.Text = _fiche.Id == 0
             ? "Nouveau tiers"
@@ -640,5 +641,23 @@ public partial class FenetreTiers : Window, IEnregistrable
         if (_cleOuverte is { } k && Ouvertes.TryGetValue(k, out var g) && g == this) Ouvertes.Remove(k);
         if (_ctx is not null && _fiche.Id != 0)
             try { await _ctx.Systeme.FermerFicheAsync("tiers", _fiche.Id); } catch { }
+    }
+
+    private async void Appeler_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null) return;
+        var numero = (sender as FrameworkElement)?.Tag as string == "Portable" ? _fiche.Portable : _fiche.Telephone;
+        await Services.Appel.AppelerAsync(_ctx, numero);
+    }
+
+    private void Demat_LostFocus(object sender, RoutedEventArgs e) => MettreAJourDemat();
+
+    /// <summary>Nouveauté Winfret V.6 n°06 : la fiche est-elle prête pour la facture électronique ?</summary>
+    private void MettreAJourDemat()
+    {
+        var anomalie = Domaine.Tiers.Dematerialisation.Anomalie(_fiche.PaysCode, _fiche.Siren, _fiche.TvaIntra, _fiche.HorsReforme,
+            _fiche.DematAdresseVente ?? _fiche.DematAdresseAchat);
+        EtatDemat.Text = anomalie ?? (_fiche.HorsReforme ? "Hors réforme" : "Prêt pour la facture électronique");
+        EtatDemat.Foreground = (System.Windows.Media.Brush)FindResource(anomalie is null ? "Succes" : "Alerte");
     }
 }

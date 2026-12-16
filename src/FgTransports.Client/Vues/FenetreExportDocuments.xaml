@@ -1,0 +1,47 @@
+<Window x:Class="FgTransports.Client.Vues.FenetreExportDocuments"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Exporter les documents d'une période" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="20">
+        <TextBlock Text="Exporter les documents d'une période" Style="{StaticResource TitreSection}" />
+        <TextBlock Foreground="{StaticResource TexteDiscret}" TextWrapping="Wrap" Margin="0,4,0,12"
+                   Text="Tous les documents choisis de la période partent dans un seul fichier ZIP, rangés par sorte de document, chaque fichier précédé de son n° de dossier ou de facture. Exemples : les CMR signées pour un contrôle DREAL, les factures fournisseurs pour le comptable." />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Du" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <DatePicker x:Name="Du" Width="125" />
+            <TextBlock Text="au" VerticalAlignment="Center" Margin="12,0,6,0" />
+            <DatePicker x:Name="Au" Width="125" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <RadioButton x:Name="SurDossier" Content="Date du dossier (livraison) ou de la facture" IsChecked="True" Margin="0,0,16,0" />
+            <RadioButton Content="Date d'ajout du document" />
+        </StackPanel>
+        <DockPanel Margin="0,0,0,4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Tout cocher" Click="ToutCocher_Click" Margin="0,0,6,0" />
+                <Button Content="Tout décocher" Click="ToutDecocher_Click" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="Documents à exporter" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </DockPanel>
+        <Border BorderBrush="{StaticResource Bordure}" BorderThickness="1">
+            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="6,4">
+                    <CheckBox x:Name="FacturesClients" Content="Factures et avoirs clients (PDF émis)" Margin="0,2" />
+                    <ItemsControl x:Name="Categories">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Libelle}" IsChecked="{Binding Coche, Mode=TwoWay}" Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <TextBlock x:Name="Etat" Foreground="{StaticResource TexteDiscret}" Margin="0,8,0,0" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="BoutonExporter" Content="Exporter…" Style="{StaticResource BoutonPrincipal}" Click="Exporter_Click" IsDefault="True" Margin="0,0,8,0" />
+            <Button Content="Fermer" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>
