@@ -173,11 +173,13 @@ public sealed class DepotPalettes(Base b)
             join fg.dossiers d on d.id = a.dossier_id
             left join fg.tiers t on t.id = d.donneur_ordre_id
             left join fg.palettes_mouvements m on m.dossier_id = a.dossier_id
+            -- Retour de debug n°37 : un dossier archivé n'apparaît plus nulle part, sauf dans la liste des dossiers.
+            where not exists (select 1 from fg.dossiers_archives x where x.dossier_id = a.dossier_id)
             order by a.cree_le, d.numero
             """))).AsList();
 
     public Task<int> NombreAVerifierAsync()
-        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select count(*)::int from fg.palettes_a_verifier"));
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select count(*)::int from fg.palettes_a_verifier a where not exists (select 1 from fg.dossiers_archives x where x.dossier_id = a.dossier_id)"));
 
     /// <summary>Valide un lot vérifié à la main : la grille du dossier prend ces valeurs, le lot sort de la liste.</summary>
     public Task ValiderAVerifierAsync(PalettesAVerifier a, int chargees, int rendues, int livrees, int recues)

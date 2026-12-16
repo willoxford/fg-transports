@@ -899,3 +899,12 @@ Rien ne change dans les écrans habituels. À vérifier :
 2. Même essai avec une marchandise dont l'emballage n'a pas de métrage (colis…) : le métrage tapé reste.
 3. Changez la quantité d'une ligne de palettes : le métrage se recalcule, comme avant.
 
+56. ENLEVER DE TOUS LES GROUPAGES, DOSSIERS ARCHIVÉS (version 1.56.0)
+1. « Mettre à jour ». Prenez un dossier mis dans un ou plusieurs groupages. Clic droit dessus dans la liste des
+   dossiers > « Enlever de tous les groupages… » : la fenêtre « Attention » liste ses groupages. Validez : il revient
+   « à grouper » dans les plannings, les groupages ne le contiennent plus.
+2. Sélectionnez deux dossiers (Ctrl+clic) puis clic droit : « Enlever de tous les groupages… » est grisé.
+3. Archivez un dossier qui est dans « Palettes à vérifier » : il en sort, le compteur baisse.
+4. Scannez la CMR d'un dossier archivé et « Ranger les CMR scannées » : la page reste « à ranger à la main » avec
+   « le dossier … est archivé ».
+5. Le dossier archivé reste dans la liste des dossiers et s'ouvre normalement.

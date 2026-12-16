@@ -45,7 +45,7 @@ public partial class ListeDossiers : UserControl
         BoutonAjouter.IsEnabled = BoutonDupliquer.IsEnabled = ctx.Droits.A(Droits.DossiersCreer);
         BoutonStatut.IsEnabled = MenuStatut.IsEnabled = ctx.Droits.A(Droits.DossiersStatut);
         BoutonExport.IsEnabled = ctx.Droits.A(Droits.ExportExcel);
-        MenuInserer.Visibility = ctx.Droits.A(Droits.GroupagesModifier) ? Visibility.Visible : Visibility.Collapsed;
+        MenuInserer.Visibility = MenuDegrouper.Visibility = ctx.Droits.A(Droits.GroupagesModifier) ? Visibility.Visible : Visibility.Collapsed;
         BoutonArchiver.Visibility = MenuArchiver.Visibility = ctx.Droits.A(Droits.DossiersArchiver) ? Visibility.Visible : Visibility.Collapsed;
         BoutonSupprimer.Visibility = MenuSupprimer.Visibility = ctx.Droits.A(Droits.DossiersSupprimer) ? Visibility.Visible : Visibility.Collapsed;
         ctx.AbonnerTable("dossiers", async ch => await AppliquerChangementsAsync(ch));
@@ -299,7 +299,34 @@ public partial class ListeDossiers : UserControl
             m.Click += async (_, _) => await PoserStatutAsync(statut);
             MenuStatut.Items.Add(m);
         }
+        // Retour de debug n°36 : un seul dossier à la fois, jamais plusieurs (trop risqué).
+        MenuDegrouper.IsEnabled = Grille.SelectedItems.Count == 1;
         _ = RemplirInsererAsync();
+    }
+
+    /// <summary>
+    /// Retour de debug n°36 : enlève le dossier de tous ses groupages, après une confirmation qui les nomme.
+    /// Un seul dossier à la fois.
+    /// </summary>
+    private async void Degrouper_Click(object sender, RoutedEventArgs e)
+    {
+        if (_ctx is null || !_ctx.Droits.A(Droits.GroupagesModifier)) return;
+        var sel = Grille.SelectedItems.OfType<DossierLigne>().ToList();
+        if (sel.Count != 1) { Dialogues.Info("Sélectionnez un seul dossier : on ne l'enlève des groupages qu'un dossier à la fois."); return; }
+        var d = sel[0];
+        IReadOnlyList<EtapeGroupageDossier> etapes = [];
+        if (!await Dialogues.EssayerAsync(async () => etapes = await _ctx.Groupages.GroupagesDuDossierAsync(d.Id))) return;
+        var groupes = etapes.Where(x => x.GroupageId is not null).ToList();
+        if (groupes.Count == 0) { Dialogues.Info($"Le dossier {d.Numero} n'est dans aucun groupage."); return; }
+        var liste = string.Join("\n", groupes.Select(x => $"  • {x.Groupage} ({x.Nature.ToLowerInvariant()})").Distinct());
+        if (!Dialogues.Confirmer($"Attention : êtes-vous sûr de vouloir enlever le dossier {d.Numero} de tous ses groupages ?\n\n{liste}\n\n" +
+                                 "Le dossier revient « à grouper » dans les plannings. Le chauffeur que ces groupages avaient mis sur le dossier est retiré.",
+                                 "Enlever de tous les groupages")) return;
+        var n = 0;
+        if (!await Dialogues.EssayerAsync(async () => n = await _ctx.Groupages.RetirerDossierAsync(d.Id))) return;
+        Notifications.Afficher(n == 0 ? $"Le dossier {d.Numero} n'était plus dans aucun groupage."
+                                      : $"Dossier {d.Numero} enlevé de tous ses groupages ({n} étape(s)).");
+        await ChargerAsync();
     }
 
     /// <summary>Retour de test n°31 : insérer les dossiers choisis dans un groupage ouvert, sans ouvrir chaque commande.</summary>
@@ -385,7 +412,8 @@ public partial class ListeDossiers : UserControl
         var sel = Grille.SelectedItems.OfType<DossierLigne>().Where(d => !d.Archive).ToList();
         if (sel.Count == 0) { Dialogues.Info("Sélectionnez les dossiers à archiver (Ctrl+clic pour en prendre plusieurs, Ctrl+A pour toute la liste)."); return; }
         var quoi = sel.Count == 1 ? $"le dossier {sel[0].Numero}" : $"les {sel.Count} dossiers sélectionnés";
-        if (!Dialogues.Confirmer($"Archiver {quoi} ?\n\nIls disparaîtront des plannings. Ils ne sont ni groupés, ni modifiés, ni changés de statut, " +
+        if (!Dialogues.Confirmer($"Archiver {quoi} ?\n\nIls disparaîtront des plannings et de tous les autres écrans (palettes à vérifier, arrivages, " +
+                                 "facturation, rangement des CMR…). Ils ne sont ni groupés, ni modifiés, ni changés de statut, " +
                                  "et restent dans la liste des dossiers.\nPour les remettre dans les plannings : Paramètres > Dossiers archivés.",
                                  "Archiver des dossiers")) return;
         var n = 0;

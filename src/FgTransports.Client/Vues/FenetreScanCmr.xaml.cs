@@ -117,7 +117,7 @@ public partial class FenetreScanCmr : Window
         var dossiers = await new DepotScansCmr(_ctx!.Base).DossiersAsync(pages.Select(p => p.Numero).OfType<string>().Distinct().ToList());
         foreach (var p in pages)
         {
-            if (p.Numero is { } num && dossiers.TryGetValue(num, out var d))
+            if (p.Numero is { } num && dossiers.TryGetValue(num, out var d) && !d.Archive)
             {
                 p.DossierId = d.Id; p.Client = d.Client; p.Statut = d.Statut;
                 p.Etat = p.EnAnomalie ? "Anomalie" : "À ranger";
@@ -131,7 +131,11 @@ public partial class FenetreScanCmr : Window
             {
                 p.DossierId = null; p.Client = null; p.Statut = null;
                 p.Etat = "À ranger à la main";
-                if (p.Numero is not null) p.Detail = $"le dossier {p.Numero} n'existe pas";
+                // Retour de debug n°37 : un dossier archivé n'apparaît plus nulle part ; sa CMR n'y est pas rangée.
+                if (p.Numero is not null)
+                    p.Detail = dossiers.TryGetValue(p.Numero, out var archive) && archive.Archive
+                        ? $"le dossier {p.Numero} est archivé : la CMR n'y est pas rangée"
+                        : $"le dossier {p.Numero} n'existe pas";
             }
         }
     }

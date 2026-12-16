@@ -3,7 +3,7 @@ using Dapper;
 namespace FgTransports.Donnees.Depots;
 
 /// <summary>Dossier trouvé pour une page de CMR scannée.</summary>
-public sealed record DossierPourCmr(long Id, string Numero, string? Client, string? Statut, bool DejaUneCmr, bool Facture);
+public sealed record DossierPourCmr(long Id, string Numero, string? Client, string? Statut, bool DejaUneCmr, bool Facture, bool Archive = false);
 
 /// <summary>
 /// Rangement des CMR scannées : quels numéros sont des dossiers, et pose de la page sur le dossier comme « CMR signée »
@@ -23,7 +23,8 @@ public sealed class DepotScansCmr(Base b)
             """
             select d.id, d.numero, t.code as client, s.libelle as statut,
                    exists (select 1 from fg.documents x where x.objet_type = 'dossiers' and x.objet_id = d.id and x.categorie_id = @categorie) as deja_une_cmr,
-                   d.facture_le is not null as facture
+                   d.facture_le is not null as facture,
+                   exists (select 1 from fg.dossiers_archives a where a.dossier_id = d.id) as archive
               from fg.dossiers d
               left join fg.tiers t on t.id = d.donneur_ordre_id
               left join fg.statuts s on s.id = d.statut_id

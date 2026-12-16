@@ -250,6 +250,13 @@ public sealed class DepotGroupages(Base b)
     public Task RetirerAsync(IReadOnlyCollection<long> etapes)
         => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.degrouper(@etapes)", new { etapes = etapes.ToArray() }));
 
+    /// <summary>
+    /// Retour de debug n°36 : enlève un dossier de tous ses groupages d'un coup. Renvoie le nombre d'étapes retirées
+    /// (0 : le dossier n'était dans aucun groupage).
+    /// </summary>
+    public Task<int> RetirerDossierAsync(long dossierId)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.degrouper_dossier(@dossierId)", new { dossierId }));
+
     /// <summary>Enregistre l'ordre d'enlèvement et l'ordre de livraison des étapes (après glisser-déposer).</summary>
     public Task OrdonnerAsync(IReadOnlyList<long> etapesDansLOrdre, bool livraison)
         => b.EnTransactionAsync(async (c, tx) =>
@@ -277,6 +284,8 @@ public sealed class DepotGroupages(Base b)
               left join fg.tiers x on x.id = d.destinataire_id
               left join fg.sens s on s.id = g.sens_id
              where g.nature = 'TRACTION'
+               -- Retour de debug n°37 : un dossier archivé n'apparaît plus nulle part, sauf dans la liste des dossiers.
+               and not exists (select 1 from fg.dossiers_archives a where a.dossier_id = d.id)
                and coalesce(g.date_arrivee, g.date_depart, g.cree_le) >= @du and coalesce(g.date_arrivee, g.date_depart, g.cree_le) < @au
                and (@agenceId::bigint is null or s.agence_livraison_id = @agenceId
                     or g.destinataire_id = (select tiers_id from fg.agences where id = @agenceId))

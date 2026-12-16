@@ -518,6 +518,16 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.56.0 (debug n°36 et n°37, migration 0058)
+- `fg.degrouper_dossier(dossier)` (security definer, droit `groupages.modifier`) : rassemble les étapes groupées du
+  dossier, appelle `fg.degrouper` (mêmes effets : chauffeur posé par le groupage retiré), écrit `DEGROUPAGE` au journal
+  du dossier, renvoie le nombre d'étapes. `DepotGroupages.RetirerDossierAsync`. Menu de la liste des dossiers, actif
+  seulement avec une ligne sélectionnée, confirmation qui nomme les groupages.
+- Dossiers archivés (`fg.dossiers_archives`) exclus en plus de : `DepotPalettes.AVerifierAsync` / `NombreAVerifierAsync`,
+  `DepotGroupages.ArrivagesAsync`. `DossierPourCmr.Archive` : l'écran de rangement des CMR traite un dossier archivé
+  comme introuvable, avec le motif. Restent visibles exprès : factures émises et fournisseurs reçues (`v_achats` pour
+  les lignes déjà rattachées), soldes et historique palettes, statistiques, recherche globale.
+
 ### Version 1.55.0 (debug n°35 — métrage tapé à la main, sans migration)
 - `FenetreDossier.SynchroniserLignes` (appelé à chaque enregistrement) : après la validation de la case en cours,
   recalcul éventuel si les lignes ont changé, puis `MetrageTape` : `ml_force` = « le métrage affiché n'est pas celui du
