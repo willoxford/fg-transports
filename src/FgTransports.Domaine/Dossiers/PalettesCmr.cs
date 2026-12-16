@@ -5,7 +5,7 @@ namespace FgTransports.Domaine.Dossiers;
 /// <param name="Droite">Bord droit, en mm depuis le bord gauche de la case.</param>
 /// <param name="Haut">Haut, en mm sur la page (CMR remise à l'endroit).</param>
 /// <param name="Hauteur">Hauteur en mm.</param>
-/// <param name="Classe">Chiffre lu (0–9) ou <see cref="LecteurChiffres.PasUnChiffre"/>.</param>
+/// <param name="Classe">Chiffre lu (0–9), <see cref="LecteurChiffres.PasUnChiffre"/> ou <see cref="LecteurChiffres.Croix"/>.</param>
 /// <param name="Probabilite">Confiance du lecteur (0–1).</param>
 /// <param name="ProbabiliteDirecte">Probabilité de la classe sur l'image telle quelle (sans les vues tournées ou inclinées) :
 /// sert à reconnaître le nombre imprimé par FG, petit et net, que les vues déformées abîment.</param>
@@ -88,7 +88,11 @@ public static class PalettesCmr
         var nombres = Grouper(restants);
         if (nombres.Count > 1) return new ValeurPalette(Proposition(nombres[^1]), false, "plusieurs nombres écrits");
         var n = nombres[0];
-        if (n.Any(x => x.Classe == LecteurChiffres.PasUnChiffre)) return new ValeurPalette(imprime, false, "rature ou signe illisible");
+        // Une croix seule, nette, dans une case sans nombre imprimé : 0 palette (réponse de Ludovic). Sur un nombre
+        // imprimé, c'est une rature : doute.
+        if (n.Count == 1 && n[0].Classe == LecteurChiffres.Croix && n[0].Probabilite >= ConfianceMin && imprime is null or 0)
+            return new ValeurPalette(0, true, null);
+        if (n.Any(x => x.Classe >= LecteurChiffres.PasUnChiffre)) return new ValeurPalette(imprime, false, "rature ou signe illisible");
         if (n.Count > 2) return new ValeurPalette(Proposition(n), false, "nombre trop long");
         if (n.Any(x => x.Probabilite < ConfianceMin)) return new ValeurPalette(Proposition(n), false, "chiffre mal formé");
         var valeur = Proposition(n)!.Value;

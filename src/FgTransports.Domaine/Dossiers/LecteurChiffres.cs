@@ -10,6 +10,9 @@ public static class LecteurChiffres
     /// <summary>Classe « pas un chiffre » : rature, tiret, barre, croix, gribouillis.</summary>
     public const int PasUnChiffre = 10;
 
+    /// <summary>Classe « croix » : un X seul dans une case veut dire 0 palette (réponse de Ludovic).</summary>
+    public const int Croix = 11;
+
     private static readonly Lazy<(float[] W, int Entrees, int Sorties, float[] B)[]> Couches = new(Charger);
 
     private static (float[], int, int, float[])[] Charger()
@@ -29,7 +32,7 @@ public static class LecteurChiffres
         return couches.ToArray();
     }
 
-    /// <summary>Probabilités des 11 classes (0–9, puis « pas un chiffre ») pour une image 28×28 normalisée.</summary>
+    /// <summary>Probabilités des 12 classes (0–9, « pas un chiffre », « croix ») pour une image 28×28 normalisée.</summary>
     public static float[] Probabilites(float[] image28)
     {
         var a = image28;
@@ -57,8 +60,8 @@ public static class LecteurChiffres
 
     /// <summary>
     /// Classe la plus probable et sa probabilité. Le chiffre est relu sous plusieurs formes (tel quel, penché à gauche et
-    /// à droite, incliné, trait épaissi) : la probabilité rendue est la plus faible des relectures pour la classe retenue,
-    /// de sorte qu'un chiffre n'est « sûr » que si toutes les relectures sont d'accord.
+    /// à droite, incliné, trait épaissi) : classe et probabilité sont la moyenne des relectures, de sorte qu'un chiffre
+    /// n'est « sûr » que si les relectures sont d'accord. Probabilité directe : celle de l'image telle quelle.
     /// </summary>
     public static (int Classe, float Probabilite, float ProbabiliteDirecte) Lire(float[,] encre)
     {

@@ -190,7 +190,9 @@ def PasUnChiffre(images):
     elif genre == 2:    # barre penchée « / » nettement inclinée
         a = math.radians(random.choice([1, -1]) * random.uniform(35, 70)); l = random.uniform(25, 40)
         d.line([(42 - l * math.sin(a), 42 + l * math.cos(a)), (42 + l * math.sin(a), 42 - l * math.cos(a))], fill=255, width=ep)
-    elif genre == 3:    # croix
+    elif genre == 3:    # chiffre recouvert d'une croix (une croix seule est la classe 11)
+        base = Image.fromarray(images[random.randrange(len(images))]).resize((84, 84), Image.BILINEAR)
+        im.paste(base); d = ImageDraw.Draw(im)
         d.line([(10, 10), (74, 74)], fill=255, width=ep); d.line([(74, 10), (10, 74)], fill=255, width=ep)
     elif genre == 4:    # gribouillis
         pts = [(random.uniform(5, 79), random.uniform(5, 79)) for _ in range(random.randint(6, 14))]
@@ -217,9 +219,39 @@ X_test = lire_images('t10k-images-idx3-ubyte.gz'); y_test = lire_etiquettes('t10
 UNS = np.nonzero(y_mnist == 1)[0]; SEPTS = np.nonzero(y_mnist == 7)[0]
 UNS_T = np.nonzero(y_test == 1)[0]; SEPTS_T = np.nonzero(y_test == 7)[0]
 
+def Croix():
+    """Croix « X » écrite à la main (classe 11 = 0 palette) : deux traits qui se croisent, droits ou courbes, le
+    croisement n'importe où, parfois avec une petite boucle au bout d'un trait."""
+    im = Image.new('L', (96, 96), 0); d = ImageDraw.Draw(im); ep = random.randint(3, 8)
+    j = lambda v, a=0.18: v + random.uniform(-a, a)
+    genre = random.randrange(4)
+    if genre < 3:
+        cx = random.uniform(0.15, 0.85)   # abscisse du croisement : les traits ne vont pas forcément d'un coin à l'autre
+        t1 = [(j(0.0), j(0.0)), (j(1.0), j(1.0))]; t2 = [(j(1.0), j(0.0)), (j(0.0), j(1.0))]
+        if genre == 1:   # croisement décalé : une branche courte
+            t1 = [(j(cx - 0.35, 0.1), j(0.05)), (j(1.0), j(1.0))]; t2 = [(j(1.0), j(0.0)), (j(cx - 0.35, 0.1), j(0.95))]
+        if genre == 2:   # traits un peu courbes
+            t1 = [t1[0], (j(0.5, 0.1), j(0.5, 0.1)), t1[1]]; t2 = [t2[0], (j(0.5, 0.1), j(0.5, 0.1)), t2[1]]
+        traits = [t1, t2]
+    else:                # croisement décalé, bout du trait en petite boucle (« X » tracé vite)
+        cx = random.uniform(0.15, 0.5)
+        traits = [[(j(cx - 0.3, 0.1), j(0.05)), (j(1.0), j(1.0))],
+                  [(j(1.0), j(0.0)), (j(cx - 0.3, 0.08), j(0.88, 0.06)), (j(cx - 0.32, 0.05), j(1.0, 0.04)), (j(cx - 0.15, 0.05), j(0.97, 0.04))]]
+    larg = random.uniform(0.6, 1.4); pente = random.uniform(-0.3, 0.3)
+    for t in traits:
+        pts = [(18 + 60 * (x * larg - pente * (y - 0.5)), 14 + 64 * y) for x, y in Lisser(t)]
+        d.line(pts, fill=255, width=ep, joint='curve')
+    im = im.rotate(random.uniform(-15, 15), resample=Image.BILINEAR)
+    taille = random.randint(22, 60)
+    im = im.resize((taille, taille), Image.BILINEAR)
+    if random.random() < 0.3: im = im.filter(ImageFilter.GaussianBlur(random.uniform(0.3, 0.8)))
+    a = np.asarray(im, np.float32) / 255.0
+    a[a < 0.12] = 0
+    return Normaliser(a)
+
 def Morceau(args):
     """Une part des exemples (les parts sont construites en parallèle, chacune avec sa graine)."""
-    graine, partie, nb_deformes, nb_imprimes, nb_autres, nb_europeens, nb_stylo = args
+    graine, partie, nb_deformes, nb_imprimes, nb_autres, nb_europeens, nb_stylo, nb_croix = args
     random.seed(graine)
     X, Y = [], []
     if partie == 0:
@@ -236,17 +268,19 @@ def Morceau(args):
         X.append(Deformer(Europeen(X_mnist[i], ch))); Y.append(ch)
     for _ in range(nb_stylo):
         ch = random.randrange(10); X.append(AuStylo(ch)); Y.append(ch)
+    for _ in range(nb_croix):
+        X.append(Croix()); Y.append(11)
     return X, Y
 
-def Construire(nb_deformes, nb_imprimes, nb_autres, nb_europeens, nb_stylo, parts=8):
+def Construire(nb_deformes, nb_imprimes, nb_autres, nb_europeens, nb_stylo, nb_croix, parts=8):
     from multiprocessing import Pool
-    t = [(1000 + k, k, nb_deformes // parts, nb_imprimes // parts, nb_autres // parts, nb_europeens // parts, nb_stylo // parts) for k in range(parts)]
+    t = [(1000 + k, k, nb_deformes // parts, nb_imprimes // parts, nb_autres // parts, nb_europeens // parts, nb_stylo // parts, nb_croix // parts) for k in range(parts)]
     with Pool() as pool: r = pool.map(Morceau, t)
     X = [x for xs, _ in r for x in xs]; Y = [y for _, ys in r for y in ys]
     return np.stack(X).reshape(len(X), 784).astype(np.float32), np.array(Y)
 
 print('construction…', flush=True)
-X, Y = Construire(90000, 15000, 45000, 24000, 60000)
+X, Y = Construire(90000, 15000, 45000, 24000, 60000, 20000)
 Xt = np.stack([Normaliser(x.astype(np.float32) / 255.0) for x in X_test]).reshape(-1, 784)
 Xd = np.stack([Deformer(x) for x in X_test]).reshape(-1, 784)
 Xn = np.stack([PasUnChiffre(X_test) for _ in range(3000)]).reshape(-1, 784)
@@ -254,10 +288,11 @@ ie = [random.choice(UNS_T) for _ in range(1500)] + [random.choice(SEPTS_T) for _
 Xe = np.stack([Deformer(Europeen(X_test[i], int(y_test[i]))) for i in ie]).reshape(-1, 784); ye = y_test[ie]
 random.seed(777)
 ys = np.array([random.randrange(10) for _ in range(5000)]); Xs = np.stack([AuStylo(int(c)) for c in ys]).reshape(-1, 784)
+Xc = np.stack([Croix() for _ in range(3000)]).reshape(-1, 784)
 print('exemples', X.shape, flush=True)
 
-# Réseau : 784 → 256 → 128 → 11 (ReLU), Adam, entropie croisée.
-tailles = [784, 256, 128, 11]
+# Réseau : 784 → 256 → 128 → 12 (ReLU), Adam, entropie croisée. Classes : 0–9, 10 = pas un chiffre, 11 = croix.
+tailles = [784, 256, 128, 12]
 W = [rng.normal(0, math.sqrt(2 / tailles[i]), (tailles[i], tailles[i + 1])).astype(np.float32) for i in range(3)]
 B = [np.zeros(tailles[i + 1], np.float32) for i in range(3)]
 mW = [np.zeros_like(w) for w in W]; vW = [np.zeros_like(w) for w in W]
@@ -291,7 +326,7 @@ for epoque in range(20):
                 M[i] = 0.9 * M[i] + 0.1 * G; V[i] = 0.999 * V[i] + 0.001 * G * G
                 P[i] -= lr * (M[i] / (1 - 0.9 ** pas)) / (np.sqrt(V[i] / (1 - 0.999 ** pas)) + 1e-8)
     def Precision(x, y): return (Probas(Avant(x)[-1]).argmax(1) == y).mean()
-    print(f'époque {epoque}: mnist {Precision(Xt, y_test):.4f}  déformés {Precision(Xd, y_test):.4f}  non-chiffres {Precision(Xn, np.full(len(Xn), 10)):.4f}  1/7 français {Precision(Xe, ye):.4f}  stylo {Precision(Xs, ys):.4f}', flush=True)
+    print(f'époque {epoque}: mnist {Precision(Xt, y_test):.4f}  déformés {Precision(Xd, y_test):.4f}  non-chiffres {Precision(Xn, np.full(len(Xn), 10)):.4f}  1/7 français {Precision(Xe, ye):.4f}  stylo {Precision(Xs, ys):.4f}  croix {Precision(Xc, np.full(len(Xc), 11)):.4f}', flush=True)
 
 # Taux d'erreur parmi les lectures sûres, selon le seuil : c'est ce qui compte (le reste part en « doute »).
 for seuil in (0.9, 0.95, 0.98, 0.99):
@@ -300,6 +335,9 @@ for seuil in (0.9, 0.95, 0.98, 0.99):
         print(f'seuil {seuil} {nom}: sûrs {c.mean():.3f}, erreurs parmi les sûrs {(~ok[c]).mean():.4f}')
     p = Probas(Avant(Xn)[-1]); c = (p.max(1) >= seuil) & (p.argmax(1) < 10)
     print(f'seuil {seuil} non-chiffres lus comme un chiffre sûr : {c.mean():.4f}')
+    p = Probas(Avant(Xc)[-1]); print(f'seuil {seuil} croix lues croix sûres : {((p.max(1) >= seuil) & (p.argmax(1) == 11)).mean():.3f}')
+    for nom, x in (('mnist', Xt), ('stylo', Xs), ('non-chiffres', Xn)):
+        p = Probas(Avant(x)[-1]); print(f'seuil {seuil} {nom} lus croix sûre (= 0 à tort) : {((p.max(1) >= seuil) & (p.argmax(1) == 11)).mean():.4f}')
 
 with open(SORTIE, 'wb') as f:
     f.write(b'FGCH1')

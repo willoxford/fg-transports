@@ -44,6 +44,7 @@ public class PalettesCmrTests
             case '7': L((0, 0), (0.6, 0), (0.2, 1)); break;
             case '8': O(0.1, 0, 0.4, 0.48); O(0.05, 0.48, 0.5, 0.52); break;
             case '9': O(0.05, 0, 0.5, 0.5); L((0.55, 0.25), (0.5, 1)); break;
+            case 'x': L((0.15, 0.05), (0.75, 0.95)); L((0.8, 0.0), (0.05, 1.0)); break;   // croix = 0 palette
         }
     }
 
@@ -228,6 +229,11 @@ public class PalettesCmrTests
         Assert.Equal(new ValeurPalette(12, true, null), PalettesCmr.DeciderCase(new([C(30, 1), C(33.5, 2)], null), null));
         Assert.Equal("chiffre mal formé", PalettesCmr.DeciderCase(new([C(30, 1, 0.95f)], null), null).Doute);
         Assert.Equal("rature ou signe illisible", PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.PasUnChiffre)], null), null).Doute);
+        // Croix seule = 0 palette ; croix incertaine, ou sur une case où FG a imprimé un nombre : doute.
+        Assert.Equal(new ValeurPalette(0, true, null), PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix)], null), null));
+        Assert.False(PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix, 0.9f)], null), null).Sure);
+        Assert.False(PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix), C(36, 4)], null), null).Sure);
+        Assert.False(PalettesCmr.DeciderCase(new([C(30, LecteurChiffres.Croix)], null), 26).Sure);
         Assert.Equal("nombre trop long", PalettesCmr.DeciderCase(new([C(26, 1), C(29.5, 2), C(33, 3)], null), null).Doute);
         Assert.Equal("nombre peu plausible", PalettesCmr.DeciderCase(new([C(30, 8), C(33.5, 8)], null), null).Doute);
         Assert.Equal("plusieurs nombres écrits", PalettesCmr.DeciderCase(new([C(15, 1), C(30, 2)], null), null).Doute);
