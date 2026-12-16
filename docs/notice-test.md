@@ -916,3 +916,14 @@ Rien ne change dans les écrans habituels. À vérifier :
 3. Dans « Palettes à vérifier », videz une case et validez : le message « tapez un nombre » apparaît.
 4. Dans un dossier, changez l'article d'une ligne : la TVA suit le nouvel article.
 5. Paramétrage > Types de compte : décochez « Actif » sur le dernier type administrateur : c'est refusé.
+
+58. TAUX DE TVA DES FACTURES DE SOUS-TRAITANTS RÉGLABLE (version 1.58.0)
+1. « Mettre à jour ». Saisissez la facture d'un sous-traitant français, HT 350,00 : la TVA proposée est 70,00 (20 %),
+   comme avant.
+2. En LUDOVIC : Paramètres → Paramètres divers, groupe Facturation, « Factures sous-traitants : taux de TVA proposé
+   pour un sous-traitant français (%) » : mettez 10. Nouvelle facture, HT 350,00 : TVA proposée 35,00.
+3. Mettez 5,5 : TVA proposée 19,25.
+4. Videz la valeur : aucune TVA n'est proposée ; « Enregistrer » sans taper la TVA demande de l'indiquer (0 s'il n'y
+   en a pas).
+5. Sous-traitant belge (UE) ou suisse : TVA toujours 0, quel que soit le réglage.
+6. Remettez 20 à la fin de l'essai.

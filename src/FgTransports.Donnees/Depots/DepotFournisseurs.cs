@@ -102,6 +102,10 @@ public sealed class DepotFournisseurs(Base b)
     public Task<string> RegimeAsync(long tiersId)
         => b.AvecConnexionAsync(async c => await c.ExecuteScalarAsync<string>("select fg.regime_tva_tiers(@tiersId)", new { tiersId }) ?? "FRANCE");
 
+    /// <summary>Taux de TVA (%) proposé pour un sous-traitant français (paramètre « fournisseurs.taux_tva ») ; null s'il est vide ou illisible.</summary>
+    public async Task<decimal?> TauxTvaAsync()
+        => RegleFournisseurs.LireTaux(await new DepotImpressions(b).ParametreAsync("fournisseurs.taux_tva", ""));
+
     public async Task<int> DelaiJoursAsync()
         => int.TryParse(await new DepotImpressions(b).ParametreAsync("fournisseurs.delai_jours", "30"), out var j) ? j : 30;
 

@@ -26,6 +26,25 @@ public class FournisseursTests(BaseDeTest bdd)
     }
 
     [Fact]
+    public async Task Taux_de_TVA_propose_regle_dans_les_parametres()
+    {
+        await using var c = await bdd.ConnecterAsync("compta");
+        var f = new DepotFournisseurs(c);
+        await using var sa = new NpgsqlConnection(bdd.ChaineAdmin);
+        var avant = await sa.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'fournisseurs.taux_tva'");
+        Assert.Equal("20", avant);   // valeur de départ : comme avant la version 1.58.0
+        try
+        {
+            Assert.Equal(20m, await f.TauxTvaAsync());
+            await sa.ExecuteAsync("update fg.parametres set valeur = '5,5' where cle = 'fournisseurs.taux_tva'");
+            Assert.Equal(5.5m, await f.TauxTvaAsync());
+            await sa.ExecuteAsync("update fg.parametres set valeur = '' where cle = 'fournisseurs.taux_tva'");
+            Assert.Null(await f.TauxTvaAsync());
+        }
+        finally { await sa.ExecuteAsync("update fg.parametres set valeur = @avant where cle = 'fournisseurs.taux_tva'", new { avant }); }
+    }
+
+    [Fact]
     public async Task Attendues_recues_ecart_validation_paiement_litige_export()
     {
         await using var e = await bdd.ConnecterAsync("exploit");

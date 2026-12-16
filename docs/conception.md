@@ -518,6 +518,16 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.58.0 (taux de TVA des factures de sous-traitants réglable, migration 0060)
+- Paramètre `fournisseurs.taux_tva` (groupe Facturation, valeur de départ `20`, `on conflict do nothing`) : taux (%)
+  proposé à la saisie d'une facture de sous-traitant au régime FRANCE. Avant : 20 % écrit dans le code
+  (`RegleFournisseurs.TvaProposee`, argument par défaut).
+- `RegleFournisseurs.LireTaux(string?)` : « 20 », « 5,5 », « 5.5 », « 20 % » ; null si vide, illisible, négatif ou
+  > 100. `TvaProposee(regime, ht, taux?)` : 0 hors FRANCE, HT × taux arrondi au centime (demi vers le haut) sinon,
+  null sans taux (on n'invente pas de taux, comme pour l'aperçu de facture en 1.39.0).
+- `DepotFournisseurs.TauxTvaAsync()` ; `FenetreFactureFournisseur` lit le taux au chargement, laisse la TVA vide s'il
+  n'y en a pas et refuse alors d'enregistrer une facture FRANCE sans TVA tapée (0 accepté).
+
 ### Version 1.57.0 (audit de nuit n°7, migration 0059)
 - `fg.garder_un_type_admin()` : trigger de contrainte différé sur `fg.types_compte`, FG013 s'il ne reste aucun type
   `est_admin` et `actif`.

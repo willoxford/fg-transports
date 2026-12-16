@@ -21,9 +21,24 @@ public static class RegleFournisseurs
         _ => [],
     };
 
-    /// <summary>TVA proposée à la saisie : 20 % pour un sous-traitant français, 0 en autoliquidation ou hors UE.</summary>
-    public static decimal TvaProposee(string regime, decimal ht, decimal taux = 20m)
-        => regime == "FRANCE" ? Math.Round(ht * taux / 100m, 2, MidpointRounding.AwayFromZero) : 0m;
+    /// <summary>
+    /// TVA proposée à la saisie : HT × taux paramétré (« fournisseurs.taux_tva ») pour un sous-traitant français,
+    /// 0 en autoliquidation ou hors UE. Sans taux lisible (paramètre vide ou faux), rien n'est proposé : on n'invente pas de taux.
+    /// </summary>
+    public static decimal? TvaProposee(string regime, decimal ht, decimal? taux)
+        => regime != "FRANCE" ? 0m
+         : taux is { } t ? Math.Round(ht * t / 100m, 2, MidpointRounding.AwayFromZero)
+         : null;
+
+    /// <summary>
+    /// Lit le taux de TVA paramétré, en % : « 20 », « 5,5 », « 5.5 » ou « 20 % ». Null si vide, illisible ou hors de 0 à 100.
+    /// </summary>
+    public static decimal? LireTaux(string? parametre)
+    {
+        var t = (parametre ?? "").Replace("%", "").Replace(" ", "").Replace("\u00A0", "").Replace(',', '.').Trim();
+        return decimal.TryParse(t, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var taux)
+               && taux <= 100m ? taux : null;
+    }
 }
 
 /// <summary>Une facture de sous-traitant à exporter.</summary>

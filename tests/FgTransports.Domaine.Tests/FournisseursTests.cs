@@ -27,11 +27,38 @@ public class FournisseursTests
     [Fact]
     public void TVA_proposee()
     {
-        Assert.Equal(70m, RegleFournisseurs.TvaProposee("FRANCE", 350m));
-        Assert.Equal(0.13m, RegleFournisseurs.TvaProposee("FRANCE", 0.625m));
-        Assert.Equal(0m, RegleFournisseurs.TvaProposee("UE", 350m));
-        Assert.Equal(0m, RegleFournisseurs.TvaProposee("HORS_UE", 350m));
+        Assert.Equal(70m, RegleFournisseurs.TvaProposee("FRANCE", 350m, 20m));
+        Assert.Equal(0.13m, RegleFournisseurs.TvaProposee("FRANCE", 0.625m, 20m));
+        Assert.Equal(19.25m, RegleFournisseurs.TvaProposee("FRANCE", 350m, 5.5m));
+        Assert.Equal(0m, RegleFournisseurs.TvaProposee("FRANCE", 350m, 0m));
+        Assert.Equal(0m, RegleFournisseurs.TvaProposee("UE", 350m, 20m));
+        Assert.Equal(0m, RegleFournisseurs.TvaProposee("HORS_UE", 350m, 20m));
+        // Sans taux paramétré : rien n'est proposé pour un français, toujours 0 pour UE / hors UE.
+        Assert.Null(RegleFournisseurs.TvaProposee("FRANCE", 350m, null));
+        Assert.Equal(0m, RegleFournisseurs.TvaProposee("UE", 350m, null));
     }
+
+    [Theory]
+    [InlineData("20", 20)]
+    [InlineData("5,5", 5.5)]
+    [InlineData("5.5", 5.5)]
+    [InlineData(" 20 % ", 20)]
+    [InlineData("20\u00A0%", 20)]
+    [InlineData("0", 0)]
+    [InlineData("100", 100)]
+    public void Taux_de_TVA_parametre_lu(string valeur, double attendu)
+        => Assert.Equal((decimal)attendu, RegleFournisseurs.LireTaux(valeur));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("vingt")]
+    [InlineData("-20")]
+    [InlineData("120")]
+    [InlineData("1.000,5")]
+    public void Taux_de_TVA_parametre_illisible(string? valeur)
+        => Assert.Null(RegleFournisseurs.LireTaux(valeur));
 
     [Fact]
     public void Export_EBP_des_achats_equilibre()
