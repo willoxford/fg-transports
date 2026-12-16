@@ -228,6 +228,8 @@ s'applique aussi au dossier) ; une livraison qui suit une traction n'apparaît q
 - Libellés et couleurs des états : table `etats_factures_fournisseurs` (Paramètres), codes fixes.
 - Export EBP des achats : `ExportEbpAchats` — charge et TVA déductible au débit, fournisseur (TTC) au crédit ;
   sous-traitant UE en autoliquidation : TVA déductible / TVA due au taux paramétré. Comptes en paramètres `ebp.*`.
+- TVA proposée à la saisie : taux du paramètre `fournisseurs.taux_tva` (20 par défaut, version 1.58.0) pour un
+  sous-traitant français, 0 pour l'UE (autoliquidation) et hors UE ; modifiable à la main sur chaque facture.
 - Droits : `fournisseurs.consulter`, `fournisseurs.saisir`, `fournisseurs.valider`, `fournisseurs.payer`, `fournisseurs.exporter`.
 
 ### Lot 8 — Reprise des données Winfret
@@ -517,6 +519,14 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
 - **Conditions de paiement (P12).** `RegleFacturation.Conditions` remplace `{echeance}` dans `facture.conditions` par
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
+
+### Version 1.58.0 (migration 0060 — taux de TVA des factures sous-traitants)
+- Paramètre `fournisseurs.taux_tva` (groupe Facturation, 20 par défaut) : taux proposé à la saisie d'une facture de
+  sous-traitant français. `RegleFournisseurs.TvaProposee(regime, ht, taux)` n'a plus de taux par défaut ;
+  `RegleFournisseurs.LireTauxTva` (0 à 100, virgule ou point, « % » toléré) ; `DepotFournisseurs.TauxTvaAsync`
+  retombe sur `RegleFournisseurs.TauxTvaParDefaut` (20) si le paramètre manque.
+- Trigger `fg.verifier_taux_tva_fournisseur` (before insert/update sur `fg.parametres`) : FG010 si la valeur de cette clé
+  n'est pas un taux entre 0 et 100. Les autres clés ne sont pas contrôlées.
 
 ### Version 1.57.0 (audit de nuit n°7, migration 0059)
 - `fg.garder_un_type_admin()` : trigger de contrainte différé sur `fg.types_compte`, FG013 s'il ne reste aucun type

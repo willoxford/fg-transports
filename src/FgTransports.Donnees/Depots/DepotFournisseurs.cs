@@ -105,6 +105,10 @@ public sealed class DepotFournisseurs(Base b)
     public async Task<int> DelaiJoursAsync()
         => int.TryParse(await new DepotImpressions(b).ParametreAsync("fournisseurs.delai_jours", "30"), out var j) ? j : 30;
 
+    /// <summary>Taux de TVA (%) proposé pour un sous-traitant français : paramètre « fournisseurs.taux_tva », 20 % s'il est illisible.</summary>
+    public async Task<decimal> TauxTvaAsync()
+        => RegleFournisseurs.LireTauxTva(await new DepotImpressions(b).ParametreAsync("fournisseurs.taux_tva")) ?? RegleFournisseurs.TauxTvaParDefaut;
+
     /// <summary>
     /// Enregistre la facture (nouvelle si <paramref name="id"/> est vide) et ses lignes, puis joint le PDF s'il est fourni.
     /// </summary>

@@ -36,6 +36,7 @@ public partial class FenetreFactureFournisseur : Window
     private List<LigneCochee> _lignes = [];
     private string? _pdf;
     private string _regime = "FRANCE";
+    private decimal _tauxTva = RegleFournisseurs.TauxTvaParDefaut;
     private bool _tvaSaisie;
     private readonly AbandonSaisie _abandon;
 
@@ -79,6 +80,7 @@ public partial class FenetreFactureFournisseur : Window
     private async Task ChargerAsync(Contexte ctx, long tiersId, FactureFournisseur? facture) => await Dialogues.EssayerAsync(async () =>
     {
         _regime = await ctx.Fournisseurs.RegimeAsync(tiersId);
+        _tauxTva = await ctx.Fournisseurs.TauxTvaAsync();
         TexteRegime.Text = RegleFacturation.LibelleRegime(_regime);
         var lignes = await ctx.Fournisseurs.LignesRattachablesAsync(tiersId, facture?.Id);
         _lignes = lignes.Select(l => new LigneCochee(l, _preselection.Contains(l.DossierId) || (facture is not null && l.FactureFournisseurId == facture.Id))).ToList();
@@ -122,7 +124,7 @@ public partial class FenetreFactureFournisseur : Window
         if (!IsLoaded) return;
         if (sender == MontantTva) _tvaSaisie = MontantTva.IsKeyboardFocusWithin || _tvaSaisie;
         else if (!_tvaSaisie && Lire(MontantHt.Text) is { } ht)
-            MontantTva.Text = RegleFournisseurs.TvaProposee(_regime, ht).ToString("0.00", CultureInfo.CurrentCulture);
+            MontantTva.Text = RegleFournisseurs.TvaProposee(_regime, ht, _tauxTva).ToString("0.00", CultureInfo.CurrentCulture);
         MettreAJour();
     }
 

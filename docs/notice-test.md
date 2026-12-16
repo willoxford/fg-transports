@@ -916,3 +916,12 @@ Rien ne change dans les écrans habituels. À vérifier :
 3. Dans « Palettes à vérifier », videz une case et validez : le message « tapez un nombre » apparaît.
 4. Dans un dossier, changez l'article d'une ligne : la TVA suit le nouvel article.
 5. Paramétrage > Types de compte : décochez « Actif » sur le dernier type administrateur : c'est refusé.
+
+58. TAUX DE TVA DES FACTURES SOUS-TRAITANTS (version 1.58.0)
+1. « Mettre à jour ». Paramètres > Système > Paramètres divers : la ligne « Factures sous-traitants : taux de TVA
+   proposé pour un sous-traitant français (%) » vaut 20.
+2. Saisissez une facture d'un sous-traitant français, HT 350 : la TVA proposée est 70,00 (comme avant).
+3. Mettez le taux à 5,5, enregistrez. Nouvelle facture du même sous-traitant, HT 350 : TVA proposée 19,25.
+4. Une facture d'un sous-traitant de l'UE (autoliquidation) : la TVA proposée reste 0.
+5. Tapez « vingt » (ou 150) comme taux et enregistrez : c'est refusé, le taux d'avant est gardé.
+6. Remettez 20.
