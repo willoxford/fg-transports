@@ -30,7 +30,7 @@
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <TextBlock Text="Serveur" VerticalAlignment="Center" />
-                            <TextBox x:Name="Serveur" Grid.Column="1" Margin="0,3" ToolTip="Exemple : SRV-WINFRET\SQLEXPRESS ou 192.168.1.10" />
+                            <TextBox x:Name="Serveur" Grid.Column="1" Margin="0,3" ToolTip="Exemple : SRV-WINFRET\SQLEXPRESS (nom du serveur ou son adresse)" />
                             <TextBlock Grid.Row="1" Text="Base" VerticalAlignment="Center" />
                             <TextBox x:Name="NomBase" Grid.Row="1" Grid.Column="1" Margin="0,3" />
                             <CheckBox x:Name="AuthWindows" Grid.Row="2" Grid.Column="1" Margin="0,4" Content="Connexion avec mon compte Windows (sans identifiant)" Click="Windows_Click" />

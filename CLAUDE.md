@@ -14,12 +14,13 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 - Les choix marqués **[Proposition]** dans le cahier des charges sont à lui présenter avant de les figer.
 
 ## Règles non négociables
-1. La base n’est jamais ouverte sur internet (envois possibles vers OVH, Pennylane, Dashdoc, Claude si l’administrateur les allume) : base PostgreSQL sur le serveur interne, logiciel Windows (C# / .NET 8, WPF) installé sur chaque PC, agence Nord reliée par VPN.
+1. La base n’est jamais ouverte sur internet (envois possibles vers OVH, Pennylane, Dashdoc, Claude si l’administrateur les allume) : base PostgreSQL sur le serveur interne, logiciel Windows installé sur chaque PC, agence Nord reliée par VPN.
 2. **Tout est paramétrable** par l'administrateur, sans développeur. Aucune liste métier (statuts, sens, services, plannings, emballages, articles…) n'est écrite en dur dans le code.
 3. **Logiciel modulaire** : un socle, plus des modules branchables plus tard.
 4. Temps réel entre les deux agences. Aucune sauvegarde ne bloque les utilisateurs. Aucun écrasement silencieux.
-5. Montants en décimal exact. Une facture émise ne se modifie jamais.
-6. La base Winfret n'est **jamais** modifiée. On la lit en lecture seule, avec un compte en lecture seule, jamais avec le compte administrateur. Aucun identifiant, mot de passe ou adresse de serveur dans le dépôt.
+5. Montants en décimal exact ; une facture émise ne se modifie jamais.
+6. La base Winfret n'est **jamais** modifiée ; aucun identifiant, mot de passe ou adresse de serveur dans le dépôt.
+   Les règles 5 et 6 sont vérifiées par les tests (`GardeFousDepotTests`, erreur FG014) : ne jamais contourner un de ces tests.
 7. **Les imports ne changent pas le système.** La reprise Winfret s'adapte au système, jamais l'inverse : ce qu'on voit dans les données importées ne doit pas modifier les règles, les écrans ni le raisonnement sur FG Transports.
 8. **D'abord faire comme Winfret.** Le but actuel est de reproduire Winfret à l'identique ou presque. Aucune amélioration ni changement de fonctionnement avant que Ludovic dise explicitement qu'on est arrivé au niveau de Winfret.
 
@@ -35,7 +36,7 @@ Ludovic Gagnerot, co-gérant et responsable d'exploitation. **Il n'est pas déve
 - Messages de commit et documentation en français.
 
 ## Design des écrans (conseillers)
-- Les skills de design copiées dans `.claude/skills/` (Impeccable, Hallmark, design-taste-frontend) sont des **conseillers** : les règles ci-dessus passent toujours avant elles. Voir `.claude/skills/README.md` (versions figées, sans scripts, jamais modifiées à la main).
+- Les skills de design copiées dans `.claude/skills/` (Impeccable, Hallmark, design-taste-frontend) sont des **conseillers** : les règles ci-dessus passent toujours avant elles. Voir `.claude/skills/README.md`.
 - Écrans compacts « clic d'abord », tableaux denses, détail sur un clic.
 - Jamais le nom, le logo ou le style d'un autre produit.
-- Toute modification d'écran : vérifier l'écran au lancement (`--verifier-ecrans`) et relire contrastes, alignements et densité avant la livraison.
+- Toute modification d'écran : relire contrastes, alignements et densité avant la livraison (l'ouverture de chaque écran est vérifiée par l'intégration continue).
