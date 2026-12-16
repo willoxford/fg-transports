@@ -46,6 +46,13 @@ public static class TraductionErreurs
     public static Exception Traduire(Exception ex)
     {
         if (ex is ErreurMetier) return ex;
+        // Audit complet : connexion perdue ou délai dépassé pendant une opération (VPN coupé…) → message clair.
+        if (ex is NpgsqlException { InnerException: not PostgresException } and not PostgresException)
+        {
+            JournalTechnique.Noter("Connexion perdue pendant une opération", ex);
+            return new ErreurMetier("La connexion au serveur a été perdue pendant l'opération. Vérifiez le réseau (ou le VPN pour l'agence Nord), " +
+                                    "puis vérifiez si votre modification a été enregistrée avant de recommencer.", "RESEAU", ex);
+        }
         if (ex is not PostgresException pg) return ex;
         return pg.SqlState switch
         {
@@ -60,11 +67,20 @@ public static class TraductionErreurs
                 => new ErreurMetier("Enregistrement impossible : un élément choisi n'existe plus (un collègue l'a peut-être supprimé). Rechargez puis choisissez-en un autre.", pg.SqlState, pg),
             PostgresErrorCodes.ForeignKeyViolation
                 => new ErreurMetier("Impossible de supprimer : cette fiche est utilisée ailleurs. Vous pouvez la désactiver à la place.", pg.SqlState, pg),
-            PostgresErrorCodes.CheckViolation => new ErreurMetier($"Valeur refusée ({pg.ConstraintName}).", pg.SqlState, pg),
+            PostgresErrorCodes.CheckViolation => Noter(new ErreurMetier("Valeur refusée par un contrôle de la base : vérifiez les champs saisis.", pg.SqlState, pg)),
+            // Audit complet : deux opérations en même temps sur les mêmes lignes ; la base en a annulé une.
+            PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.LockNotAvailable
+                => Noter(new ErreurMetier("Un collègue modifiait les mêmes informations au même moment : rien n'a été enregistré. Recommencez.", pg.SqlState, pg)),
             PostgresErrorCodes.NotNullViolation => new ErreurMetier($"Le champ « {pg.ColumnName} » est obligatoire.", pg.SqlState, pg),
             PostgresErrorCodes.InsufficientPrivilege => new DroitManquantException("Vous n'avez pas le droit de faire cette opération.", null),
             _ => ex,
         };
+    }
+
+    private static ErreurMetier Noter(ErreurMetier e)
+    {
+        JournalTechnique.Noter(e.Message, e.InnerException);
+        return e;
     }
 
     private static string MessageUnicite(PostgresException pg)

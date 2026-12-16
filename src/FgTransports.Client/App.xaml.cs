@@ -42,7 +42,8 @@ public partial class App : Application
         // Petit écran (portable 1366×768) : aucune fenêtre ne dépasse de l'écran (barre de titre et boutons toujours atteignables).
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => TenirDansLEcran((Window)s)));
         Controles.SaisieDecimale.Brancher();
-        TaskScheduler.UnobservedTaskException += (_, a) => a.SetObserved();
+        TaskScheduler.UnobservedTaskException += (_, a) => { JournalTechnique.Noter("Tâche en arrière-plan en erreur", a.Exception); a.SetObserved(); };
+        AppDomain.CurrentDomain.UnhandledException += (_, a) => JournalTechnique.Noter("Arrêt sur erreur non prévue", a.ExceptionObject as Exception);
 
         if (e.Args.Contains("--verifier-ecrans"))
         {

@@ -43,8 +43,11 @@ public static class Dialogues
                 Afficher(m.Message, MessageBoxButton.OK, MessageBoxImage.Warning);
                 break;
             default:
+                // Audit complet : le détail technique va dans le journal du poste, pas à l'écran.
+                JournalTechnique.Noter("Erreur inattendue affichée à l'utilisateur", ex);
                 Afficher("Une erreur inattendue s'est produite. Rien n'a été enregistré pour l'opération en cours.\n\n" +
-                         "Détail (à transmettre si le problème se répète) :\n" + ex.Message, MessageBoxButton.OK, MessageBoxImage.Error);
+                         "Si cela se répète, transmettez le fichier du journal technique :\n" + JournalTechnique.FichierDuMois(DateTime.Now),
+                         MessageBoxButton.OK, MessageBoxImage.Error);
                 break;
         }
     }

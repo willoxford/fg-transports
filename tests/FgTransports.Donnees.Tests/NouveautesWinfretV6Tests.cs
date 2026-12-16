@@ -93,10 +93,12 @@ public class NouveautesWinfretV6Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
 
             await using var c = await bdd.ConnecterAsync("compta");
             var export = new DepotExportDocuments(c);
-            var demande = new DemandeExport(DateTime.Today, DateTime.Today, false, [cmr], false);
+            // La base compte les jours à l'heure de Paris : entre minuit à Paris et minuit UTC, « aujourd'hui » diffère.
+            var aujourdhui = TimeZoneInfo.ConvertTime(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).Date;
+            var demande = new DemandeExport(aujourdhui, aujourdhui, false, [cmr], false);
             Assert.Contains(await export.DocumentsAsync(demande), x => x.Rattachement == numero);
             // Sur la date du dossier : il est livré aujourd'hui ou avant ; une période dans le futur ne le prend pas.
-            Assert.DoesNotContain(await export.DocumentsAsync(demande with { Du = DateTime.Today.AddYears(5), Au = DateTime.Today.AddYears(5), SurDateDuDossier = true }),
+            Assert.DoesNotContain(await export.DocumentsAsync(demande with { Du = aujourdhui.AddYears(5), Au = aujourdhui.AddYears(5), SurDateDuDossier = true }),
                 x => x.Rattachement == numero);
 
             var avant = Valeur<long>("select count(*) from fg.journal where objet_type = 'documents' and operation = 'EXPORT'");
@@ -106,7 +108,7 @@ public class NouveautesWinfretV6Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
                 Assert.Contains(a.Entries, x => x.FullName.Contains(numero) && x.FullName.EndsWith(Path.GetFileName(fichier)));
             Assert.Equal(avant + 1, Valeur<long>("select count(*) from fg.journal where objet_type = 'documents' and operation = 'EXPORT'"));
 
-            await Assert.ThrowsAsync<ErreurMetier>(() => export.ExporterAsync(demande with { Du = DateTime.Today.AddYears(5), Au = DateTime.Today.AddYears(5) }, zip));
+            await Assert.ThrowsAsync<ErreurMetier>(() => export.ExporterAsync(demande with { Du = aujourdhui.AddYears(5), Au = aujourdhui.AddYears(5) }, zip));
         }
         finally
         {

@@ -133,7 +133,8 @@ public sealed class Base : IAsyncDisposable
         catch (Exception ex) when (ex is PostgresException) { throw TraductionErreurs.Traduire(ex); }
         catch (NpgsqlException ex)
         {
-            throw new ErreurMetier($"Impossible de joindre le serveur {parametres.Hote}. Vérifiez le réseau (ou le VPN pour l'agence Nord). Détail : {ex.Message}", "RESEAU", ex);
+            JournalTechnique.Noter($"Connexion impossible au serveur {parametres.Hote}", ex);
+            throw new ErreurMetier($"Impossible de joindre le serveur {parametres.Hote}. Vérifiez le réseau (ou le VPN pour l'agence Nord). Les détails techniques sont notés dans le journal du poste.", "RESEAU", ex);
         }
 
         var builder = parametres.Constructeur();
@@ -163,7 +164,8 @@ public sealed class Base : IAsyncDisposable
         try { return await _source.OpenConnectionAsync(ct); }
         catch (NpgsqlException ex) when (ex is not PostgresException)
         {
-            throw new ErreurMetier($"Connexion au serveur perdue. Vérifiez le réseau. Détail : {ex.Message}", "RESEAU", ex);
+            JournalTechnique.Noter("Connexion au serveur perdue", ex);
+            throw new ErreurMetier("Connexion au serveur perdue. Vérifiez le réseau (ou le VPN pour l'agence Nord).", "RESEAU", ex);
         }
     }
 
@@ -172,7 +174,7 @@ public sealed class Base : IAsyncDisposable
     {
         await using var cnx = await OuvrirAsync(ct);
         try { return await travail(cnx); }
-        catch (Exception ex) when (ex is PostgresException) { throw TraductionErreurs.Traduire(ex); }
+        catch (Exception ex) when (ex is NpgsqlException) { throw TraductionErreurs.Traduire(ex); }
     }
 
     public Task AvecConnexionAsync(Func<NpgsqlConnection, Task> travail, CancellationToken ct = default)
@@ -189,7 +191,7 @@ public sealed class Base : IAsyncDisposable
             await tx.CommitAsync(ct);
             return r;
         }
-        catch (Exception ex) when (ex is PostgresException)
+        catch (Exception ex) when (ex is NpgsqlException)
         {
             await SafeRollback(tx);
             throw TraductionErreurs.Traduire(ex);
