@@ -25,4 +25,19 @@ public class ExportDocumentsTests
         Assert.Equal("Sans catégorie/F_2026_12 - autre.pdf", c);
         Assert.DoesNotContain("..", c);
     }
+
+    [Fact]
+    public void Audit7_noms_reserves_et_trop_longs()
+    {
+        var e = new ExportDocuments();
+        Assert.Equal("Divers/_CON.pdf", e.Chemin("Divers", null, "CON.pdf"));
+        Assert.Equal("Divers/_com1", e.Chemin("Divers", null, "com1"));
+        var long_ = e.Chemin("Divers", "D1", new string('a', 300) + ".pdf");
+        Assert.EndsWith(".pdf", long_);
+        Assert.True(long_.Length <= "Divers/".Length + FgTransports.Domaine.Securite.FichiersJoints.LongueurMax);
+    }
+
+    [Fact]
+    public void Audit7_numero_de_facture_avec_barre_garde_tout_le_numero()
+        => Assert.Equal("Factures clients/F_2026_12.pdf", new ExportDocuments().Chemin("Factures clients", null, ExportDocuments.Morceau("F/2026/12") + ".pdf"));
 }

@@ -116,13 +116,16 @@ public sealed class DepotExportDocuments(Base b)
                     File.Copy(source, cible, overwrite: false);
                 }
                 catch (ErreurMetier e) { manquants.Add($"{rel} : {e.Message}"); }
+                // Audit n°7 : un fichier verrouillé, un partage coupé… n'arrêtent pas l'export, ils sont listés.
+                catch (IOException e) { manquants.Add($"{rel} : {e.Message}"); }
+                catch (UnauthorizedAccessException e) { manquants.Add($"{rel} : accès refusé ({e.Message})"); }
                 progression?.Report(++fait);
             }
             var facturation = new DepotFacturation(b);
             foreach (var (id, numero, nature) in factures)
             {
                 annulation.ThrowIfCancellationRequested();
-                var rel = noms.Chemin(nature == "AVOIR" ? "Avoirs clients" : "Factures clients", null, numero + ".pdf");
+                var rel = noms.Chemin(nature == "AVOIR" ? "Avoirs clients" : "Factures clients", null, ExportDocuments.Morceau(numero) + ".pdf");
                 var cible = Path.Combine(dossier, rel.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(cible)!);
                 await File.WriteAllBytesAsync(cible, await facturation.PdfAsync(id), annulation);
@@ -130,11 +133,14 @@ public sealed class DepotExportDocuments(Base b)
             }
             if (manquants.Count > 0)
                 await File.WriteAllLinesAsync(Path.Combine(dossier, "LISEZ-MOI.txt"),
-                    ["Documents non exportés (introuvables ou altérés sur le serveur) :", "", .. manquants], annulation);
+                    ["Documents non exportés (introuvables, altérés ou illisibles sur le serveur) :", "", .. manquants], annulation);
             if (zip)
             {
-                if (File.Exists(destination)) File.Delete(destination);
-                ZipFile.CreateFromDirectory(dossier, destination);
+                // Le nouveau ZIP est fabriqué à côté, puis remplace l'ancien : un échec ne fait pas perdre l'ancien.
+                var provisoire = destination + ".en-cours";
+                if (File.Exists(provisoire)) File.Delete(provisoire);
+                ZipFile.CreateFromDirectory(dossier, provisoire);
+                File.Move(provisoire, destination, overwrite: true);
             }
         }
         finally

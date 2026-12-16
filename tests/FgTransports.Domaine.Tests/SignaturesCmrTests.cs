@@ -42,7 +42,7 @@ public class SignaturesCmrTests
     }
 
     /// <summary>Le « scanner » : page en image JPEG 150 dpi, éventuellement décalée ou retournée tête en bas.</summary>
-    private static byte[] Scanne(byte[] pdf, double decalageMm = 0, bool retournee = false)
+    private static byte[] Scanne(byte[] pdf, double decalageMm = 0, bool retournee = false, double echelle = 1)
     {
         using var bmp = PDFtoImage.Conversion.ToImage(pdf, page: (Index)0, options: new(Dpi: 150));
         using var surface = SKSurface.Create(new SKImageInfo(bmp.Width, bmp.Height));
@@ -50,6 +50,11 @@ public class SignaturesCmrTests
         c.Clear(SKColors.White);
         if (retournee) c.RotateDegrees(180, bmp.Width / 2f, bmp.Height / 2f);
         var d = (float)(decalageMm * 150 / 25.4);
+        if (echelle != 1)
+        {
+            c.Translate((float)(bmp.Width * (1 - echelle) / 2), 0);
+            c.Scale((float)echelle);
+        }
         c.DrawBitmap(bmp, d, d);
         using var image = surface.Snapshot();
         using var jpeg = image.Encode(SKEncodedImageFormat.Jpeg, 70);
@@ -125,5 +130,17 @@ public class SignaturesCmrTests
     {
         var gris = Enumerable.Repeat((byte)255, 100 * 140).ToArray();
         Assert.Null(SignaturesCmr.Controler(gris, 100, 140, (50, 70), 3));   // code-barres au milieu : pas une CMR de FG
+    }
+
+    /// <summary>Audit n°7 : une page réduite par l'imprimante (« ajuster à la page ») ne passe pas pour signée.</summary>
+    [Theory]
+    [InlineData(0.97)]
+    [InlineData(0.95)]
+    public void Page_reduite_vierge_reste_sans_signature_et_signee_reste_signee(double echelle)
+    {
+        var vierge = LectureScans.Lire(Scanne(Cmr(), echelle: echelle), 0).Signatures!;
+        Assert.False(vierge.Case22, $"case 22 : {vierge.Encre22} ‰");
+        Assert.False(vierge.Case24, $"case 24 : {vierge.Encre24} ‰");
+        Assert.True(LectureScans.Lire(Scanne(Signer(Cmr(), Case22, Case24), echelle: echelle), 0).Signatures?.Complet);
     }
 }

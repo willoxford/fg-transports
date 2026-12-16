@@ -199,7 +199,7 @@ public sealed class DepotFacturation(Base b)
               join fg.articles a on a.id = p.article_id
               left join fg.taux_tva tl on tl.id = p.taux_tva_id
               left join fg.taux_tva ta on ta.id = a.taux_tva_id
-             where p.dossier_id = any(@ids)
+             where p.dossier_id = any(@ids) and coalesce(p.prix_vente, 0) * p.quantite <> 0   -- comme à l'émission (audit n°7)
              group by p.dossier_id, d.donneur_ordre_id
             """, new { ids = lignes.Select(l => l.DossierId).ToArray() }))).ToDictionary(x => x.DossierId, x => x.Tva);
         foreach (var l in lignes) l.Tva = tva.GetValueOrDefault(l.DossierId);

@@ -85,7 +85,7 @@ public partial class FenetrePalettesAVerifier : Window
     private static int? Lire(TextBox t, string nom)
     {
         var s = t.Text.Trim();
-        if (s.Length == 0) return 0;
+        // Audit n°7 : une case laissée vide n'est pas prise pour 0 (case illisible validée trop vite) : on tape le nombre.
         if (int.TryParse(s, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.CurrentCulture, out var v) && v <= 999) return v;
         Dialogues.Info($"« {nom} » : tapez un nombre entier de palettes (0 si la case est vide).");
         t.Focus(); t.SelectAll();

@@ -254,8 +254,12 @@ public sealed class DepotGroupages(Base b)
     /// Retour de debug n°36 : enlève un dossier de tous ses groupages d'un coup. Renvoie le nombre d'étapes retirées
     /// (0 : le dossier n'était dans aucun groupage).
     /// </summary>
-    public Task<int> RetirerDossierAsync(long dossierId)
-        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.degrouper_dossier(@dossierId)", new { dossierId }));
+    public Task<int> RetirerDossierAsync(long dossierId, IReadOnlyCollection<long>? etapesConfirmees = null)
+        => etapesConfirmees is null
+            ? b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.degrouper_dossier(@dossierId)", new { dossierId }))
+            // Audit n°7 : refusé si les groupages du dossier ne sont plus ceux montrés dans la confirmation.
+            : b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.degrouper_dossier(@dossierId, @etapes)",
+                new { dossierId, etapes = etapesConfirmees.ToArray() }));
 
     /// <summary>Enregistre l'ordre d'enlèvement et l'ordre de livraison des étapes (après glisser-déposer).</summary>
     public Task OrdonnerAsync(IReadOnlyList<long> etapesDansLOrdre, bool livraison)

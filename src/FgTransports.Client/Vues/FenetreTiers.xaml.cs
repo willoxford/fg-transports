@@ -120,6 +120,15 @@ public partial class FenetreTiers : Window, IEnregistrable
                 _fiche = Copier(modele);
                 _fiche.Id = 0; _fiche.Version = 0; _fiche.Code = ""; _fiche.Siren = null; _fiche.TvaIntra = null;
                 _fiche.FusionneDansId = null; _fiche.Actif = true;
+                // Audit n°7 : sans le droit Compta, la copie repart des valeurs comptables de départ (sinon la base
+                // refuse l'enregistrement et l'onglet Compta, grisé, ne permet pas de les vider).
+                if (!_ctx.Droits.A(Droits.TiersCompta))
+                {
+                    _fiche.DelaiPaiementJours = 30; _fiche.FinDeMois = false; _fiche.ModeReglementId = null; _fiche.RegimeTva = null;
+                    _fiche.CompteGeneralClient = null; _fiche.CompteAuxiliaireClient = null;
+                    _fiche.DelaiPaiementFournisseurJours = 30; _fiche.ModeReglementFournisseurId = null;
+                    _fiche.CompteGeneralFournisseur = null; _fiche.CompteAuxiliaireFournisseur = null;
+                }
             }
             else
             {
@@ -656,7 +665,7 @@ public partial class FenetreTiers : Window, IEnregistrable
     private void MettreAJourDemat()
     {
         var anomalie = Domaine.Tiers.Dematerialisation.Anomalie(_fiche.PaysCode, _fiche.Siren, _fiche.TvaIntra, _fiche.HorsReforme,
-            _fiche.DematAdresseVente ?? _fiche.DematAdresseAchat);
+            string.IsNullOrWhiteSpace(_fiche.DematAdresseVente) ? _fiche.DematAdresseAchat : _fiche.DematAdresseVente);
         EtatDemat.Text = anomalie ?? (_fiche.HorsReforme ? "Hors réforme" : "Prêt pour la facture électronique");
         EtatDemat.Foreground = (System.Windows.Media.Brush)FindResource(anomalie is null ? "Succes" : "Alerte");
     }

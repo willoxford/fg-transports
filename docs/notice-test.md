@@ -908,3 +908,11 @@ Rien ne change dans les écrans habituels. À vérifier :
 4. Scannez la CMR d'un dossier archivé et « Ranger les CMR scannées » : la page reste « à ranger à la main » avec
    « le dossier … est archivé ».
 5. Le dossier archivé reste dans la liste des dossiers et s'ouvre normalement.
+
+57. AUDIT DE NUIT N°7 (version 1.57.0)
+1. « Mettre à jour ». En mode test, faites un avoir sur une facture, puis supprimez l'avoir (suivi des factures) :
+   le dossier revient sur la facture d'origine, il ne réapparaît pas dans « À facturer ».
+2. Scannez deux CMR, enregistrez-les avec le même nom de fichier, « Ranger les CMR scannées » : les deux sont rangées.
+3. Dans « Palettes à vérifier », videz une case et validez : le message « tapez un nombre » apparaît.
+4. Dans un dossier, changez l'article d'une ligne : la TVA suit le nouvel article.
+5. Paramétrage > Types de compte : décochez « Actif » sur le dernier type administrateur : c'est refusé.

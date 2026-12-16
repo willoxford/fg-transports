@@ -15,7 +15,7 @@ public sealed class ExportDocuments
     {
         var dossier = Morceau(string.IsNullOrWhiteSpace(categorie) ? "Sans catégorie" : categorie);
         var nom = FichiersJoints.NomSur(nomFichier);
-        if (!string.IsNullOrWhiteSpace(rattachement)) nom = Morceau(rattachement) + " - " + nom;
+        if (!string.IsNullOrWhiteSpace(rattachement)) nom = FichiersJoints.NomSur(Morceau(rattachement) + " - " + nom);
         var extension = Path.GetExtension(nom);
         var base_ = nom[..^extension.Length];
         var chemin = $"{dossier}/{nom}";
@@ -24,5 +24,5 @@ public sealed class ExportDocuments
     }
 
     /// <summary>Un texte (catégorie, n° de facture « F/2026:12 ») devenu un seul morceau de nom de fichier.</summary>
-    private static string Morceau(string texte) => FichiersJoints.NomSur(texte.Replace('/', '_').Replace('\\', '_'));
+    public static string Morceau(string texte) => FichiersJoints.NomSur(texte.Replace('/', '_').Replace('\\', '_'));
 }

@@ -14,6 +14,11 @@ public static class Telephonie
     {
         if (string.IsNullOrWhiteSpace(saisie)) return "";
         var t = saisie.Trim();
+        // Audit n°7 : une case qui porte deux numéros (« 05… / 06… ») : on appelle le premier.
+        var fin = t.IndexOfAny(['/', ';', ',']);
+        if (fin > 0) t = t[..fin].Trim();
+        // « +33 (0)5 56… » : le 0 entre parenthèses ne se compose pas après l'indicatif.
+        if (t.StartsWith('+') || t.StartsWith("00", StringComparison.Ordinal)) t = t.Replace("(0)", "", StringComparison.Ordinal);
         var plus = t.StartsWith('+');
         var chiffres = new string(t.Where(char.IsAsciiDigit).ToArray());
         if (t.StartsWith("00", StringComparison.Ordinal) && chiffres.Length > 2) { plus = true; chiffres = chiffres[2..]; }
@@ -26,7 +31,22 @@ public static class Telephonie
     {
         var n = Numero(saisie);
         if (n.Length == 0) return null;
-        var m = string.IsNullOrWhiteSpace(modele) || !modele.Contains("{numero}", StringComparison.Ordinal) ? ModeleDefaut : modele.Trim();
+        var m = string.IsNullOrWhiteSpace(modele) || !modele.Contains("{numero}", StringComparison.Ordinal) || !ModeleSur(modele.Trim())
+            ? ModeleDefaut : modele.Trim();
         return m.Replace("{numero}", n, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Audit n°7 : le lien est lancé par Windows sur chaque poste. On n'accepte qu'un lien « schéma:… » d'appel ou web,
+    /// jamais un fichier, un chemin réseau ni un protocole système de Windows (ms-…, search-ms…), qui lanceraient un programme.
+    /// </summary>
+    public static bool ModeleSur(string modele)
+    {
+        var deuxPoints = modele.IndexOf(':');
+        if (deuxPoints < 2 || modele.Contains('\\')) return false;
+        var schema = modele[..deuxPoints].ToLowerInvariant();
+        if (!char.IsAsciiLetter(schema[0]) || !schema.All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '-' or '.')) return false;
+        return schema is not ("file" or "javascript" or "vbscript" or "shell") && !schema.StartsWith("ms-", StringComparison.Ordinal)
+               && !schema.StartsWith("search", StringComparison.Ordinal);
     }
 }

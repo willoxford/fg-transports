@@ -72,6 +72,9 @@ public partial class FenetreScanCmr : Window
         var scans = new DepotScansCmr(_ctx!.Base);
         var seuil = SignaturesCmr.LireSeuil(await scans.SeuilSignatureAsync());
         Directory.CreateDirectory(_temp);
+        var illisibles = new List<string>();
+        try
+        {
         foreach (var fichier in fichiers)
         {
             var pdf = await File.ReadAllBytesAsync(fichier);
@@ -80,6 +83,9 @@ public partial class FenetreScanCmr : Window
             {
                 Resume.Text = $"Lecture de {Path.GetFileName(fichier)} : page {i + 1} / {n}…";
                 var index = i;
+                // Audit n°7 : une page abîmée n'arrête pas la lecture des suivantes ; elle est signalée à la fin.
+                try
+                {
                 var lue = await Task.Run(() => LectureScans.Lire(pdf, index, seuil));
                 var lecture = new LecturePage(lue.CodesBarres, lue.TexteHaut);
                 var existantsLus = await scans.ExistantsAsync(lue.CodesBarres.SelectMany(RapprochementCmr.Candidats)
@@ -97,7 +103,8 @@ public partial class FenetreScanCmr : Window
                         r = RapprochementCmr.Rapprocher(lecture with { TexteOcr = ocr }, _ => existants);
                     }
                 }
-                var chemin = Path.Combine(_temp, $"{Path.GetFileNameWithoutExtension(fichier)} - page {i + 1}.pdf");
+                // Audit n°7 : nom unique (deux scans au même nom choisis dans la même fenêtre ne s'écrasent pas).
+                var chemin = Path.Combine(_temp, $"{Path.GetFileNameWithoutExtension(fichier)} - page {i + 1} - {Guid.NewGuid():N}.pdf");
                 await File.WriteAllBytesAsync(chemin, await Task.Run(() => LectureScans.ExtrairePage(pdf, index)));
                 var page = new PageCmr { Fichier = Path.GetFileName(fichier), Page = i + 1, CheminPage = chemin, Numero = r.Numero,
                                          Palettes = lue.Palettes, ImagePalettes = lue.ImagePalettes };
@@ -106,9 +113,18 @@ public partial class FenetreScanCmr : Window
                 // on ne sait pas où sont ses cases, elle est à vérifier à l'œil.
                 page.Anomalie = lue.Signatures?.Anomalie ?? "signatures non contrôlées (CMR d'un autre modèle) : vérifiez à l'œil";
                 _pages.Add(page);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    illisibles.Add($"{Path.GetFileName(fichier)}, page {i + 1} : {ex.Message}");
+                }
             }
         }
-        await CompleterAsync(_pages.Where(p => !p.Rangee).ToList());
+        }
+        finally { await CompleterAsync(_pages.Where(p => !p.Rangee).ToList()); }
+        if (illisibles.Count > 0)
+            Dialogues.Info($"{illisibles.Count} page(s) n'ont pas pu être lues : rescannez-les ou rangez-les à la main.\n\n"
+                           + string.Join("\n", illisibles.Take(15)));
     }
 
     /// <summary>Client, statut et état de chaque page d'après son numéro de dossier.</summary>
@@ -174,7 +190,7 @@ public partial class FenetreScanCmr : Window
             {
                 // Le fichier joint porte le numéro du dossier : on le retrouve facilement dans les pièces jointes.
                 var nom = Path.Combine(Path.GetDirectoryName(p.CheminPage)!, $"CMR {p.Numero} ({p.Fichier} p{p.Page}).pdf");
-                if (!File.Exists(nom)) File.Copy(p.CheminPage, nom);
+                File.Copy(p.CheminPage, nom, overwrite: true);   // toujours la page de cette ligne, jamais une ancienne copie
                 if (await Dialogues.EssayerAsync(() => depot.JoindreAsync(p.DossierId!.Value, nom)))
                 {
                     p.Rangee = true; p.Etat = "Rangée"; p.Statut = "LIVRÉ"; faites++;
@@ -186,6 +202,7 @@ public partial class FenetreScanCmr : Window
                         if (resultat == "ENREGISTRE") { palettesLues++; p.Detail = "palettes lues sur la CMR"; }
                         else if (resultat == "A_VERIFIER") { palettesAVerifier++; p.Detail = "palettes à vérifier"; }
                     }
+                    else p.Detail = "palettes non enregistrées : saisissez-les dans le dossier (onglet Palettes)";
                 }
             }
         }

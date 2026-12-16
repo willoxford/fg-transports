@@ -71,6 +71,9 @@ public sealed class DepotScansCmr(Base b)
     /// <summary>Joint la page (fichier PDF) au dossier comme CMR signée : le dossier passe livré et arrive dans « À facturer ».</summary>
     public async Task<DocumentJoint> JoindreAsync(long dossierId, string fichierPdf, string commentaire = "CMR lue dans un scan")
     {
+        // Audit n°7 : le dossier a pu être archivé sur un autre poste depuis la lecture du scan.
+        if (await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<bool>("select exists (select 1 from fg.dossiers_archives where dossier_id = @dossierId)", new { dossierId })))
+            throw new ErreurMetier("Ce dossier a été archivé entre-temps : la CMR n'y est pas rangée.");
         var doc = await new DepotDocuments(b).JoindreAsync("dossiers", dossierId, fichierPdf, await CategorieCmrAsync(), commentaire);
         await NoterAnomalieAsync(dossierId, null);   // la CMR est rangée : l'ancienne anomalie n'a plus lieu d'être
         return doc;

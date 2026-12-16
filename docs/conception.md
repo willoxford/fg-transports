@@ -518,6 +518,19 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.57.0 (audit de nuit n°7, migration 0059)
+- `fg.garder_un_type_admin()` : trigger de contrainte différé sur `fg.types_compte`, FG013 s'il ne reste aucun type
+  `est_admin` et `actif`.
+- `fg.degrouper_dossier(dossier, etapes_confirmees bigint[])` : FG001 si les étapes groupées ont changé depuis la
+  confirmation ; `DepotGroupages.RetirerDossierAsync(dossier, etapes)`.
+- `fg.palettes_depuis_cmr` / `fg.valider_palettes_cmr` : dossier verrouillé (`for update`), refus d'un dossier archivé
+  (FG013), IDENTIQUE efface le doute, validation conditionnée à la version de la grille (FG003).
+- `fg.supprimer_facture_test` : pour un AVOIR, les dossiers reviennent sur `facture_origine_id` (FG015 s'ils ont été
+  refacturés). `DepotScansCmr.JoindreAsync` refuse un dossier archivé.
+- Client : `Telephonie.ModeleSur` (liste blanche de schémas d'URL), `FichiersJoints.NomSur` (noms réservés Windows,
+  120 caractères), export ZIP écrit en `.en-cours` puis renommé, `SignaturesCmr` calé sur les traits imprimés,
+  `PdfTraceur`/`TraceurWpf` réduisent la police jusqu'à 60 % pour faire tenir un texte.
+
 ### Version 1.56.0 (debug n°36 et n°37, migration 0058)
 - `fg.degrouper_dossier(dossier)` (security definer, droit `groupages.modifier`) : rassemble les étapes groupées du
   dossier, appelle `fg.degrouper` (mêmes effets : chauffeur posé par le groupage retiré), écrit `DEGROUPAGE` au journal

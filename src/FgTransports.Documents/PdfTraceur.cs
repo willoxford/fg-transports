@@ -56,8 +56,43 @@ public sealed class PdfTraceur : ITraceur, IDisposable
         };
         G.Save();
         G.IntersectClip(rect);
-        f.DrawString(texte, Police(police), new XSolidBrush(Couleur(couleur)), rect, XStringFormats.TopLeft);
+        f.DrawString(texte, Ajuster(texte, police, l * Pt, h * Pt), new XSolidBrush(Couleur(couleur)), rect, XStringFormats.TopLeft);
         G.Restore();
+    }
+
+    /// <summary>
+    /// Audit n°7 : un texte qui ne tient pas dans sa case (ville longue, instructions détaillées) est écrit plus petit,
+    /// jusqu'à 60 % de sa taille, au lieu d'être coupé sans rien dire.
+    /// </summary>
+    private XFont Ajuster(string texte, Police police, double largeur, double hauteur)
+    {
+        var police0 = Police(police);
+        for (var taille = police.Taille; taille >= police.Taille * 0.6; taille -= 0.5)
+        {
+            var f = taille == police.Taille ? police0 : Police(police with { Taille = taille });
+            if (Hauteur(texte, f, largeur) <= hauteur + 0.5) return f;
+        }
+        return Police(police with { Taille = Math.Max(1, police.Taille * 0.6) });
+    }
+
+    /// <summary>Hauteur du texte coupé en lignes comme le fait XTextFormatter (aux espaces) ; infinie si un mot dépasse la largeur.</summary>
+    private double Hauteur(string texte, XFont f, double largeur)
+    {
+        var lignes = 0;
+        foreach (var paragraphe in texte.Replace("\r", "").Split('\n'))
+        {
+            lignes++;
+            var courante = 0.0;
+            var espace = G.MeasureString(" ", f).Width;
+            foreach (var mot in paragraphe.Split(' '))
+            {
+                var w = G.MeasureString(mot, f).Width;
+                if (w > largeur) return double.MaxValue;
+                if (courante > 0 && courante + espace + w > largeur) { lignes++; courante = w; }
+                else courante += (courante > 0 ? espace : 0) + w;
+            }
+        }
+        return lignes * f.GetHeight();
     }
 
     public void Cadre(double x, double y, double l, double h, double epaisseur = 0.25, string? remplissage = null, string? trait = "#000000")

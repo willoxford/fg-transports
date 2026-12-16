@@ -38,15 +38,18 @@ public sealed class TraceurWpf : ITraceur
     {
         if (string.IsNullOrEmpty(texte)) return;
         var famille = new FontFamily(police.Famille == "Mono" ? "Courier New" : "Arial");
-        var ft = new FormattedText(texte, CultureInfo.GetCultureInfo("fr-FR"), FlowDirection.LeftToRight,
+        FormattedText Mesure(double taille) => new(texte, CultureInfo.GetCultureInfo("fr-FR"), FlowDirection.LeftToRight,
             new Typeface(famille, police.Italique ? FontStyles.Italic : FontStyles.Normal, police.Gras ? FontWeights.Bold : FontWeights.Normal, FontStretches.Normal),
-            police.Taille * 96.0 / 72.0, Pinceau(couleur), 1.0)
+            taille * 96.0 / 72.0, Pinceau(couleur), 1.0)
         {
             MaxTextWidth = Math.Max(1, l * Px),
-            MaxTextHeight = Math.Max(1, h * Px),
             TextAlignment = alignement switch { Alignement.Centre => TextAlignment.Center, Alignement.Droite => TextAlignment.Right, _ => TextAlignment.Left },
             Trimming = TextTrimming.None,
         };
+        // Audit n°7 : comme pour le PDF, un texte qui ne tient pas est écrit plus petit (jusqu'à 60 %) au lieu d'être coupé.
+        var ft = Mesure(police.Taille);
+        for (var taille = police.Taille - 0.5; ft.Height > h * Px + 1 && taille >= police.Taille * 0.6; taille -= 0.5) ft = Mesure(taille);
+        ft.MaxTextHeight = Math.Max(1, h * Px);
         Dc.DrawText(ft, new Point(x * Px, y * Px));
     }
 

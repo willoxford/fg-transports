@@ -35,6 +35,7 @@ public partial class FenetreDossier : Window, IEnregistrable
     private readonly ObservableCollection<MarchandiseDossier> _marchandises = [];
     private readonly ObservableCollection<PrefacturationDossier> _prefact = [];
     private Dictionary<long, decimal> _mlEmballages = new();
+    private IReadOnlyList<EmballageListe> _emballages = [];
     /// <summary>Quantités + emballages des lignes au dernier calcul du métrage (retour de test n°30).</summary>
     private string _empreinteLignes = "";
     /// <summary>Fond rouge pâle des champs obligatoires encore vides (métrage, poids : n°30).</summary>
@@ -136,8 +137,11 @@ public partial class FenetreDossier : Window, IEnregistrable
             ChampService.ItemsSource = await dep.ServicesAsync();
             var agences = await dep.AgencesAsync();
             ChampQuai.ItemsSource = agences.Prepend(new ElementCode { Id = -1, Libelle = "(aucun)" }).ToList();
-            var emballages = await dep.EmballagesAsync();
-            ColonneEmballage.ItemsSource = emballages;
+            // Audit n°7 : le métrage se calcule aussi avec les emballages qui ne sont plus « utilisés » (anciens dossiers) ;
+            // la liste ne propose que les emballages utilisés, plus ceux déjà présents sur ce dossier.
+            var emballages = await dep.EmballagesAsync(avecInactifs: true);
+            _emballages = emballages;
+            ColonneEmballage.ItemsSource = emballages.Where(e => e.Actif).ToList();
             _mlEmballages = emballages.ToDictionary(e => e.Id, e => e.MlUnitaire);
             _equivEmballages = emballages.ToDictionary(e => e.Id, e => e.EquivalentPalettes);
             var articles = await _ctx.Listes.ArticlesAsync();
@@ -281,6 +285,11 @@ public partial class FenetreDossier : Window, IEnregistrable
             DataContext = _d;
             _marchandises.Clear();
             foreach (var m in _d.Marchandises) _marchandises.Add(m);
+            if (_emballages.Count > 0)
+            {
+                var presents = _d.Marchandises.Select(m => m.EmballageId).OfType<long>().ToHashSet();
+                ColonneEmballage.ItemsSource = _emballages.Where(e => e.Actif || presents.Contains(e.Id)).ToList();
+            }
             _descriptionExpediteur = _d.ExpediteurId is { } idExp ? (await _ctx.Tiers.LireAsync(idExp))?.DescriptionMarchandises : null;
             if (_marchandises.Count == 0) _marchandises.Add(DescriptionMarchandises.NouvelleLigne(_descriptionExpediteur));
             _prefact.Clear();
@@ -553,12 +562,20 @@ public partial class FenetreDossier : Window, IEnregistrable
         => _marchandises.Select(m => new LigneMarchandise(m.Quantite, m.EmballageId is { } e ? _mlEmballages.GetValueOrDefault(e) : 0m));
 
     private void Grille_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
-        => Dispatcher.BeginInvoke(() =>
+    {
+        // Article de la ligne avant la validation de la case (la valeur choisie n'est écrite qu'après cet événement).
+        var articleAvant = (e.Row.Item as PrefacturationDossier)?.ArticleId;
+        Dispatcher.BeginInvoke(() =>
         {
             // n°27 : une ligne de préfacturation sans taux prend celui de son article (la colonne TVA n'est plus vide).
-            if (sender == GrillePrefact && e.Column == ColonneArticle && e.Row.Item is PrefacturationDossier l && l.TauxTvaId is null
-                && (ColonneArticle.ItemsSource as IEnumerable<ArticleListe>)?.FirstOrDefault(a => a.Id == l.ArticleId)?.TauxTvaId is { } taux)
+            // Audit n°7 : quand on change d'article, la TVA suit le nouvel article (sinon la ligne gardait le taux du
+            // premier article de la liste, posé à la création, et la facture partait avec un mauvais taux).
+            if (sender == GrillePrefact && e.Column == ColonneArticle && e.Row.Item is PrefacturationDossier l
+                && (l.TauxTvaId is null || l.ArticleId != articleAvant)
+                && (ColonneArticle.ItemsSource as IEnumerable<ArticleListe>)?.FirstOrDefault(a => a.Id == l.ArticleId) is { } article
+                && article.TauxTvaId != l.TauxTvaId)
             {
+                var taux = article.TauxTvaId;
                 l.TauxTvaId = taux;
                 try { if (GrillePrefact.CommitEdit(DataGridEditingUnit.Row, true)) GrillePrefact.Items.Refresh(); }
                 catch (InvalidOperationException) { /* ligne encore en saisie : la TVA s'affichera à la sortie de la ligne */ }
@@ -566,6 +583,7 @@ public partial class FenetreDossier : Window, IEnregistrable
             // Lignes de marchandise changées : Recalculer refait le métrage si une quantité ou un emballage a changé.
             Recalculer(this, new RoutedEventArgs());
         });
+    }
 
     /// <summary>
     /// Retour de debug n°18 : Entrée valide la case et passe à la suivante (quantité → emballage → description) ;

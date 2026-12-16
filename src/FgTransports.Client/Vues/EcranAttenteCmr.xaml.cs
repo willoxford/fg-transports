@@ -31,7 +31,7 @@ public partial class EcranAttenteCmr : UserControl
         _ctx = ctx;
         Grille.Contexte = ctx;
         BoutonScan.IsEnabled = ctx.Droits.A(Droits.DossiersModifier);
-        _liste.Abonner(ctx, "dossiers", "etapes");
+        _liste.Abonner(ctx, "dossiers", "etapes", "cmr_anomalies");   // anomalies notées sur un autre poste (audit n°7)
         IsVisibleChanged += (_, _) => { if (_pret && IsVisible) _liste.Planifier(); };
         Loaded += async (_, _) => { if (_pret) return; await ActualiserAsync(); _pret = true; };
     }

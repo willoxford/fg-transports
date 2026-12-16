@@ -59,8 +59,16 @@ public static class SignaturesCmr
 
     public static ControleSignatures Controler(RepereCmr r, double seuilPourMille)
     {
-        double Encre(Zone z)
+        // Audit n°7 : une page réduite par l'imprimante (« ajuster à la page ») décale les cases du bas de plusieurs mm ;
+        // le trait de fin de case entrait alors dans la zone et une CMR vierge passait pour signée. On se cale sur les
+        // traits des cases palettes (comme la lecture des palettes) pour connaître l'échelle et la position réelles.
+        var cal = Enumerable.Range(0, 4).Select(i => (I: i, C: PalettesCmr.Caler(r, i))).FirstOrDefault(x => x.C is not null);
+        Zone Reelle(Zone z) => cal.C is not { } c ? z : new Zone(
+            c.Gauche + (z.X - (PalettesCmr.GaucheCases + cal.I * PalettesCmr.LargeurCase)) * c.Echelle,
+            c.Haut + (z.Y - PalettesCmr.HautBandeau) * c.Echelle, z.Largeur * c.Echelle, z.Hauteur * c.Echelle);
+        double Encre(Zone zone)
         {
+            var z = Reelle(zone);
             var (px0, py0, px1, py1) = r.Pixels(z.X, z.Y, z.Largeur, z.Hauteur);
             long total = (long)(px1 - px0) * (py1 - py0);
             if (total <= 0) return 0;

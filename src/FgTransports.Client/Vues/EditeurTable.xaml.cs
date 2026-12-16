@@ -154,6 +154,11 @@ public partial class EditeurTable : UserControl, IEnregistrable
         caseACocher.SetValue(IsEnabledProperty, !Grille.IsReadOnly);
         caseACocher.SetValue(FocusableProperty, false);
         caseACocher.AddHandler(CheckBox.ClickEvent, new RoutedEventHandler((_, _) => MettreAJourEtat()));
+        // Audit n°7 : une ligne en cours de saisie est d'abord validée ; sinon Échap annulait aussi le clic sur la case.
+        caseACocher.AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler((_, _) =>
+        {
+            try { Grille.CommitEdit(DataGridEditingUnit.Row, true); } catch (InvalidOperationException) { }
+        }));
         return new DataGridTemplateColumn { CellTemplate = new DataTemplate { VisualTree = caseACocher }, IsReadOnly = true };
     }
 
@@ -232,7 +237,9 @@ public partial class EditeurTable : UserControl, IEnregistrable
             _table.RowChanged += (_, _) => MettreAJourEtat();
             _table.RowDeleted += (_, _) => MettreAJourEtat();
             Grille.ItemsSource = _table.DefaultView;
+            // Audit n°7 : pas de « Tout décocher » sur les comptes, types de compte, agences et sociétés (on bloquerait tout le monde).
             BarreUtilises.Visibility = _table.Columns.Contains("actif") && _d.Colonnes.Any(c => c is { Nom: "actif", Libelle: "Utilisé" })
+                                       && _d.Table is not ("types_compte" or "utilisateurs" or "agences" or "societes")
                 ? Visibility.Visible : Visibility.Collapsed;
             ToutCocherBouton.IsEnabled = ToutDecocherBouton.IsEnabled = !Grille.IsReadOnly;
             FiltrerUtilises();

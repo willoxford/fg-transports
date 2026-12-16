@@ -139,10 +139,10 @@ public partial class ListeDossiers : UserControl
             var selection = (Grille.SelectedItem as DossierLigne)?.Id;
             var liste = await _ctx.Dossiers.ListerAsync(f);
             // n°21 : limite atteinte → on le dit (au lieu de couper la liste en silence).
-            _tronquee = liste.Count > _limite.Value;
-            if (_tronquee) liste = liste.Take(_limite.Value).ToList();
             // Une recherche plus récente a été lancée pendant celle-ci (filtres changés vite) : on garde la plus récente.
             if (requete != _derniereRequete) return;
+            _tronquee = liste.Count > _limite.Value;
+            if (_tronquee) liste = liste.Take(_limite.Value).ToList();
             // Pas de DeferRefresh ici : une ListCollectionView refuse que sa source change pendant un report.
             {
                 _lignes.Clear();
@@ -323,7 +323,7 @@ public partial class ListeDossiers : UserControl
                                  "Le dossier revient « à grouper » dans les plannings. Le chauffeur que ces groupages avaient mis sur le dossier est retiré.",
                                  "Enlever de tous les groupages")) return;
         var n = 0;
-        if (!await Dialogues.EssayerAsync(async () => n = await _ctx.Groupages.RetirerDossierAsync(d.Id))) return;
+        if (!await Dialogues.EssayerAsync(async () => n = await _ctx.Groupages.RetirerDossierAsync(d.Id, groupes.Select(x => x.EtapeId).ToList()))) return;
         Notifications.Afficher(n == 0 ? $"Le dossier {d.Numero} n'était plus dans aucun groupage."
                                       : $"Dossier {d.Numero} enlevé de tous ses groupages ({n} étape(s)).");
         await ChargerAsync();

@@ -24,7 +24,8 @@ public partial class EcranSuiviFactures : UserControl
     private EcranSuiviFactures()
     {
         InitializeComponent();
-        _liste = new ListeEnDirect<LigneSuiviFacture>(Grille, f => f.Id, LireAsync, Filtrer) { Actif = () => _pret && IsVisible };
+        // Audit n°7 : le compteur « Relances » suit aussi les mises à jour en direct (relances faites sur un autre poste).
+        _liste = new ListeEnDirect<LigneSuiviFacture>(Grille, f => f.Id, LireAsync, () => { Filtrer(); _ = CompterRelancesAsync(); }) { Actif = () => _pret && IsVisible };
     }
 
     public EcranSuiviFactures(Contexte ctx) : this()
@@ -70,8 +71,7 @@ public partial class EcranSuiviFactures : UserControl
     /// <summary>Rechargement demandé (bouton, filtres, retour d'une fenêtre) : une erreur s'affiche en fenêtre.</summary>
     public async Task ActualiserAsync()
     {
-        await _liste.ChargerAsync();
-        await CompterRelancesAsync();
+        await _liste.ChargerAsync();   // le compteur des relances est recalculé après chaque chargement
     }
 
     /// <summary>
@@ -98,7 +98,13 @@ public partial class EcranSuiviFactures : UserControl
                 BoutonRelances.ClearValue(FontWeightProperty);
             }
         }
-        catch { BoutonRelances.Content = "Relances…"; }
+        catch
+        {
+            BoutonRelances.Content = "Relances…";
+            BoutonRelances.ClearValue(BackgroundProperty);
+            BoutonRelances.ClearValue(ForegroundProperty);
+            BoutonRelances.ClearValue(FontWeightProperty);
+        }
     }
 
     private async Task<IReadOnlyList<LigneSuiviFacture>> LireAsync()
@@ -191,13 +197,16 @@ public partial class EcranSuiviFactures : UserControl
     {
         if (_ctx is null || Une() is not { } f) return;
         if (!Dialogues.Confirmer($"PHASE DE TEST — supprimer définitivement {(f.EstAvoir ? "l'avoir" : "la facture")} {f.Numero} ({f.TiersCode}) ?\n\n" +
-                                 "Ses dossiers redeviennent « à facturer ». Le numéro n'est pas réutilisé. La suppression est notée dans le journal.\n\n" +
+                                 (f.EstAvoir ? "Ses dossiers reviennent sur la facture d'origine (facturés). "
+                                             : "Ses dossiers redeviennent « à facturer ». ") +
+                                 "Le numéro n'est pas réutilisé. La suppression est notée dans le journal.\n\n" +
                                  "Une fois le logiciel en service sur le serveur, ce bouton n'existe plus : on fera un avoir.")) return;
         string? numero = null;
         if (await Dialogues.EssayerAsync(async () => numero = await _ctx.Facturation.SupprimerFactureTestAsync(f.Id)))
         {
             await ActualiserAsync();
-            Notifications.Afficher($"{numero} supprimée. Ses dossiers sont de nouveau dans « À facturer ».");
+            Notifications.Afficher(f.EstAvoir ? $"Avoir {numero} supprimé. Ses dossiers sont de nouveau facturés sur la facture d'origine."
+                                              : $"{numero} supprimée. Ses dossiers sont de nouveau dans « À facturer ».");
         }
     }
 

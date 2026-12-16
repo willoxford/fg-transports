@@ -96,6 +96,7 @@ public sealed class EmballageListe
     public decimal MlUnitaire { get; set; }
     public decimal EquivalentPalettes { get; set; } = 1;
     public bool Consigne { get; set; }
+    public bool Actif { get; set; } = true;
     public override string ToString() => Libelle;
 }
 
@@ -152,9 +153,11 @@ public sealed class DepotDossiers(Base b)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<FgTransports.Domaine.Dossiers.InstructionRapide>)(await c.QueryAsync<FgTransports.Domaine.Dossiers.InstructionRapide>(
             "select code, libelle, texte as modele, coche_defaut as cochedefaut from fg.instructions_rapides where actif order by ordre, code")).AsList());
 
-    public Task<IReadOnlyList<EmballageListe>> EmballagesAsync()
+    /// <summary>Emballages « utilisés » ; avec <paramref name="avecInactifs"/>, aussi ceux qui ne le sont plus (calcul du métrage des anciens dossiers).</summary>
+    public Task<IReadOnlyList<EmballageListe>> EmballagesAsync(bool avecInactifs = false)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<EmballageListe>)(await c.QueryAsync<EmballageListe>(
-            "select id, code, libelle, ml_unitaire, equivalent_palettes, consigne from fg.emballages where actif order by ordre, code")).AsList());
+            "select id, code, libelle, ml_unitaire, equivalent_palettes, consigne, actif from fg.emballages where actif or @avecInactifs order by ordre, code",
+            new { avecInactifs })).AsList());
 
     // ------------------------------------------------------------------ liste D-ROUTE
 
@@ -213,7 +216,7 @@ public sealed class DepotDossiers(Base b)
     /// <summary>Nombre de dossiers affichés au plus dans la liste (réglage « dossiers.limite_liste », retour de debug n°21).</summary>
     public async Task<int> LimiteListeAsync()
         => int.TryParse(await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'dossiers.limite_liste'")),
-                        out var n) && n > 0 ? n : 100000;
+                        out var n) && n > 0 ? Math.Min(n, 1_000_000) : 100000;
 
     public Task<DossierLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<DossierLigne>(SqlListe + " where d.id = @id", new { id }));
