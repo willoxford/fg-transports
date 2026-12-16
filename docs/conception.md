@@ -518,6 +518,16 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.47.0 (sans migration — nouvelle présentation des documents)
+- Maquettes refaites par Ludovic (avec ChatGPT) et validées le 16/12/2026 pour l'étiquette, la facture / l'avoir, la
+  relance, la confirmation d'affrètement et le récapitulatif palettes. CMR (document réglementé, maquette avec textes
+  superposés) et manifeste (la maquette passait en portrait, trop étroit pour une tournée) inchangés.
+- `Habillage` (Gabarits.cs) : en-tête commun (logo ou raison sociale, titre 19 pt, ligne de références), coordonnées de la
+  société à gauche, blocs encadrés à barre de titre grise `#EEEEEE`, cases d'en-tête de tableau, pied de page.
+- Aucune donnée imprimée n'est ajoutée ni retirée ; le code-barres de l'étiquette garde la valeur « dossier / code
+  destinataire ». Les règles de pagination (facture, relance, récap palettes) sont celles d'avant, vérifiées par
+  `MiseEnPageTests`.
+
 ### Version 1.46.0 (migration 0053 — onglet Compta réservé)
 - Droit `tiers.compta` (Compta et Secrétariat d'office, réglable par type de compte). Déclencheur `b_compta_droit`
   (`tiers_compta_droit`) : pour une session du logiciel sans ce droit, refus (FG001) de tout changement des délais,

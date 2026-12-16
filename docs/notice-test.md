@@ -792,3 +792,14 @@ Rien ne change dans les écrans habituels. À vérifier :
 3. Administration › Droits : le droit « Modifier les informations comptables d'un tiers (onglet Compta) » est coché pour
    la Compta et le Secrétariat ; vous pouvez le donner à un autre type de compte.
 
+
+47. NOUVELLE PRÉSENTATION DES DOCUMENTS (version 1.47.0)
+1. « Mettre à jour », puis lancez FG Transports.
+2. Ouvrez un dossier et imprimez les étiquettes : le département et le numéro de dossier sont en très gros. Vérifiez que
+   la douchette lit toujours le code-barres.
+3. Imprimez la confirmation d'affrètement d'un dossier sous-traité (avec des palettes Europe) : l'alerte palettes est
+   en haut, les blocs sont encadrés, le prix convenu est à part.
+4. Faites l'aperçu d'une facture : « Net à payer TTC » est encadré en gros, Total HT et Total TVA sont alignés.
+   Pliez la feuille dans une enveloppe à fenêtre : l'adresse du client doit apparaître dans la fenêtre.
+5. Imprimez une lettre de relance et un récapitulatif palettes Europe : « Total dû » et le solde sont encadrés en gros.
+6. La CMR et le manifeste de groupage sont les mêmes qu'avant.
