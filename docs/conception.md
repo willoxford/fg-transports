@@ -518,6 +518,19 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.50.0 (migration 0055 — avoirs par ligne, signatures CMR)
+- `factures_lignes.ligne_origine_id` : une ligne d'avoir pointe la ligne qu'elle crédite. `fg.ligne_facture_creditee`
+  (les anciens avoirs, sans lien, sont lus par dossier). `fg.avoir_sur_lignes` (cœur, non accordé à fg_app) ;
+  `fg.emettre_avoir` (par dossiers, même signature) et `fg.emettre_avoir_lignes` passent par lui. Un dossier n'est
+  rouvert (facture_id, verrouille, statut à facturer) que si toutes ses lignes de la facture sont créditées.
+- `FenetreAvoir` : lignes à cocher groupées par dossier (`DepotFacturation.LignesPourAvoirAsync` / `AvoirLignesAsync`).
+- « Factures et avoirs à envoyer » : colonne `TypeDocument`.
+- `SignaturesCmr` (Domaine, testé sur un vrai rendu de CMR scanné) : repère le code-barres FG, détecte l'orientation,
+  recale en hauteur, puis mesure l'encre (pixels < 140, en ‰) dans les cases 22 et 24. Seuil `cmr.seuil_signature`
+  (3 par défaut). `LectureScans.PageLue.Signatures`.
+- Table `fg.cmr_anomalies` (une par dossier, effacée au rangement de la CMR) ; `fg.noter_anomalie_cmr` ; colonne
+  « Anomalie CMR » dans En attente de CMR ; bouton « Ranger quand même ».
+
 ### Version 1.49.0 (migration 0054 — séance de debug du 16/12/2026)
 - Groupages : `cloture` gardée en base mais toujours faux (déclencheur `groupage_jamais_cloture`) ; filtre, colonne,
   case et bandeau retirés. `FiltreGroupages` n'a plus `InclureClotures`.

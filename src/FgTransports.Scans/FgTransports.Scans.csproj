@@ -6,6 +6,9 @@
     <RootNamespace>FgTransports.Scans</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\FgTransports.Domaine\FgTransports.Domaine.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="PDFsharp" Version="6.1.1" />
     <PackageReference Include="PDFtoImage" Version="4.1.1" />
     <PackageReference Include="PdfPig" Version="0.1.9" />

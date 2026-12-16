@@ -2,21 +2,55 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Faire un avoir" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
-        Width="520" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+        Width="640" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20">
         <TextBlock x:Name="Titre" Style="{StaticResource TitreSection}" TextWrapping="Wrap" />
         <TextBlock Foreground="{StaticResource TexteDiscret}" TextWrapping="Wrap" Margin="0,4,0,10"
-                   Text="La facture n'est jamais modifiée : l'avoir l'annule en tout ou en partie. Les dossiers cochés reviennent « à facturer » pour être corrigés puis refacturés." />
-        <TextBlock Text="Dossiers annulés par l'avoir" FontWeight="SemiBold" Margin="0,0,0,4" />
-        <ListBox x:Name="Dossiers" MaxHeight="220">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <CheckBox IsChecked="{Binding Coche}" Click="Coche_Click">
-                        <TextBlock><Run Text="{Binding Numero, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding MontantHt, Mode=OneWay, StringFormat=N2}" /><Run Text=" € HT" /></TextBlock>
-                    </CheckBox>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+                   Text="La facture n'est jamais modifiée : l'avoir l'annule en tout ou en partie. Cochez un dossier entier, ou seulement certaines de ses lignes (par exemple le transport sans le hayon). Un dossier dont toutes les lignes sont créditées revient « à facturer » pour être corrigé puis refacturé ; sinon il reste facturé." />
+        <DockPanel Margin="0,0,0,4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Tout cocher" Click="ToutCocher_Click" Margin="0,0,6,0" />
+                <Button Content="Tout décocher" Click="ToutDecocher_Click" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="Ce que l'avoir annule" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </DockPanel>
+        <Border BorderBrush="{StaticResource Bordure}" BorderThickness="1">
+            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="Dossiers" Margin="6,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2,0,6">
+                                <CheckBox IsChecked="{Binding Coche, Mode=TwoWay}" IsThreeState="False" Click="CocheDossier_Click"
+                                          IsEnabled="{Binding Cochable}">
+                                    <TextBlock><Run Text="{Binding Titre, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="   " /><Run Text="{Binding MontantHt, Mode=OneWay, StringFormat=N2}" /><Run Text=" € HT" /></TextBlock>
+                                </CheckBox>
+                                <ItemsControl ItemsSource="{Binding Lignes}" Margin="22,2,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding Coche, Mode=TwoWay}" IsEnabled="{Binding Cochable}" Click="CocheLigne_Click" Margin="0,1">
+                                                <Grid Width="520">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="60" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="90" />
+                                                        <ColumnDefinition Width="110" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding ArticleCode}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Libelle}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding MontantHt, StringFormat={}{0:N2} €}" TextAlignment="Right" />
+                                                    <TextBlock Grid.Column="3" Text="déjà en avoir" Foreground="{StaticResource TexteDiscret}" Margin="10,0,0,0"
+                                                               Visibility="{Binding Creditee, Converter={StaticResource BoolVersVisibilite}}" />
+                                                </Grid>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
         <TextBlock x:Name="Total" FontWeight="SemiBold" Margin="0,6,0,0" />
         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
             <TextBlock Text="Date de l'avoir" VerticalAlignment="Center" Margin="0,0,6,0" />

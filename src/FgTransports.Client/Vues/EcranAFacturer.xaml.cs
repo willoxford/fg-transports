@@ -55,7 +55,7 @@ public partial class EcranAFacturer : UserControl
 
     private void ApresChargement()
     {
-        BoutonAEnvoyer.Content = _aEnvoyer > 0 ? $"Factures à envoyer ({_aEnvoyer})" : "Factures à envoyer";
+        BoutonAEnvoyer.Content = _aEnvoyer > 0 ? $"Factures et avoirs à envoyer ({_aEnvoyer})" : "Factures et avoirs à envoyer";
         BoutonAEnvoyer.FontWeight = _aEnvoyer > 0 ? FontWeights.SemiBold : FontWeights.Normal;
         MettreAJourResume();
     }
@@ -177,7 +177,7 @@ public partial class EcranAFacturer : UserControl
             Dialogues.Erreur($"{emises.Count} facture(s) émise(s). Non émises :\n\n" + string.Join("\n", erreurs));
         if (emises.Count == 0) return;
         if (!Dialogues.Confirmer($"{emises.Count} facture(s) émise(s).\n\nPréparer maintenant les mails dans Outlook (un brouillon par client, avec la facture et, selon le client, les CMR signées) ?\n\n"
-                                 + "Vous pourrez aussi le faire plus tard avec le bouton « Factures à envoyer »."))
+                                 + "Vous pourrez aussi le faire plus tard avec le bouton « Factures et avoirs à envoyer »."))
             return;
         await Dialogues.EssayerAsync(async () =>
         {

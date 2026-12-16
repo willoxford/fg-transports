@@ -833,3 +833,15 @@ Rien ne change dans les écrans habituels. À vérifier :
 10. Suivi des factures : le bouton « Relances » donne le nombre à faire. En administrateur, sélectionnez une facture de
     test, « Supprimer (phase de test) » : elle disparaît et ses dossiers reviennent dans À facturer.
 
+
+50. AVOIRS PAR LIGNE ET SIGNATURES DES CMR (version 1.50.0)
+1. « Mettre à jour ». Suivi des factures : choisissez une facture avec deux dossiers, « Avoir ». Les lignes sont
+   rangées par dossier, toutes cochées. Décochez tout, cochez seulement le hayon d'un dossier, motif, Valider.
+2. Le dossier reste facturé (le reste de sa facture tient). Refaites un avoir sur la même facture : la ligne déjà
+   créditée est grisée « déjà en avoir ». Cochez les autres lignes du dossier : il redevient « à facturer ».
+3. À facturer : bouton « Factures et avoirs à envoyer » ; la colonne « Facture / Avoir » distingue les deux.
+4. Imprimez une CMR, faites signer seulement la case 22, scannez-la et « Ranger les CMR scannées » : la page est en
+   « Anomalie », le compte rendu compte 1 anomalie, le dossier reste dans En attente de CMR avec la colonne
+   « Anomalie CMR » remplie.
+5. Rescannez-la avec les deux signatures : elle est rangée et l'anomalie disparaît. Ou sélectionnez la page en anomalie
+   et « Ranger quand même » après l'avoir regardée.

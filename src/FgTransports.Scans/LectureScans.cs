@@ -4,11 +4,15 @@ using PdfSharp.Pdf.IO;
 using SkiaSharp;
 using ZXing;
 using ZXing.Common;
+using FgTransports.Domaine.Dossiers;
 
 namespace FgTransports.Scans;
 
-/// <summary>Ce qu'on lit sur une page : codes-barres (n'importe où) et texte du haut de la page (si le PDF en contient).</summary>
-public sealed record PageLue(int Index, IReadOnlyList<string> CodesBarres, string TexteHaut);
+/// <summary>
+/// Ce qu'on lit sur une page : codes-barres (n'importe où), texte du haut de la page (si le PDF en contient) et, pour une
+/// CMR imprimée par FG Transports, le contrôle des signatures des cases 22 et 24 (null : page d'un autre modèle).
+/// </summary>
+public sealed record PageLue(int Index, IReadOnlyList<string> CodesBarres, string TexteHaut, ControleSignatures? Signatures = null);
 
 /// <summary>
 /// Lecture d'un PDF de CMR scannées, entièrement sur le PC (aucun envoi sur internet) : nombre de pages, codes-barres et
@@ -32,16 +36,42 @@ public static class LectureScans
 
     public static int NombrePages(byte[] pdf) => PDFtoImage.Conversion.GetPageCount(pdf);
 
-    public static PageLue Lire(byte[] pdf, int index)
+    public static PageLue Lire(byte[] pdf, int index, double seuilSignature = SignaturesCmr.SeuilDefaut)
     {
         var codes = new List<string>();
+        ControleSignatures? signatures = null;
         using (var image = Image(pdf, index, 200))
         {
-            var source = new RGBLuminanceSource(image.Bytes, image.Width, image.Height, RGBLuminanceSource.BitmapFormat.BGRA32);
-            lock (Lecteur)
-                if (Lecteur.DecodeMultiple(source) is { } r) codes.AddRange(r.Select(x => x.Text));
+            var octets = image.Bytes;
+            var source = new RGBLuminanceSource(octets, image.Width, image.Height, RGBLuminanceSource.BitmapFormat.BGRA32);
+            Result[]? lus;
+            lock (Lecteur) lus = Lecteur.DecodeMultiple(source);
+            if (lus is not null)
+            {
+                codes.AddRange(lus.Select(x => x.Text));
+                // Retour de debug n°32 : le code-barres de la CMR sert de repère pour trouver les cases 22 et 24.
+                var gris = Gris(octets, image.Width, image.Height, image.RowBytes);
+                foreach (var r in lus.Where(x => x.ResultPoints is { Length: > 0 }))
+                {
+                    var centre = (r.ResultPoints.Average(p => (double)p.X), r.ResultPoints.Average(p => (double)p.Y));
+                    if (SignaturesCmr.Controler(gris, image.Width, image.Height, centre, seuilSignature) is { } c) { signatures = c; break; }
+                }
+            }
         }
-        return new PageLue(index, codes.Distinct().ToList(), TexteHaut(pdf, index));
+        return new PageLue(index, codes.Distinct().ToList(), TexteHaut(pdf, index), signatures);
+    }
+
+    /// <summary>Image BGRA en niveaux de gris, un octet par pixel.</summary>
+    private static byte[] Gris(byte[] bgra, int largeur, int hauteur, int octetsParLigne)
+    {
+        var g = new byte[largeur * hauteur];
+        for (var y = 0; y < hauteur; y++)
+        {
+            var o = y * octetsParLigne;
+            for (var x = 0; x < largeur; x++, o += 4)
+                g[y * largeur + x] = (byte)((bgra[o] * 29 + bgra[o + 1] * 150 + bgra[o + 2] * 77) >> 8);
+        }
+        return g;
     }
 
     /// <summary>Texte du haut de la page, quand le scanner a ajouté une couche de texte (PDF « cherchable »).</summary>

@@ -182,7 +182,7 @@ public partial class EcranSuiviFactures : UserControl
         if (fen.ShowDialog() == true)
         {
             await ActualiserAsync();
-            Notifications.Afficher($"Avoir {fen.NumeroAvoir} émis. Les dossiers concernés sont de nouveau « à facturer ».");
+            Notifications.Afficher($"Avoir {fen.NumeroAvoir} émis. Les dossiers entièrement crédités sont de nouveau « à facturer ».");
         }
     }
 

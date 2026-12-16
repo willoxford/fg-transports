@@ -68,6 +68,7 @@ public sealed class LigneSuiviFacture
     /// <summary>Total (négatif) des avoirs faits sur cette facture.</summary>
     public decimal Avoirs { get; set; }
     public bool EstAvoir => Nature == "AVOIR";
+    public string TypeDocument => EstAvoir ? "Avoir" : "Facture";
     /// <summary>Étapes de recouvrement faites (identifiant de l'étape → date), lues en JSON dans la vue.</summary>
     public string Etapes
     {
@@ -159,6 +160,26 @@ public sealed class DossierFacture
     public bool Coche { get; set; } = true;
 }
 
+/// <summary>Une ligne d'une facture, pour un avoir ligne par ligne (retour de debug n°31).</summary>
+public sealed class LigneFacturePourAvoir : System.ComponentModel.INotifyPropertyChanged
+{
+    public long Id { get; set; }
+    public long? DossierId { get; set; }
+    public string? DossierNumero { get; set; }
+    public string? ArticleCode { get; set; }
+    public string Libelle { get; set; } = "";
+    public decimal Quantite { get; set; }
+    public decimal MontantHt { get; set; }
+    public decimal TauxTva { get; set; }
+    /// <summary>Déjà créditée par un avoir : ne peut plus être cochée.</summary>
+    public bool Creditee { get; set; }
+    public bool Cochable => !Creditee;
+    private bool _coche;
+    public bool Coche { get => _coche; set { if (_coche == value) return; _coche = value && !Creditee; PropertyChanged?.Invoke(this, new(nameof(Coche))); } }
+    public string Dossier => DossierNumero ?? "Sans dossier";
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+}
+
 public sealed class DepotFacturation(Base b)
 {
     public async Task<IReadOnlyList<LigneAFacturer>> AFacturerAsync()
@@ -223,6 +244,28 @@ public sealed class DepotFacturation(Base b)
             await EnregistrerPdfAsync(c, tx, id);
             return id;
         });
+
+    /// <summary>Retour de debug n°31 : avoir sur des lignes choisies de la facture. Un dossier ne revient « à facturer »
+    /// que lorsque toutes ses lignes de la facture sont créditées.</summary>
+    public Task<long> AvoirLignesAsync(long factureId, IReadOnlyCollection<long> lignes, DateTime date, string motif)
+        => b.EnTransactionAsync(async (c, tx) =>
+        {
+            await c.ExecuteAsync("select fg.debut_facturation()", transaction: tx);
+            var id = await c.ExecuteScalarAsync<long>("select fg.emettre_avoir_lignes(@factureId, @lignes, @date::date, @motif)",
+                new { factureId, lignes = lignes.ToArray(), date, motif }, tx);
+            await EnregistrerPdfAsync(c, tx, id);
+            return id;
+        });
+
+    /// <summary>Les lignes d'une facture, avec celles déjà créditées par un avoir.</summary>
+    public async Task<IReadOnlyList<LigneFacturePourAvoir>> LignesPourAvoirAsync(long factureId)
+        => (await b.AvecConnexionAsync(c => c.QueryAsync<LigneFacturePourAvoir>(
+            """
+            select id, dossier_id, dossier_numero, article_code, libelle, quantite, montant_ht, taux_tva,
+                   fg.ligne_facture_creditee(id) as creditee
+              from fg.factures_lignes where facture_id = @factureId
+             order by dossier_numero nulls last, ordre, id
+            """, new { factureId }))).AsList();
 
     private async Task EnregistrerPdfAsync(NpgsqlConnection c, NpgsqlTransaction tx, long id)
     {

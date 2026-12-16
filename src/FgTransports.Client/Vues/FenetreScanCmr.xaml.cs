@@ -30,7 +30,12 @@ public partial class FenetreScanCmr : Window
         public string? Etat { get => _etat; set { _etat = value; Changer(nameof(Etat)); } }
         public string? Detail { get => _detail; set { _detail = value; Changer(nameof(Detail)); } }
         public bool Rangee { get; set; }
-        public bool ARanger => DossierId is not null && !Rangee;
+        /// <summary>Retour de debug n°32 : signature absente en case 22 ou 24 (vide : rien à redire).</summary>
+        public string Anomalie { get; set; } = "";
+        /// <summary>Rangée quand même après vérification à l'œil (« Ranger quand même »).</summary>
+        public bool Forcee { get; set; }
+        public bool EnAnomalie => DossierId is not null && !Rangee && Anomalie.Length > 0 && !Forcee;
+        public bool ARanger => DossierId is not null && !Rangee && (Anomalie.Length == 0 || Forcee);
         public event PropertyChangedEventHandler? PropertyChanged;
         private void Changer(string p) => PropertyChanged?.Invoke(this, new(p));
     }
@@ -62,6 +67,7 @@ public partial class FenetreScanCmr : Window
     private async Task LireAsync(IReadOnlyList<string> fichiers)
     {
         var scans = new DepotScansCmr(_ctx!.Base);
+        var seuil = SignaturesCmr.LireSeuil(await scans.SeuilSignatureAsync());
         Directory.CreateDirectory(_temp);
         foreach (var fichier in fichiers)
         {
@@ -71,7 +77,7 @@ public partial class FenetreScanCmr : Window
             {
                 Resume.Text = $"Lecture de {Path.GetFileName(fichier)} : page {i + 1} / {n}…";
                 var index = i;
-                var lue = await Task.Run(() => LectureScans.Lire(pdf, index));
+                var lue = await Task.Run(() => LectureScans.Lire(pdf, index, seuil));
                 var lecture = new LecturePage(lue.CodesBarres, lue.TexteHaut);
                 var existantsLus = await scans.ExistantsAsync(lue.CodesBarres.SelectMany(RapprochementCmr.Candidats)
                     .Concat(RapprochementCmr.Candidats(lue.TexteHaut)).Distinct().ToList());
@@ -92,6 +98,9 @@ public partial class FenetreScanCmr : Window
                 await File.WriteAllBytesAsync(chemin, await Task.Run(() => LectureScans.ExtrairePage(pdf, index)));
                 var page = new PageCmr { Fichier = Path.GetFileName(fichier), Page = i + 1, CheminPage = chemin, Numero = r.Numero };
                 page.Detail = r.Explication;
+                // Les deux signatures (cases 22 et 24) sont obligatoires. Une page qui n'est pas une CMR imprimée par FG :
+                // on ne sait pas où sont ses cases, elle est à vérifier à l'œil.
+                page.Anomalie = lue.Signatures?.Anomalie ?? "signatures non contrôlées (CMR d'un autre modèle) : vérifiez à l'œil";
                 _pages.Add(page);
             }
         }
@@ -107,8 +116,9 @@ public partial class FenetreScanCmr : Window
             if (p.Numero is { } num && dossiers.TryGetValue(num, out var d))
             {
                 p.DossierId = d.Id; p.Client = d.Client; p.Statut = d.Statut;
-                p.Etat = "À ranger";
+                p.Etat = p.EnAnomalie ? "Anomalie" : "À ranger";
                 var alertes = new List<string>();
+                if (p.EnAnomalie) alertes.Add(p.Anomalie);
                 if (d.DejaUneCmr) alertes.Add("ce dossier a déjà une CMR signée");
                 if (d.Facture) alertes.Add("dossier déjà facturé");
                 if (alertes.Count > 0) p.Detail = string.Join(" ; ", alertes);
@@ -135,14 +145,21 @@ public partial class FenetreScanCmr : Window
     {
         if (_ctx is null) return;
         var aRanger = _pages.Where(p => p.ARanger).ToList();
-        if (aRanger.Count == 0) return;
-        if (!Dialogues.Confirmer($"Joindre {aRanger.Count} CMR à leur dossier ?\n\nChaque dossier passe LIVRÉ et arrive dans « À facturer »."))
+        var anomalies = _pages.Where(p => p.EnAnomalie).ToList();
+        if (aRanger.Count == 0 && anomalies.Count == 0) return;
+        if (!Dialogues.Confirmer($"Joindre {aRanger.Count} CMR à leur dossier ?\n\nChaque dossier passe LIVRÉ et arrive dans « À facturer »."
+                                 + (anomalies.Count > 0 ? $"\n\n{anomalies.Count} CMR en anomalie (signature manquante) ne sont pas rangées : "
+                                                          + "leur lot reste « en attente de CMR » avec l'anomalie affichée." : "")))
             return;
         var depot = new DepotScansCmr(_ctx.Base);
         var faites = 0;
         IsEnabled = false;
         try
         {
+            // Retour de debug n°32 : l'anomalie est notée sur le lot, visible dans « En attente de CMR ».
+            foreach (var p in anomalies)
+                if (await Dialogues.EssayerAsync(() => depot.NoterAnomalieAsync(p.DossierId!.Value, p.Anomalie)))
+                    p.Etat = "Anomalie notée";
             foreach (var p in aRanger)
             {
                 // Le fichier joint porte le numéro du dossier : on le retrouve facilement dans les pièces jointes.
@@ -155,7 +172,20 @@ public partial class FenetreScanCmr : Window
             }
         }
         finally { IsEnabled = true; MettreAJourResume(); }
-        Notifications.Afficher($"{faites} CMR rangée(s) dans leur dossier.");
+        Notifications.Afficher($"{faites} CMR rangée(s) dans leur dossier."
+                               + (anomalies.Count > 0 ? $" {anomalies.Count} en anomalie, laissée(s) en attente de CMR." : ""));
+        Grille.Items.Refresh();
+    }
+
+    /// <summary>Après avoir regardé la page : la signature est bien là (lecture trompée par un scan pâle, etc.).</summary>
+    private void Forcer_Click(object sender, RoutedEventArgs e)
+    {
+        var choisies = Grille.SelectedItems.OfType<PageCmr>().Where(p => p.EnAnomalie).ToList();
+        if (choisies.Count == 0) { Dialogues.Info("Sélectionnez une ou plusieurs pages en anomalie, après les avoir regardées (« Voir la page »)."); return; }
+        if (!Dialogues.Confirmer($"Vous avez vérifié à l'œil les signatures des cases 22 et 24 de {choisies.Count} page(s) ?\n\nElles seront rangées comme les autres.")) return;
+        foreach (var p in choisies) { p.Forcee = true; p.Etat = "À ranger"; p.Detail = "signatures vérifiées à l'œil"; }
+        Grille.Items.Refresh();
+        MettreAJourResume();
     }
 
     private void Grille_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => Voir_Click(sender, e);
@@ -169,9 +199,12 @@ public partial class FenetreScanCmr : Window
     {
         var aRanger = _pages.Count(p => p.ARanger);
         var main = _pages.Count(p => p.DossierId is null && !p.Rangee);
+        var anomalies = _pages.Count(p => p.EnAnomalie);
         Resume.Text = _pages.Count == 0 ? "" :
-            $"{_pages.Count} page(s) : {_pages.Count(p => p.Rangee)} rangée(s), {aRanger} reconnue(s) prête(s) à ranger, {main} à ranger à la main.";
-        BoutonRanger.IsEnabled = aRanger > 0 && _ctx?.Droits.A(Droits.DossiersModifier) == true;
+            $"{_pages.Count} page(s) : {_pages.Count(p => p.Rangee)} rangée(s), {aRanger} reconnue(s) prête(s) à ranger, "
+            + $"{anomalies} en anomalie, {main} à ranger à la main.";
+        BoutonRanger.IsEnabled = aRanger + anomalies > 0 && _ctx?.Droits.A(Droits.DossiersModifier) == true;
         BoutonRanger.Content = $"Ranger les CMR reconnues ({aRanger})";
+        BoutonForcer.IsEnabled = anomalies > 0 && _ctx?.Droits.A(Droits.DossiersModifier) == true;
     }
 }

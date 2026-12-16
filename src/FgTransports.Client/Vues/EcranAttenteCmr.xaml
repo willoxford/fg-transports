@@ -47,6 +47,17 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <!-- Retour de debug n°32 : anomalie relevée au rangement du scan (signature manquante en case 22 ou 24). -->
+                <DataGridTextColumn Header="Anomalie CMR" Binding="{Binding AnomalieCmr}" Width="170" FontWeight="SemiBold">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource Alerte}" />
+                            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                            <Setter Property="ToolTip" Value="{Binding AnomalieCmr}" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Enlèvement" Binding="{Binding DateEnlevement, StringFormat=dd/MM/yyyy}" Width="85" />
                 <DataGridTextColumn Header="Client" Binding="{Binding DoCode}" Width="90" />
                 <DataGridTextColumn Header="Service" Binding="{Binding Service}" Width="70" />

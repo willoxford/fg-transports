@@ -5,7 +5,7 @@ using FgTransports.Donnees.Depots;
 
 namespace FgTransports.Client.Vues;
 
-/// <summary>Factures émises pas encore envoyées : préparer les mails (facture + CMR selon la fiche du client) ou les marquer envoyées.</summary>
+/// <summary>Factures et avoirs émis pas encore envoyés : préparer les mails (facture + CMR selon la fiche du client) ou les marquer envoyées.</summary>
 public partial class FenetreFacturesAEnvoyer : Window
 {
     private readonly Contexte? _ctx;
@@ -29,13 +29,13 @@ public partial class FenetreFacturesAEnvoyer : Window
     private List<LigneSuiviFacture> Selection()
     {
         var s = Grille.SelectedItems.OfType<LigneSuiviFacture>().ToList();
-        if (s.Count == 0) Dialogues.Info("Choisissez une ou plusieurs factures dans la liste.");
+        if (s.Count == 0) Dialogues.Info("Choisissez une ou plusieurs factures ou avoirs dans la liste.");
         return s;
     }
 
     private async void Visualiser_Click(object sender, RoutedEventArgs e)
     {
-        if (_ctx is null || Grille.SelectedItem is not LigneSuiviFacture f) { Dialogues.Info("Choisissez une facture dans la liste."); return; }
+        if (_ctx is null || Grille.SelectedItem is not LigneSuiviFacture f) { Dialogues.Info("Choisissez une facture ou un avoir dans la liste."); return; }
         await Dialogues.EssayerAsync(() => EnvoiFactures.VisualiserAsync(_ctx, f));
     }
 
@@ -57,10 +57,10 @@ public partial class FenetreFacturesAEnvoyer : Window
     {
         if (_ctx is null) return;
         var sel = Selection();
-        if (sel.Count == 0 || !Dialogues.Confirmer($"Marquer {sel.Count} facture(s) comme envoyée(s) autrement (courrier, plateforme…) ?")) return;
+        if (sel.Count == 0 || !Dialogues.Confirmer($"Marquer {sel.Count} document(s) comme envoyé(s) autrement (courrier, plateforme…) ?")) return;
         if (await Dialogues.EssayerAsync(() => _ctx.Facturation.NoterSuiviAsync(sel.Select(f => f.Id).ToList(), "ENVOI")))
         {
-            Notifications.Afficher($"{sel.Count} facture(s) marquée(s) envoyée(s).");
+            Notifications.Afficher($"{sel.Count} document(s) marqué(s) envoyé(s).");
             await ChargerAsync();
         }
     }

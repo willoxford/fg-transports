@@ -6,10 +6,12 @@
         Width="1040" Height="620" WindowStartupLocation="CenterOwner">
     <DockPanel Margin="16">
         <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,0,0,8"
-                   Text="Choisissez le PDF du scanner (toutes les CMR à la suite, une par page). Chaque page est lue : code-barres de la CMR, sinon numéro de dossier écrit en haut. « Ranger » joint chaque page à son dossier comme CMR signée : le dossier passe LIVRÉ et arrive dans « À facturer ». Une page non reconnue : tapez son numéro de dossier dans la colonne « Dossier »." />
+                   Text="Choisissez le PDF du scanner (toutes les CMR à la suite, une par page). Chaque page est lue : code-barres de la CMR, sinon numéro de dossier écrit en haut. Les cases 22 (expéditeur) et 24 (destinataire) doivent être signées : sinon la page est en anomalie, son lot reste « en attente de CMR » et l'anomalie y est affichée. « Ranger » joint chaque page correcte à son dossier comme CMR signée : le dossier passe LIVRÉ et arrive dans « À facturer ». Une page non reconnue : tapez son numéro de dossier dans la colonne « Dossier »." />
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button Content="Voir la page" Tag="&#xE890;" Click="Voir_Click" />
+                <Button x:Name="BoutonForcer" Content="Ranger quand même" Tag="&#xE73E;" Margin="6,0,0,0" Click="Forcer_Click" IsEnabled="False"
+                        ToolTip="Pour une page en anomalie dont vous avez vérifié les signatures à l'œil." />
                 <Button x:Name="BoutonRanger" Content="Ranger les CMR reconnues" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="6,0" Click="Ranger_Click" IsEnabled="False" />
                 <Button Content="Fermer" IsCancel="True" Margin="0" />
             </StackPanel>

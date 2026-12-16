@@ -56,14 +56,32 @@ public sealed class DepotScansCmr(Base b)
              where e.dossier_id = any(@ids)
              order by g.numero
             """, new { ids }))).ToLookup(x => x.DossierId);
+        // Retour de debug n°32 : anomalie relevée au rangement du scan (signature manquante…).
+        var anomalies = (await b.AvecConnexionAsync(c => c.QueryAsync<(long DossierId, string Texte)>(
+            "select dossier_id, texte from fg.cmr_anomalies where dossier_id = any(@ids)", new { ids }))).ToDictionary(x => x.DossierId, x => x.Texte);
         foreach (var l in lignes)
+        {
             l.GroupagesDetail = groupages[l.DossierId].Select(g => new GroupageColore(g.Numero, g.Nature)).ToList();
+            l.AnomalieCmr = anomalies.GetValueOrDefault(l.DossierId);
+        }
         return lignes;
     }
 
     /// <summary>Joint la page (fichier PDF) au dossier comme CMR signée : le dossier passe livré et arrive dans « À facturer ».</summary>
     public async Task<DocumentJoint> JoindreAsync(long dossierId, string fichierPdf, string commentaire = "CMR lue dans un scan")
-        => await new DepotDocuments(b).JoindreAsync("dossiers", dossierId, fichierPdf, await CategorieCmrAsync(), commentaire);
+    {
+        var doc = await new DepotDocuments(b).JoindreAsync("dossiers", dossierId, fichierPdf, await CategorieCmrAsync(), commentaire);
+        await NoterAnomalieAsync(dossierId, null);   // la CMR est rangée : l'ancienne anomalie n'a plus lieu d'être
+        return doc;
+    }
+
+    /// <summary>Retour de debug n°32 : note (ou efface, texte vide) l'anomalie de CMR d'un lot resté en attente.</summary>
+    public Task NoterAnomalieAsync(long dossierId, string? texte)
+        => b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.noter_anomalie_cmr(@dossierId, @texte)", new { dossierId, texte = texte ?? "" }));
+
+    /// <summary>Seuil d'encre (pour mille) au-delà duquel une case 22 ou 24 est jugée signée (Paramètres).</summary>
+    public async Task<string?> SeuilSignatureAsync()
+        => await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'cmr.seuil_signature'"));
 }
 
 /// <summary>Un lot en attente de CMR (n°38) : rouge à partir de J+3 après la date de livraison.</summary>
@@ -93,6 +111,8 @@ public sealed class LigneAttenteCmr
     public string? Groupages { get; set; }
     public IReadOnlyList<GroupageColore> GroupagesDetail { get; set; } = [];
     public string? LivrePar { get; set; }
+    /// <summary>Anomalie relevée au rangement du scan (ex. signature absente en case 24).</summary>
+    public string? AnomalieCmr { get; set; }
     public bool EnRetard => JoursAttente >= JoursAlerte;
 }
 

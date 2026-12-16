@@ -12,7 +12,7 @@
                                 ToolTip="Sélectionne tous les dossiers livrés jusqu'à la date de facture, sauf ceux en anomalie : une facture par client." />
                         <Button Content="Aperçu" Tag="&#xE890;" Margin="0,0,18,0" Click="Apercu_Click" />
                         <Button x:Name="BoutonGenerer" Content="Générer les factures" Tag="&#xE73E;" Style="{StaticResource BoutonPrincipal}" Margin="0" Click="Generer_Click" />
-                        <Button x:Name="BoutonAEnvoyer" Content="Factures à envoyer" Tag="&#xE715;" Margin="6,0,0,0" Click="AEnvoyer_Click"
+                        <Button x:Name="BoutonAEnvoyer" Content="Factures et avoirs à envoyer" Tag="&#xE715;" Margin="6,0,0,0" Click="AEnvoyer_Click"
                                 ToolTip="Factures émises pas encore envoyées au client : facture + CMR selon la fiche du client." />
                     </StackPanel>
                     <Button DockPanel.Dock="Left" Content="Actualiser" Tag="&#xE72C;" Click="Actualiser_Click" />
