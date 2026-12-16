@@ -129,15 +129,24 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     {
         new ParametresConnexion
         {
-            Hote = "localhost", Port = etat.Port, Base = InstallationLocale.NomBase, Utilisateur = Migrateur.RoleApplication,
-            MotDePasse = etat.MotDePasseApp, Ssl = "Disable", DossierDocuments = inst.DossierDocuments,
+            Hote = "localhost",
+            Port = etat.Port,
+            Base = InstallationLocale.NomBase,
+            Utilisateur = Migrateur.RoleApplication,
+            MotDePasse = etat.MotDePasseApp,
+            Ssl = "Disable",
+            DossierDocuments = inst.DossierDocuments,
         }.Ecrire(inst.FichierConnexion);
         var service = new ConfigurationService
         {
             Connexion = new ParametresConnexion
             {
-                Hote = "localhost", Port = etat.Port, Base = InstallationLocale.NomBase, Utilisateur = Migrateur.RoleSauvegarde,
-                MotDePasse = etat.MotDePasseSauvegarde, Ssl = "Disable",
+                Hote = "localhost",
+                Port = etat.Port,
+                Base = InstallationLocale.NomBase,
+                Utilisateur = Migrateur.RoleSauvegarde,
+                MotDePasse = etat.MotDePasseSauvegarde,
+                Ssl = "Disable",
             },
             DossierBinPostgres = inst.DossierBinPostgres,
             DossierDocuments = inst.DossierDocuments,

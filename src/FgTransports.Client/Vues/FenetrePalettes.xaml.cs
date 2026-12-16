@@ -59,8 +59,13 @@ public partial class FenetrePalettes : Window
                     donneur = t is null ? null : $"{t.Code} — {t.RaisonSociale}";
                     solde = await ctx.Palettes.SoldeAsync(id) - (m?.Solde ?? 0);
                 }
-                m ??= new MouvementPalettes { DossierId = dossierId, DateMouvement = d.LivreLe?.ToLocalTime().Date ?? DateTime.Today,
-                    Chargees = nombreConsignees ?? d.PalettesNombre ?? 0, Livrees = nombreConsignees ?? d.PalettesNombre ?? 0 };
+                m ??= new MouvementPalettes
+                {
+                    DossierId = dossierId,
+                    DateMouvement = d.LivreLe?.ToLocalTime().Date ?? DateTime.Today,
+                    Chargees = nombreConsignees ?? d.PalettesNombre ?? 0,
+                    Livrees = nombreConsignees ?? d.PalettesNombre ?? 0
+                };
             })) return false;
         if (donneurId is null)
         {

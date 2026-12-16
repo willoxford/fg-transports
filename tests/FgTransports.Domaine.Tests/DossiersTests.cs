@@ -86,7 +86,7 @@ public class DossierIncompletTests
     {
         var d = new SaisieDossier(true, true, true, new DateTime(2026, 12, 10),
             [new MarchandiseDossier { Quantite = 2, EmballageId = 1 }], true, 150m)
-            { Sens = true, Service = true, PoidsKg = 800m, Ml = 0.8m, DateLivraison = new DateTime(2026, 12, 11) };
+        { Sens = true, Service = true, PoidsKg = 800m, Ml = 0.8m, DateLivraison = new DateTime(2026, 12, 11) };
         return changer is null ? d : changer(d);
     }
 
@@ -97,7 +97,7 @@ public class DossierIncompletTests
     public void Dossier_vide_liste_toutes_les_informations_obligatoires_et_le_prix_a_part()
     {
         var vide = new SaisieDossier(false, false, false, null, [new MarchandiseDossier()], true, 0m)
-            { };
+        { };
         // n°32 : tout ceci bloque l'enregistrement.
         Assert.Equal(["le sens", "le service", "le donneur d'ordre", "l'expéditeur", "le destinataire",
             "la marchandise (quantité et emballage)", "le poids", "le métrage", "la date d'enlèvement", "la date de livraison"],
@@ -122,7 +122,7 @@ public class DossierIncompletTests
         Assert.Contains("la marchandise (quantité et emballage)",
             DossierIncomplet.Manquants(Complet(d => d with { Marchandises = [new MarchandiseDossier { Quantite = 0, EmballageId = 1 }] })));
         Assert.Empty(DossierIncomplet.Manquants(Complet(d => d with
-            { Marchandises = [new MarchandiseDossier { Quantite = 0 }, new MarchandiseDossier { Quantite = 1, EmballageId = 4 }] })));
+        { Marchandises = [new MarchandiseDossier { Quantite = 0 }, new MarchandiseDossier { Quantite = 1, EmballageId = 4 }] })));
     }
 
     [Fact]

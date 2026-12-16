@@ -50,7 +50,7 @@ public class SecuriteR2Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
             var publiee = new VersionPubliee("1.43.0", "", "https://github.com/x", null, 0, "en ligne")
             {
                 Empreintes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                    { [Path.GetFileName(vrai)] = MisesAJourEnLigne.Empreinte(vrai) },
+                { [Path.GetFileName(vrai)] = MisesAJourEnLigne.Empreinte(vrai) },
             };
 
             // La page a répondu : un fichier qu'elle ne connaît pas est refusé, jamais « à confirmer ».
@@ -147,8 +147,14 @@ public class SecuriteR2Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
 
         // Sans session ouverte (seulement le mot de passe technique) : refusé.
         await using (var brute = new NpgsqlConnection(new NpgsqlConnectionStringBuilder
-                     { Host = _bdd.Parametres.Hote, Port = _bdd.Parametres.Port, Database = _bdd.NomBase,
-                       Username = Migrateur.RoleApplication, Password = BaseDeTest.MotDePasseApp, Pooling = false }.ConnectionString))
+        {
+            Host = _bdd.Parametres.Hote,
+            Port = _bdd.Parametres.Port,
+            Database = _bdd.NomBase,
+            Username = Migrateur.RoleApplication,
+            Password = BaseDeTest.MotDePasseApp,
+            Pooling = false
+        }.ConnectionString))
         {
             await brute.OpenAsync();
             var ex = await Assert.ThrowsAsync<PostgresException>(() => brute.ExecuteAsync("select fg.exiger_version('tiers', 1, 1)"));
@@ -233,7 +239,7 @@ public class SecuriteR2Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         await using var c = await _bdd.ConnecterAsync("compta");
         var tiers = await Tiers(c, "R2RIB" + Hasard());
         await new DepotTiers(c).EnregistrerRibAsync(new RibTiers
-            { TiersId = tiers, Titulaire = "Client", Iban = "FR7630006000011234567890189", Bic = "AGRIFRPPXXX", ParDefaut = true });
+        { TiersId = tiers, Titulaire = "Client", Iban = "FR7630006000011234567890189", Bic = "AGRIFRPPXXX", ParDefaut = true });
         var details = Valeur<string>("select string_agg(details::text, ' ') from fg.journal where objet_type = 'tiers_rib' and details::text like '%0189%'");
         Assert.NotNull(details);
         Assert.DoesNotContain("FR7630006000011234567890189", details);

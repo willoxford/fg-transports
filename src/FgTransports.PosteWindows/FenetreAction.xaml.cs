@@ -44,8 +44,10 @@ public partial class FenetreAction : Window
             {
                 var action = _mode switch
                 {
-                    ModeAction.Sauvegarder => "Sauvegarder", ModeAction.Restaurer => "Restaurer une sauvegarde",
-                    ModeAction.Reinitialiser => "Réinitialiser les données de test", _ => "Revenir à la version précédente",
+                    ModeAction.Sauvegarder => "Sauvegarder",
+                    ModeAction.Restaurer => "Restaurer une sauvegarde",
+                    ModeAction.Reinitialiser => "Réinitialiser les données de test",
+                    _ => "Revenir à la version précédente",
                 };
                 Configurer(action, PassageServeur.MessageRefus(action, etatServeur.PartageServeur!), null);
                 return;
@@ -155,7 +157,8 @@ public partial class FenetreAction : Window
                       "le laisser dans le dossier Téléchargements, puis relancer « Mettre à jour ».",
                 null);
             Secondaire("Ouvrir la page des versions", () => Process.Start(new ProcessStartInfo(
-                $"https://github.com/{MisesAJourEnLigne.Depot}/releases") { UseShellExecute = true }));
+                $"https://github.com/{MisesAJourEnLigne.Depot}/releases")
+            { UseShellExecute = true }));
         }
     }
 

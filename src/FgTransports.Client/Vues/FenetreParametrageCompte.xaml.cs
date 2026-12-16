@@ -157,7 +157,9 @@ public partial class FenetreParametrageCompte : Window
                         // Mêmes valeurs par défaut que la fenêtre Impressions ; seule l'imprimante change.
                         var l = memo.GetValueOrDefault(code) ?? new LigneDocument
                         {
-                            Code = code, Imprimer = code is "MANIFESTE" or "CMR", Exemplaires = code == "CMR" ? cmrExemplaires : 1,
+                            Code = code,
+                            Imprimer = code is "MANIFESTE" or "CMR",
+                            Exemplaires = code == "CMR" ? cmrExemplaires : 1,
                         };
                         l.Imprimante = changees[code];
                         memo[code] = l;
@@ -171,7 +173,11 @@ public partial class FenetreParametrageCompte : Window
             // En dernier : le paramétrage n'est noté « fait » que si tout le reste est enregistré.
             await _ctx.Systeme.EnregistrerMonCompteAsync(new MonCompte
             {
-                Nom = Nom.Text, Prenom = Prenom.Text, Telephone = Telephone.Text, Email = Email.Text, Version = _version,
+                Nom = Nom.Text,
+                Prenom = Prenom.Text,
+                Telephone = Telephone.Text,
+                Email = Email.Text,
+                Version = _version,
             });
             _enregistre = true;
             DialogResult = true;

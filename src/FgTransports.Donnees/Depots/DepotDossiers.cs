@@ -279,8 +279,13 @@ public sealed class DepotDossiers(Base b)
             var tva = await b.AvecConnexionAsync(async c => (await c.QueryAsync<(long, long?)>("select id, taux_tva_id from fg.articles")).ToDictionary(x => x.Item1, x => x.Item2));
             d.Prefacturation = defaut.Select((l, i) => new PrefacturationDossier
             {
-                Ordre = i + 1, ArticleId = l.ArticleId, Libelle = l.Libelle, Quantite = l.Quantite, PrixVente = l.PrixVente,
-                PrixAchat = l.PrixAchat, TauxTvaId = tva.GetValueOrDefault(l.ArticleId),
+                Ordre = i + 1,
+                ArticleId = l.ArticleId,
+                Libelle = l.Libelle,
+                Quantite = l.Quantite,
+                PrixVente = l.PrixVente,
+                PrixAchat = l.PrixAchat,
+                TauxTvaId = tva.GetValueOrDefault(l.ArticleId),
             }).ToList();
         }
     }

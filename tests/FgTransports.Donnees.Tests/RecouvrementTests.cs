@@ -58,8 +58,18 @@ public class RecouvrementTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         await using var e = await _bdd.ConnecterAsync("exploit");
         await using var c = await _bdd.ConnecterAsync("compta");
         var tiers = new DepotTiers(e);
-        var fiche = new FicheTiers { Code = "CMRAPART" + Hasard(), RaisonSociale = "CMR À PART", CodePostal = "33610", Ville = "Cestas", PaysCode = "FR",
-            EstDonneurOrdre = true, Email = "exploitation@client.fr", EmailFacturation = "compta@client.fr", CmrMailSepare = true };
+        var fiche = new FicheTiers
+        {
+            Code = "CMRAPART" + Hasard(),
+            RaisonSociale = "CMR À PART",
+            CodePostal = "33610",
+            Ville = "Cestas",
+            PaysCode = "FR",
+            EstDonneurOrdre = true,
+            Email = "exploitation@client.fr",
+            EmailFacturation = "compta@client.fr",
+            CmrMailSepare = true
+        };
         var client = (await tiers.CreerAsync(fiche)).Id;
         Assert.True((await tiers.LireAsync(client))!.CmrMailSepare);
         var d = await Livre(e, client, 50);

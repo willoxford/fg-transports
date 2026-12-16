@@ -202,8 +202,11 @@ public class ScenariosUtilisateursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         var r = await s.CreerDossierAsync(code, new ChampsDossier
         {
             ExpediteurPonctuel = new AdresseClaude("Usine Martin", "ZI Nord", "33450", "Izon"),
-            Destinataire = "AN2DES47", DateEnlevement = DateTime.Today.ToString("dd/MM/yyyy"), RefEnlevement = "CMD-OUBLI",
-            Marchandises = [new MarchandiseClaude(2, null, "Palettes")], PoidsKg = 800,
+            Destinataire = "AN2DES47",
+            DateEnlevement = DateTime.Today.ToString("dd/MM/yyyy"),
+            RefEnlevement = "CMD-OUBLI",
+            Marchandises = [new MarchandiseClaude(2, null, "Palettes")],
+            PoidsKg = 800,
         });
         var numero = r.Split(' ')[1];
         var id = (await new DepotDossiers(jordan).IdParNumeroAsync(numero))!.Value;
@@ -382,7 +385,7 @@ public class ScenariosUtilisateursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         var sansExp = await Assert.ThrowsAsync<ErreurMetier>(() => s.CreerDossierAsync("SU10" + x, new ChampsDossier { Destinataire = "SU10" + x }));
         Assert.Contains("expéditeur", sansExp.Message);
         var emballage = await Assert.ThrowsAsync<ErreurMetier>(() => s.CreerDossierAsync("SU10" + x, new ChampsDossier
-            { Expediteur = "SU10" + x, Destinataire = "SU10" + x, Marchandises = [new MarchandiseClaude(1, "CONTENEUR-ESPACE")] }));
+        { Expediteur = "SU10" + x, Destinataire = "SU10" + x, Marchandises = [new MarchandiseClaude(1, "CONTENEUR-ESPACE")] }));
         Assert.Contains("Emballage", emballage.Message);
         var statut = await Assert.ThrowsAsync<ErreurMetier>(() => s.ChangerStatutAsync(d.Numero, "TÉLÉPORTÉ"));
         Assert.Contains("inconnu", statut.Message);

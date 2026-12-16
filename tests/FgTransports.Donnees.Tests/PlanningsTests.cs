@@ -17,8 +17,13 @@ public class PlanningsTests(BaseDeTest bdd)
         if (t is not null) return t.Id;
         return (await new DepotTiers(b).CreerAsync(new FicheTiers
         {
-            Code = code, RaisonSociale = code, CodePostal = "33000", Ville = "Bordeaux", EstDonneurOrdre = !chauffeur && !sousTraitant,
-            EstChauffeur = chauffeur, EstSousTraitant = sousTraitant,
+            Code = code,
+            RaisonSociale = code,
+            CodePostal = "33000",
+            Ville = "Bordeaux",
+            EstDonneurOrdre = !chauffeur && !sousTraitant,
+            EstChauffeur = chauffeur,
+            EstSousTraitant = sousTraitant,
         })).Id;
     }
 
@@ -209,7 +214,11 @@ public class PlanningsTests(BaseDeTest bdd)
         var groupages = new DepotGroupages(e);
         var t = await groupages.CreerAsync(new FicheGroupage
         {
-            Nature = "TRACTION", SensId = d.SensId, RemorqueId = semi, DateDepart = DateTime.Now.AddHours(-10), DateArrivee = DateTime.Now.AddHours(-2),
+            Nature = "TRACTION",
+            SensId = d.SensId,
+            RemorqueId = semi,
+            DateDepart = DateTime.Now.AddHours(-10),
+            DateArrivee = DateTime.Now.AddHours(-2),
         }, [traction.EtapeId]);
         var nord = await Id(e, "select id from fg.agences where code = 'NORD'");
         var arrivages = await groupages.ArrivagesAsync(nord, DateTime.Today.AddDays(-1), DateTime.Today.AddDays(1));

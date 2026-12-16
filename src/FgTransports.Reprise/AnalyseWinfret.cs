@@ -149,7 +149,10 @@ public static class AnalyseWinfret
                 f.Cell(r, i + 1).Value = l[i] switch
                 {
                     null => Blank.Value,
-                    long n => n, int n => n, decimal n => n, double n => n,
+                    long n => n,
+                    int n => n,
+                    decimal n => n,
+                    double n => n,
                     var x => DepotReprise.Texte(x) ?? "",
                 };
             r++;

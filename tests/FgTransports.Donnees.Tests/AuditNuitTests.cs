@@ -15,8 +15,18 @@ public class AuditNuitTests(BaseDeTest bdd)
 
     private static async Task<long> Tiers(Base e, string code, bool donneur = true, bool chauffeur = false, bool sousTraitant = false)
         => (await new DepotTiers(e).LireParCodeAsync(code))?.Id
-           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers { Code = code, RaisonSociale = code + " SAS", CodePostal = "33610", Ville = "Cestas",
-                PaysCode = "FR", EstDonneurOrdre = donneur, EstChauffeur = chauffeur, EstSousTraitant = sousTraitant, Email = "compta@exemple.fr" })).Id;
+           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers
+           {
+               Code = code,
+               RaisonSociale = code + " SAS",
+               CodePostal = "33610",
+               Ville = "Cestas",
+               PaysCode = "FR",
+               EstDonneurOrdre = donneur,
+               EstChauffeur = chauffeur,
+               EstSousTraitant = sousTraitant,
+               Email = "compta@exemple.fr"
+           })).Id;
 
     private static async Task<FicheDossier> Livre(Base e, long donneur, decimal prix)
     {
@@ -158,8 +168,11 @@ public class AuditNuitTests(BaseDeTest bdd)
         await using var c = await bdd.ConnecterAsync("compta");
         var g = new FicheGrille
         {
-            Nom = "Tranches en double", ValableDu = new DateTime(2051, 1, 1), ValableAu = new DateTime(2051, 12, 31),
-            Tranches = [new(1, 2), new(1, 2)], Prix = new() { [("33", 0)] = 40m },
+            Nom = "Tranches en double",
+            ValableDu = new DateTime(2051, 1, 1),
+            ValableAu = new DateTime(2051, 12, 31),
+            Tranches = [new(1, 2), new(1, 2)],
+            Prix = new() { [("33", 0)] = 40m },
         };
         var ex = await Assert.ThrowsAsync<ErreurMetier>(() => new DepotTarifs(c).EnregistrerAsync(g));
         Assert.Contains("chevauchent", ex.Message);

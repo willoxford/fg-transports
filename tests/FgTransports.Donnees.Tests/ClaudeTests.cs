@@ -132,8 +132,12 @@ public class ClaudeTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         var r = await s.CreerDossierAsync(code.ToLowerInvariant(), new ChampsDossier
         {
             ExpediteurPonctuel = new AdresseClaude("Chantier Dupont", "2 rue des Lilas", "33000", "Bordeaux"),
-            Destinataire = "AN2DES47", DateEnlevement = "15/12/2026", RefEnlevement = "BL778", Sens = "bord_liv",
-            Marchandises = [new MarchandiseClaude(3, null, "Palettes de tuiles")], PoidsKg = 1200,
+            Destinataire = "AN2DES47",
+            DateEnlevement = "15/12/2026",
+            RefEnlevement = "BL778",
+            Sens = "bord_liv",
+            Marchandises = [new MarchandiseClaude(3, null, "Palettes de tuiles")],
+            PoidsKg = 1200,
         });
         Assert.StartsWith("Dossier ", r);
         var numero = r.Split(' ')[1];

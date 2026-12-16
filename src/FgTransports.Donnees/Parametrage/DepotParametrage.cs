@@ -89,46 +89,46 @@ public sealed class DepotParametrage(Base b)
                 switch (row.RowState)
                 {
                     case DataRowState.Deleted:
-                    {
-                        if (!d.SuppressionPermise) throw new ErreurMetier($"On ne supprime pas de ligne dans « {d.Libelle} » : désactivez-la.");
-                        await using var cmd = new NpgsqlCommand($"delete from fg.{Q(d.Table)} where id = @id and version = @version", c, tx);
-                        cmd.Parameters.AddWithValue("id", row[ColonneId, DataRowVersion.Original]);
-                        cmd.Parameters.AddWithValue("version", row[ColonneVersion, DataRowVersion.Original]);
-                        if (await cmd.ExecuteNonQueryAsync() == 0) throw new ConflitModificationException($"Une ligne de « {d.Libelle} »", null, null);
-                        suppr++;
-                        break;
-                    }
+                        {
+                            if (!d.SuppressionPermise) throw new ErreurMetier($"On ne supprime pas de ligne dans « {d.Libelle} » : désactivez-la.");
+                            await using var cmd = new NpgsqlCommand($"delete from fg.{Q(d.Table)} where id = @id and version = @version", c, tx);
+                            cmd.Parameters.AddWithValue("id", row[ColonneId, DataRowVersion.Original]);
+                            cmd.Parameters.AddWithValue("version", row[ColonneVersion, DataRowVersion.Original]);
+                            if (await cmd.ExecuteNonQueryAsync() == 0) throw new ConflitModificationException($"Une ligne de « {d.Libelle} »", null, null);
+                            suppr++;
+                            break;
+                        }
                     case DataRowState.Added:
-                    {
-                        if (!d.AjoutPermis) throw new ErreurMetier($"On n'ajoute pas de ligne dans « {d.Libelle} ».");
-                        // Les champs laissés vides prennent la valeur par défaut de la base.
-                        var remplies = colonnes.Where(x => row[x.Nom] is not DBNull).ToList();
-                        await using var cmd = new NpgsqlCommand(
-                            $"insert into fg.{Q(d.Table)} ({string.Join(", ", remplies.Select(x => Q(x.Nom)))}) values ({string.Join(", ", remplies.Select((_, i) => "@p" + i))}) returning id, version",
-                            c, tx);
-                        Parametres(cmd, remplies, row);
-                        await using var r = await cmd.ExecuteReaderAsync();
-                        await r.ReadAsync();
-                        var id = r.GetInt64(0); var version = r.GetInt32(1);
-                        await r.CloseAsync();
-                        aPoser.Add((row, id, version));
-                        ajouts++;
-                        break;
-                    }
+                        {
+                            if (!d.AjoutPermis) throw new ErreurMetier($"On n'ajoute pas de ligne dans « {d.Libelle} ».");
+                            // Les champs laissés vides prennent la valeur par défaut de la base.
+                            var remplies = colonnes.Where(x => row[x.Nom] is not DBNull).ToList();
+                            await using var cmd = new NpgsqlCommand(
+                                $"insert into fg.{Q(d.Table)} ({string.Join(", ", remplies.Select(x => Q(x.Nom)))}) values ({string.Join(", ", remplies.Select((_, i) => "@p" + i))}) returning id, version",
+                                c, tx);
+                            Parametres(cmd, remplies, row);
+                            await using var r = await cmd.ExecuteReaderAsync();
+                            await r.ReadAsync();
+                            var id = r.GetInt64(0); var version = r.GetInt32(1);
+                            await r.CloseAsync();
+                            aPoser.Add((row, id, version));
+                            ajouts++;
+                            break;
+                        }
                     case DataRowState.Modified:
-                    {
-                        await using var cmd = new NpgsqlCommand(
-                            $"update fg.{Q(d.Table)} set {string.Join(", ", colonnes.Select((x, i) => $"{Q(x.Nom)} = @p{i}"))} where id = @id and version = @version returning version",
-                            c, tx);
-                        Parametres(cmd, colonnes, row);
-                        cmd.Parameters.AddWithValue("id", row[ColonneId]);
-                        cmd.Parameters.AddWithValue("version", row[ColonneVersion, DataRowVersion.Original]);
-                        var v = await cmd.ExecuteScalarAsync();
-                        if (v is null) throw new ConflitModificationException($"La ligne « {Resume(row, colonnes)} » de « {d.Libelle} »", null, null);
-                        aPoser.Add((row, null, v));
-                        modifs++;
-                        break;
-                    }
+                        {
+                            await using var cmd = new NpgsqlCommand(
+                                $"update fg.{Q(d.Table)} set {string.Join(", ", colonnes.Select((x, i) => $"{Q(x.Nom)} = @p{i}"))} where id = @id and version = @version returning version",
+                                c, tx);
+                            Parametres(cmd, colonnes, row);
+                            cmd.Parameters.AddWithValue("id", row[ColonneId]);
+                            cmd.Parameters.AddWithValue("version", row[ColonneVersion, DataRowVersion.Original]);
+                            var v = await cmd.ExecuteScalarAsync();
+                            if (v is null) throw new ConflitModificationException($"La ligne « {Resume(row, colonnes)} » de « {d.Libelle} »", null, null);
+                            aPoser.Add((row, null, v));
+                            modifs++;
+                            break;
+                        }
                 }
             }
         });

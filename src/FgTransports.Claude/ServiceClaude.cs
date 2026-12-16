@@ -73,9 +73,17 @@ public sealed class ServiceClaude(Base b)
             nombre = lignes.Count,
             dossiers = lignes.Select(d => new
             {
-                numero = d.Numero, statut = d.StatutLibelle, client = d.DoCode, enlevement = Date(d.DateEnlevement), ref_enlevement = d.EnlRef,
-                expediteur = $"{d.ExpNom} ({d.ExpCp} {d.ExpVille})", destinataire = $"{d.DesNom} ({d.DesCp} {d.DesVille})",
-                livraison = Date(d.DateLivraison), quantite = d.Quantite, poids_kg = d.PoidsKg, transporteur = d.Transporteur,
+                numero = d.Numero,
+                statut = d.StatutLibelle,
+                client = d.DoCode,
+                enlevement = Date(d.DateEnlevement),
+                ref_enlevement = d.EnlRef,
+                expediteur = $"{d.ExpNom} ({d.ExpCp} {d.ExpVille})",
+                destinataire = $"{d.DesNom} ({d.DesCp} {d.DesVille})",
+                livraison = Date(d.DateLivraison),
+                quantite = d.Quantite,
+                poids_kg = d.PoidsKg,
+                transporteur = d.Transporteur,
             }),
         });
     }
@@ -89,18 +97,30 @@ public sealed class ServiceClaude(Base b)
         {
             numero = d.Numero,
             statut = ligne.StatutLibelle,
-            sens = ligne.Sens, service = ligne.Service,
+            sens = ligne.Sens,
+            service = ligne.Service,
             client = $"{ligne.DoCode} — {ligne.DoNom}",
             expediteur = $"{ligne.ExpCode ?? "(adresse ponctuelle)"} — {ligne.ExpNom}, {ligne.ExpCp} {ligne.ExpVille} {ligne.ExpPays}",
             destinataire = $"{ligne.DesCode ?? "(adresse ponctuelle)"} — {ligne.DesNom}, {ligne.DesCp} {ligne.DesVille} {ligne.DesPays}",
-            date_enlevement = Date(d.DateEnlevement), imperatif_enlevement = d.ImperatifEnlevement, ref_enlevement = d.RefEnlevement,
-            date_livraison = Date(d.DateLivraison), imperatif_livraison = d.ImperatifLivraison, ref_livraison = d.RefLivraison,
+            date_enlevement = Date(d.DateEnlevement),
+            imperatif_enlevement = d.ImperatifEnlevement,
+            ref_enlevement = d.RefEnlevement,
+            date_livraison = Date(d.DateLivraison),
+            imperatif_livraison = d.ImperatifLivraison,
+            ref_livraison = d.RefLivraison,
             marchandises = d.Marchandises.Select(m => new
             {
-                quantite = m.Quantite, emballage = m.EmballageId is { } e ? emballages.GetValueOrDefault(e) : null, description = m.Description,
+                quantite = m.Quantite,
+                emballage = m.EmballageId is { } e ? emballages.GetValueOrDefault(e) : null,
+                description = m.Description,
             }),
-            quantite = d.Quantite, poids_kg = d.PoidsKg, ml = d.Ml, palettes_europe = d.PalettesConsignees ? d.PalettesNombre : null, adr = d.Adr,
-            enlevement_par = ligne.EnlevementPar, livraison_par = ligne.LivraisonPar,
+            quantite = d.Quantite,
+            poids_kg = d.PoidsKg,
+            ml = d.Ml,
+            palettes_europe = d.PalettesConsignees ? d.PalettesNombre : null,
+            adr = d.Adr,
+            enlevement_par = ligne.EnlevementPar,
+            livraison_par = ligne.LivraisonPar,
             commentaires = d.Commentaires,
             chiffre_affaires_ht = d.TotalVente,
             facture = d.Verrouille ? "oui (client, préfacturation et marchandises bloqués)" : "non",
@@ -114,13 +134,20 @@ public sealed class ServiceClaude(Base b)
                 ?? throw new ErreurMetier($"Tiers {code} introuvable.");
         return Texte(new
         {
-            code = t.Code, raison_sociale = t.RaisonSociale,
+            code = t.Code,
+            raison_sociale = t.RaisonSociale,
             adresse = string.Join(", ", new[] { t.Adresse1, t.Adresse2, t.Adresse3, $"{t.CodePostal} {t.Ville}", t.PaysCode }.Where(x => !string.IsNullOrWhiteSpace(x))),
-            telephone = t.Telephone, portable = t.Portable, email = t.Email, contact = t.Contact, horaires = t.Horaires,
-            informations = t.InfoDocuments, a_savoir = t.InfoInfobulle,
+            telephone = t.Telephone,
+            portable = t.Portable,
+            email = t.Email,
+            contact = t.Contact,
+            horaires = t.Horaires,
+            informations = t.InfoDocuments,
+            a_savoir = t.InfoInfobulle,
             roles = string.Join(", ", new[] { t.EstDonneurOrdre ? "client" : null, t.EstSousTraitant ? "sous-traitant" : null,
                 t.EstChauffeur ? "chauffeur" : null, t.EstCorrespondant ? "correspondant" : null }.Where(x => x is not null)),
-            actif = t.Actif, bloque = t.Bloque ? t.MotifBlocage ?? "oui" : null,
+            actif = t.Actif,
+            bloque = t.Bloque ? t.MotifBlocage ?? "oui" : null,
         });
     }
 
@@ -197,7 +224,9 @@ public sealed class ServiceClaude(Base b)
             var emballages = await dep.EmballagesAsync();
             d.Marchandises = c.Marchandises.Select((m, i) => new MarchandiseDossier
             {
-                Ordre = i + 1, Quantite = m.Quantite, Description = m.Description,
+                Ordre = i + 1,
+                Quantite = m.Quantite,
+                Description = m.Description,
                 EmballageId = string.IsNullOrWhiteSpace(m.Emballage) ? null
                     : (emballages.FirstOrDefault(e => Egal(e.Code, m.Emballage) || Egal(e.Libelle, m.Emballage))
                        ?? throw new ErreurMetier($"Emballage « {m.Emballage} » inconnu. Voir listes_de_choix.")).Id,

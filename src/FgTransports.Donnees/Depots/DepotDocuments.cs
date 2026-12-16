@@ -32,11 +32,19 @@ public sealed class DepotDocuments(Base b)
 {
     private static readonly Dictionary<string, string> Mimes = new(StringComparer.OrdinalIgnoreCase)
     {
-        [".pdf"] = "application/pdf", [".doc"] = "application/msword",
+        [".pdf"] = "application/pdf",
+        [".doc"] = "application/msword",
         [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        [".xls"] = "application/vnd.ms-excel", [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        [".msg"] = "application/vnd.ms-outlook", [".eml"] = "message/rfc822", [".txt"] = "text/plain",
-        [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png", [".tif"] = "image/tiff", [".tiff"] = "image/tiff",
+        [".xls"] = "application/vnd.ms-excel",
+        [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        [".msg"] = "application/vnd.ms-outlook",
+        [".eml"] = "message/rfc822",
+        [".txt"] = "text/plain",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".png"] = "image/png",
+        [".tif"] = "image/tiff",
+        [".tiff"] = "image/tiff",
     };
 
     private async Task<string> DossierRacineAsync()
@@ -90,9 +98,15 @@ public sealed class DepotDocuments(Base b)
 
         var doc = new DocumentJoint
         {
-            ObjetType = objetType, ObjetId = objetId, CategorieId = categorieId, NomFichier = info.Name,
-            TypeMime = Mimes.GetValueOrDefault(info.Extension), TailleOctets = info.Length, EmpreinteSha256 = empreinte,
-            CheminRelatif = relatif.Replace('\\', '/'), Commentaire = commentaire,
+            ObjetType = objetType,
+            ObjetId = objetId,
+            CategorieId = categorieId,
+            NomFichier = info.Name,
+            TypeMime = Mimes.GetValueOrDefault(info.Extension),
+            TailleOctets = info.Length,
+            EmpreinteSha256 = empreinte,
+            CheminRelatif = relatif.Replace('\\', '/'),
+            Commentaire = commentaire,
         };
         try
         {

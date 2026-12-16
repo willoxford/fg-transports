@@ -78,14 +78,6 @@ public sealed class DepotFournisseurs(Base b)
             order by tiers_code nulls first, date_enlevement, numero
             """, new { payeesDepuis }))).AsList();
 
-    public async Task<IReadOnlyList<FactureFournisseur>> FacturesAsync(DateTime? du = null, DateTime? au = null)
-        => (await b.AvecConnexionAsync(c => c.QueryAsync<FactureFournisseur>(
-            """
-            select * from fg.v_factures_fournisseurs
-            where (@du::date is null or date_facture >= @du::date) and (@au::date is null or date_facture <= @au::date)
-            order by date_facture desc, tiers_code, numero
-            """, new { du, au }))).AsList();
-
     public Task<FactureFournisseur?> LireAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<FactureFournisseur>("select * from fg.v_factures_fournisseurs where id = @id", new { id }));
 

@@ -133,7 +133,7 @@ public partial class EcranFournisseurs : UserControl
         }
         var l0 = lignes[0];
         var fen = new FenetreFactureFournisseur(_ctx, l0.TiersId!.Value, $"{l0.TiersCode} — {l0.TiersNom}", lignes.Select(l => l.DossierId), pdf)
-            { Owner = Window.GetWindow(this) };
+        { Owner = Window.GetWindow(this) };
         if (fen.ShowDialog() == true)
         {
             await ActualiserAsync();

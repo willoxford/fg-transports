@@ -50,8 +50,11 @@ public partial class ListeGroupages : UserControl
         var lundi = auj.AddDays(-(((int)auj.DayOfWeek + 6) % 7));
         (DateTime? du, DateTime? au) = Periode.SelectedIndex switch
         {
-            0 => (auj, auj), 1 => (auj.AddDays(-1), auj), 2 => (lundi, lundi.AddDays(6)),
-            3 => (new DateTime(auj.Year, auj.Month, 1), new DateTime(auj.Year, auj.Month, 1).AddMonths(1).AddDays(-1)), _ => ((DateTime?)null, (DateTime?)null),
+            0 => (auj, auj),
+            1 => (auj.AddDays(-1), auj),
+            2 => (lundi, lundi.AddDays(6)),
+            3 => (new DateTime(auj.Year, auj.Month, 1), new DateTime(auj.Year, auj.Month, 1).AddMonths(1).AddDays(-1)),
+            _ => ((DateTime?)null, (DateTime?)null),
         };
         var nature = (Nature.SelectedItem as ComboBoxItem)?.Tag as string;
         await Dialogues.EssayerAsync(async () =>

@@ -75,51 +75,58 @@ public partial class FenetreScanCmr : Window
         var illisibles = new List<string>();
         try
         {
-        foreach (var fichier in fichiers)
-        {
-            var pdf = await File.ReadAllBytesAsync(fichier);
-            var n = await Task.Run(() => LectureScans.NombrePages(pdf));
-            for (var i = 0; i < n; i++)
+            foreach (var fichier in fichiers)
             {
-                Resume.Text = $"Lecture de {Path.GetFileName(fichier)} : page {i + 1} / {n}…";
-                var index = i;
-                // Audit n°7 : une page abîmée n'arrête pas la lecture des suivantes ; elle est signalée à la fin.
-                try
+                var pdf = await File.ReadAllBytesAsync(fichier);
+                var n = await Task.Run(() => LectureScans.NombrePages(pdf));
+                for (var i = 0; i < n; i++)
                 {
-                var lue = await Task.Run(() => LectureScans.Lire(pdf, index, seuil));
-                var lecture = new LecturePage(lue.CodesBarres, lue.TexteHaut);
-                var existantsLus = await scans.ExistantsAsync(lue.CodesBarres.SelectMany(RapprochementCmr.Candidats)
-                    .Concat(RapprochementCmr.Candidats(lue.TexteHaut)).Distinct().ToList());
-                var r = RapprochementCmr.Rapprocher(lecture, _ => existantsLus);
-                if (r.Etat == EtatRapprochement.Inconnu)
-                {
-                    // Ni code-barres ni texte : on lit l'image du haut de la page.
-                    var png = await Task.Run(() => LectureScans.ImageHautPng(pdf, index));
-                    var ocr = await LectureCaracteres.LireAsync(png);
-                    if (!string.IsNullOrWhiteSpace(ocr))
+                    Resume.Text = $"Lecture de {Path.GetFileName(fichier)} : page {i + 1} / {n}…";
+                    var index = i;
+                    // Audit n°7 : une page abîmée n'arrête pas la lecture des suivantes ; elle est signalée à la fin.
+                    try
                     {
-                        var candidats = RapprochementCmr.Candidats(ocr);
-                        var existants = await scans.ExistantsAsync(candidats);
-                        r = RapprochementCmr.Rapprocher(lecture with { TexteOcr = ocr }, _ => existants);
+                        var lue = await Task.Run(() => LectureScans.Lire(pdf, index, seuil));
+                        var lecture = new LecturePage(lue.CodesBarres, lue.TexteHaut);
+                        var existantsLus = await scans.ExistantsAsync(lue.CodesBarres.SelectMany(RapprochementCmr.Candidats)
+                            .Concat(RapprochementCmr.Candidats(lue.TexteHaut)).Distinct().ToList());
+                        var r = RapprochementCmr.Rapprocher(lecture, _ => existantsLus);
+                        if (r.Etat == EtatRapprochement.Inconnu)
+                        {
+                            // Ni code-barres ni texte : on lit l'image du haut de la page.
+                            var png = await Task.Run(() => LectureScans.ImageHautPng(pdf, index));
+                            var ocr = await LectureCaracteres.LireAsync(png);
+                            if (!string.IsNullOrWhiteSpace(ocr))
+                            {
+                                var candidats = RapprochementCmr.Candidats(ocr);
+                                var existants = await scans.ExistantsAsync(candidats);
+                                r = RapprochementCmr.Rapprocher(lecture with { TexteOcr = ocr }, _ => existants);
+                            }
+                        }
+                        // Audit n°7 : nom unique (deux scans au même nom choisis dans la même fenêtre ne s'écrasent pas).
+                        var chemin = Path.Combine(_temp, $"{Path.GetFileNameWithoutExtension(fichier)} - page {i + 1} - {Guid.NewGuid():N}.pdf");
+                        await File.WriteAllBytesAsync(chemin, await Task.Run(() => LectureScans.ExtrairePage(pdf, index)));
+                        var page = new PageCmr
+                        {
+                            Fichier = Path.GetFileName(fichier),
+                            Page = i + 1,
+                            CheminPage = chemin,
+                            Numero = r.Numero,
+                            Palettes = lue.Palettes,
+                            ImagePalettes = lue.ImagePalettes
+                        };
+                        page.Detail = r.Explication;
+                        // Les deux signatures (cases 22 et 24) sont obligatoires. Une page qui n'est pas une CMR imprimée par FG :
+                        // on ne sait pas où sont ses cases, elle est à vérifier à l'œil.
+                        page.Anomalie = lue.Signatures?.Anomalie ?? "signatures non contrôlées (CMR d'un autre modèle) : vérifiez à l'œil";
+                        _pages.Add(page);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        illisibles.Add($"{Path.GetFileName(fichier)}, page {i + 1} : {ex.Message}");
                     }
                 }
-                // Audit n°7 : nom unique (deux scans au même nom choisis dans la même fenêtre ne s'écrasent pas).
-                var chemin = Path.Combine(_temp, $"{Path.GetFileNameWithoutExtension(fichier)} - page {i + 1} - {Guid.NewGuid():N}.pdf");
-                await File.WriteAllBytesAsync(chemin, await Task.Run(() => LectureScans.ExtrairePage(pdf, index)));
-                var page = new PageCmr { Fichier = Path.GetFileName(fichier), Page = i + 1, CheminPage = chemin, Numero = r.Numero,
-                                         Palettes = lue.Palettes, ImagePalettes = lue.ImagePalettes };
-                page.Detail = r.Explication;
-                // Les deux signatures (cases 22 et 24) sont obligatoires. Une page qui n'est pas une CMR imprimée par FG :
-                // on ne sait pas où sont ses cases, elle est à vérifier à l'œil.
-                page.Anomalie = lue.Signatures?.Anomalie ?? "signatures non contrôlées (CMR d'un autre modèle) : vérifiez à l'œil";
-                _pages.Add(page);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    illisibles.Add($"{Path.GetFileName(fichier)}, page {i + 1} : {ex.Message}");
-                }
             }
-        }
         }
         finally { await CompleterAsync(_pages.Where(p => !p.Rangee).ToList()); }
         if (illisibles.Count > 0)

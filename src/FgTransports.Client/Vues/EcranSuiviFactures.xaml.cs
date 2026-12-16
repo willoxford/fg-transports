@@ -63,7 +63,9 @@ public partial class EcranSuiviFactures : UserControl
         foreach (var e in Recouvrement.Ordonner(await _ctx.Facturation.EtapesRecouvrementAsync()))
             Grille.Columns.Insert(position++, new DataGridTextColumn
             {
-                Header = e.Libelle, Width = new DataGridLength(Math.Max(78, e.Libelle.Length * 7.5)), CanUserSort = false,
+                Header = e.Libelle,
+                Width = new DataGridLength(Math.Max(78, e.Libelle.Length * 7.5)),
+                CanUserSort = false,
                 Binding = new System.Windows.Data.Binding($"DatesEtapes[{e.Id}]") { StringFormat = "dd/MM/yyyy" },
             });
         await Grille.ChargerDispositionAsync();

@@ -11,8 +11,17 @@ public class FournisseursTests(BaseDeTest bdd)
 {
     private static async Task<long> Tiers(Base e, string code, bool sousTraitant = false, string pays = "FR", string? tva = null)
         => (await new DepotTiers(e).LireParCodeAsync(code))?.Id
-           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers { Code = code, RaisonSociale = code + " SAS", CodePostal = pays == "FR" ? "33610" : "1000",
-                Ville = pays == "FR" ? "Cestas" : "Bruxelles", PaysCode = pays, TvaIntra = tva, EstDonneurOrdre = !sousTraitant, EstSousTraitant = sousTraitant })).Id;
+           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers
+           {
+               Code = code,
+               RaisonSociale = code + " SAS",
+               CodePostal = pays == "FR" ? "33610" : "1000",
+               Ville = pays == "FR" ? "Cestas" : "Bruxelles",
+               PaysCode = pays,
+               TvaIntra = tva,
+               EstDonneurOrdre = !sousTraitant,
+               EstSousTraitant = sousTraitant
+           })).Id;
 
     private static async Task<FicheDossier> Affrete(Base e, long? sousTraitant, decimal achat)
     {

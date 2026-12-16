@@ -225,7 +225,8 @@ public partial class FenetreGrillesTarifaires : Window
         _retourSelection = true; ListeGrilles.SelectedItem = null; _retourSelection = false;
         var f = new FicheGrille
         {
-            Nom = "Nouvelle grille", ValableDu = new DateTime(DateTime.Today.Year, 1, 1),
+            Nom = "Nouvelle grille",
+            ValableDu = new DateTime(DateTime.Today.Year, 1, 1),
             Tranches = GrilleTarifaire.LireTranches(TranchesParDefaut[0]).Tranches.ToList(),
         };
         Afficher(f);
@@ -243,9 +244,14 @@ public partial class FenetreGrillesTarifaires : Window
         if (lu.Problemes.Count > 0) { Dialogues.Info("Corrigez d'abord le tableau :\n" + string.Join("\n", lu.Problemes.Take(15))); return; }
         var copie = new FicheGrille
         {
-            Nom = ChampNom.Text.Trim() + " (copie)", ClientId = (ChampClient.SelectedItem as Choix)?.Id,
-            ValableDu = ChampDu.SelectedDate, ValableAu = ChampAu.SelectedDate, Actif = ChampActif.IsChecked == true,
-            Commentaire = ChampCommentaire.Text, Tranches = lu.Tranches.ToList(), Prix = lu.Prix.ToDictionary(k => k.Key, k => k.Value),
+            Nom = ChampNom.Text.Trim() + " (copie)",
+            ClientId = (ChampClient.SelectedItem as Choix)?.Id,
+            ValableDu = ChampDu.SelectedDate,
+            ValableAu = ChampAu.SelectedDate,
+            Actif = ChampActif.IsChecked == true,
+            Commentaire = ChampCommentaire.Text,
+            Tranches = lu.Tranches.ToList(),
+            Prix = lu.Prix.ToDictionary(k => k.Key, k => k.Value),
         };
         _retourSelection = true; ListeGrilles.SelectedItem = null; _retourSelection = false;
         Afficher(copie);
@@ -287,9 +293,16 @@ public partial class FenetreGrillesTarifaires : Window
         if (lu.Problemes.Count > 0) { Dialogues.Info("À corriger avant d'enregistrer :\n" + string.Join("\n", lu.Problemes.Take(20))); return; }
         var g = new FicheGrille
         {
-            Id = _fiche.Id, Version = _fiche.Version, Nom = ChampNom.Text.Trim(), ClientId = (ChampClient.SelectedItem as Choix)?.Id,
-            ValableDu = ChampDu.SelectedDate, ValableAu = ChampAu.SelectedDate, Actif = ChampActif.IsChecked == true,
-            Commentaire = ChampCommentaire.Text, Tranches = lu.Tranches.ToList(), Prix = lu.Prix.ToDictionary(k => k.Key, k => k.Value),
+            Id = _fiche.Id,
+            Version = _fiche.Version,
+            Nom = ChampNom.Text.Trim(),
+            ClientId = (ChampClient.SelectedItem as Choix)?.Id,
+            ValableDu = ChampDu.SelectedDate,
+            ValableAu = ChampAu.SelectedDate,
+            Actif = ChampActif.IsChecked == true,
+            Commentaire = ChampCommentaire.Text,
+            Tranches = lu.Tranches.ToList(),
+            Prix = lu.Prix.ToDictionary(k => k.Key, k => k.Value),
         };
         long id = 0;
         if (!await Dialogues.EssayerAsync(async () => id = await _ctx.Tarifs.EnregistrerAsync(g))) return;

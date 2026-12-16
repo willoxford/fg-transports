@@ -127,10 +127,21 @@ public sealed class OutilsClaude
         [Description("Commentaires")] string? commentaires = null)
         => Liaison.EcrireAsync(s => s.CreerDossierAsync(donneur_ordre, new ChampsDossier
         {
-            Expediteur = expediteur, ExpediteurPonctuel = expediteur_ponctuel, Destinataire = destinataire, DestinatairePonctuel = destinataire_ponctuel,
-            DateEnlevement = date_enlevement, DateLivraison = date_livraison, RefEnlevement = ref_enlevement, RefLivraison = ref_livraison,
-            ImperatifEnlevement = imperatif_enlevement, ImperatifLivraison = imperatif_livraison, Sens = sens, Service = service,
-            Marchandises = marchandises, PoidsKg = poids_kg, Commentaires = commentaires,
+            Expediteur = expediteur,
+            ExpediteurPonctuel = expediteur_ponctuel,
+            Destinataire = destinataire,
+            DestinatairePonctuel = destinataire_ponctuel,
+            DateEnlevement = date_enlevement,
+            DateLivraison = date_livraison,
+            RefEnlevement = ref_enlevement,
+            RefLivraison = ref_livraison,
+            ImperatifEnlevement = imperatif_enlevement,
+            ImperatifLivraison = imperatif_livraison,
+            Sens = sens,
+            Service = service,
+            Marchandises = marchandises,
+            PoidsKg = poids_kg,
+            Commentaires = commentaires,
         }));
 
     [McpServerTool(Name = "modifier_dossier", Destructive = true, ReadOnly = false),
@@ -154,10 +165,21 @@ public sealed class OutilsClaude
         [Description("Commentaires (remplacent les anciens)")] string? commentaires = null)
         => Liaison.EcrireAsync(s => s.ModifierDossierAsync(numero, new ChampsDossier
         {
-            Expediteur = expediteur, ExpediteurPonctuel = expediteur_ponctuel, Destinataire = destinataire, DestinatairePonctuel = destinataire_ponctuel,
-            DateEnlevement = date_enlevement, DateLivraison = date_livraison, RefEnlevement = ref_enlevement, RefLivraison = ref_livraison,
-            ImperatifEnlevement = imperatif_enlevement, ImperatifLivraison = imperatif_livraison, Sens = sens, Service = service,
-            Marchandises = marchandises, PoidsKg = poids_kg, Commentaires = commentaires,
+            Expediteur = expediteur,
+            ExpediteurPonctuel = expediteur_ponctuel,
+            Destinataire = destinataire,
+            DestinatairePonctuel = destinataire_ponctuel,
+            DateEnlevement = date_enlevement,
+            DateLivraison = date_livraison,
+            RefEnlevement = ref_enlevement,
+            RefLivraison = ref_livraison,
+            ImperatifEnlevement = imperatif_enlevement,
+            ImperatifLivraison = imperatif_livraison,
+            Sens = sens,
+            Service = service,
+            Marchandises = marchandises,
+            PoidsKg = poids_kg,
+            Commentaires = commentaires,
         }));
 
     [McpServerTool(Name = "changer_statut", Destructive = true, ReadOnly = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix). Jamais « livré » : c'est fait à la main dans FG Transports.")]

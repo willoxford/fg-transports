@@ -49,8 +49,13 @@ static string ChaineAdmin(Options o, string? baseNom = null)
     var mdp = Environment.GetEnvironmentVariable("FG_PG_ADMIN_MDP") ?? Saisie.MotDePasse($"Mot de passe de l'administrateur PostgreSQL ({o.Val("admin", "postgres")}) : ");
     return new NpgsqlConnectionStringBuilder
     {
-        Host = o.Val("hote", "localhost"), Port = int.Parse(o.Val("port", "5432")), Username = o.Val("admin", "postgres"),
-        Password = mdp, Database = baseNom ?? o.Val("base", "fgtransports"), Pooling = false, IncludeErrorDetail = true,
+        Host = o.Val("hote", "localhost"),
+        Port = int.Parse(o.Val("port", "5432")),
+        Username = o.Val("admin", "postgres"),
+        Password = mdp,
+        Database = baseNom ?? o.Val("base", "fgtransports"),
+        Pooling = false,
+        IncludeErrorDetail = true,
     }.ConnectionString;
 }
 
@@ -110,10 +115,15 @@ static async Task<int> Installer(Options o)
     }
     var connexion = new ParametresConnexion
     {
-        Hote = hotePostes, Port = int.Parse(o.Val("port", "5432")), Base = nomBase,
-        Utilisateur = Migrateur.RoleApplication, MotDePasse = mdpApp, DossierDocuments = documentsPostes,
+        Hote = hotePostes,
+        Port = int.Parse(o.Val("port", "5432")),
+        Base = nomBase,
+        Utilisateur = Migrateur.RoleApplication,
+        MotDePasse = mdpApp,
+        DossierDocuments = documentsPostes,
         // Avec un certificat racine, la liaison est chiffrée ET le serveur vérifié (son nom doit être celui du certificat).
-        Ssl = certificat is null ? "Prefer" : "VerifyFull", CertificatRacine = certificat,
+        Ssl = certificat is null ? "Prefer" : "VerifyFull",
+        CertificatRacine = certificat,
     };
     connexion.Ecrire(Path.Combine(partage, "connexion.json"));
     var service = new ConfigurationService

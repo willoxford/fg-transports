@@ -72,8 +72,11 @@ public partial class FenetreGroupage : Window, IEnregistrable
         var (depart, arrivee) = DatesGroupage.ParDefaut(DateTime.Today);
         return new FicheGroupage
         {
-            Nature = nature, AgenceId = agenceId, SensId = sensId,
-            DateDepart = DatesGroupage.VersStockage(depart), DateArrivee = DatesGroupage.VersStockage(arrivee),
+            Nature = nature,
+            AgenceId = agenceId,
+            SensId = sensId,
+            DateDepart = DatesGroupage.VersStockage(depart),
+            DateArrivee = DatesGroupage.VersStockage(arrivee),
         };
     }
 

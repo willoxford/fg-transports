@@ -288,19 +288,37 @@ public sealed partial class AnalyseExport
 
         var d = new LigneSource
         {
-            ["cle"] = cle, ["numero"] = cle, ["agence"] = Texte(l, "Dossier_Agence"),
-            ["sens"] = Texte(l, "Type"), ["service"] = Texte(l, "Service"), ["terme"] = Texte(l, "Terme"),
+            ["cle"] = cle,
+            ["numero"] = cle,
+            ["agence"] = Texte(l, "Dossier_Agence"),
+            ["sens"] = Texte(l, "Type"),
+            ["service"] = Texte(l, "Service"),
+            ["terme"] = Texte(l, "Terme"),
             ["donneur_code"] = donneur ?? "",
-            ["expediteur_code"] = exp, ["exp_nom"] = Texte(l, "Exp_Nom"), ["exp_cp"] = CodePostal(Texte(l, "Exp_CP")),
-            ["exp_ville"] = Texte(l, "Exp_Ville"), ["exp_pays"] = Pays(Texte(l, "Exp_CP"), Texte(l, "Exp_Pays")),
-            ["destinataire_code"] = des, ["des_nom"] = Texte(l, "Des_Nom"), ["des_cp"] = CodePostal(Texte(l, "Des_CP")),
-            ["des_ville"] = Texte(l, "Des_Ville"), ["des_pays"] = Pays(Texte(l, "Des_CP"), Texte(l, "Des_Pays")),
-            ["quantite"] = quantite, ["poids_kg"] = Nombre(l, "Poids"),
-            ["ml"] = ml is { } m && m != 0 ? m : null, ["volume_m3"] = volume is { } v && v != 0 ? v : null,
-            ["date_enlevement"] = enlevement, ["imperatif_enlevement"] = Texte(l, "Enl_Imperatif"), ["ref_enlevement"] = Texte(l, "Enl_Ref"),
-            ["date_livraison"] = livraison, ["imperatif_livraison"] = Texte(l, "Liv_Imperatif"), ["ref_livraison"] = Texte(l, "Liv_Ref"),
-            ["nature_marchandise"] = Texte(l, "MarchNature"), ["statut"] = Texte(l, "Evenement"),
-            ["commentaires"] = string.Join(" ", notes), ["date_creation"] = creation,
+            ["expediteur_code"] = exp,
+            ["exp_nom"] = Texte(l, "Exp_Nom"),
+            ["exp_cp"] = CodePostal(Texte(l, "Exp_CP")),
+            ["exp_ville"] = Texte(l, "Exp_Ville"),
+            ["exp_pays"] = Pays(Texte(l, "Exp_CP"), Texte(l, "Exp_Pays")),
+            ["destinataire_code"] = des,
+            ["des_nom"] = Texte(l, "Des_Nom"),
+            ["des_cp"] = CodePostal(Texte(l, "Des_CP")),
+            ["des_ville"] = Texte(l, "Des_Ville"),
+            ["des_pays"] = Pays(Texte(l, "Des_CP"), Texte(l, "Des_Pays")),
+            ["quantite"] = quantite,
+            ["poids_kg"] = Nombre(l, "Poids"),
+            ["ml"] = ml is { } m && m != 0 ? m : null,
+            ["volume_m3"] = volume is { } v && v != 0 ? v : null,
+            ["date_enlevement"] = enlevement,
+            ["imperatif_enlevement"] = Texte(l, "Enl_Imperatif"),
+            ["ref_enlevement"] = Texte(l, "Enl_Ref"),
+            ["date_livraison"] = livraison,
+            ["imperatif_livraison"] = Texte(l, "Liv_Imperatif"),
+            ["ref_livraison"] = Texte(l, "Liv_Ref"),
+            ["nature_marchandise"] = Texte(l, "MarchNature"),
+            ["statut"] = Texte(l, "Evenement"),
+            ["commentaires"] = string.Join(" ", notes),
+            ["date_creation"] = creation,
             // D-ROUTE (route) ou autre nature Winfret (C-ROUTE…) qui a sa propre série de numéros.
             ["nature_winfret"] = Texte(l, "Dossier_Nature"),
         };
@@ -308,12 +326,26 @@ public sealed partial class AnalyseExport
 
         var emballage = Texte(l, "Type_Colis");
         if (quantite != 0 || emballage is not null)
-            _marchandises.Add(new LigneSource { ["dossier_cle"] = cle, ["ordre"] = 1, ["quantite"] = quantite, ["emballage"] = emballage,
-                                                ["description"] = Texte(l, "MarchNature") });
+            _marchandises.Add(new LigneSource
+            {
+                ["dossier_cle"] = cle,
+                ["ordre"] = 1,
+                ["quantite"] = quantite,
+                ["emballage"] = emballage,
+                ["description"] = Texte(l, "MarchNature")
+            });
         if (ca != 0 || cout != 0)
-            _prefacturation.Add(new LigneSource { ["dossier_cle"] = cle, ["article"] = "TRANSPORT", ["ordre"] = 1, ["libelle"] = "TRANSPORT",
-                                                  ["quantite"] = 1, ["prix_vente"] = ca, ["prix_achat"] = cout != 0 ? cout : null,
-                                                  ["sous_traitant_code"] = cout != 0 ? transporteur : null });
+            _prefacturation.Add(new LigneSource
+            {
+                ["dossier_cle"] = cle,
+                ["article"] = "TRANSPORT",
+                ["ordre"] = 1,
+                ["libelle"] = "TRANSPORT",
+                ["quantite"] = 1,
+                ["prix_vente"] = ca,
+                ["prix_achat"] = cout != 0 ? cout : null,
+                ["sous_traitant_code"] = cout != 0 ? transporteur : null
+            });
     }
 
     private void Tiers(string? code, string? nom, string? cp, string? ville, string? pays, bool donneur)
@@ -335,8 +367,12 @@ public sealed partial class AnalyseExport
         }
         _tiers[code] = new LigneSource
         {
-            ["cle"] = code, ["raison_sociale"] = nom ?? code, ["code_postal"] = CodePostal(cp), ["ville"] = ville,
-            ["pays"] = Pays(cp, pays), ["est_donneur_ordre"] = donneur,
+            ["cle"] = code,
+            ["raison_sociale"] = nom ?? code,
+            ["code_postal"] = CodePostal(cp),
+            ["ville"] = ville,
+            ["pays"] = Pays(cp, pays),
+            ["est_donneur_ordre"] = donneur,
         };
     }
 
@@ -347,7 +383,9 @@ public sealed partial class AnalyseExport
         if (_fiches.Count > 0) controles.Add(new() { ["indicateur"] = "NB_TIERS", ["valeur"] = _fiches.Count });
         controles.AddRange(_caParAnnee.Select(kv => new LigneSource
         {
-            ["indicateur"] = "CA_DOSSIERS", ["cle"] = kv.Key.ToString(CultureInfo.InvariantCulture), ["valeur"] = kv.Value,
+            ["indicateur"] = "CA_DOSSIERS",
+            ["cle"] = kv.Key.ToString(CultureInfo.InvariantCulture),
+            ["valeur"] = kv.Value,
         }));
         var donnees = new Dictionary<string, List<LigneSource>>
         {
@@ -361,7 +399,9 @@ public sealed partial class AnalyseExport
         var resume = new ResumeExport(_fichiers, _lignes, _dossiers.Count, _doublons, _sansNumero, _ca, _totalDossiers, _totalCa, _premiere, _derniere)
         {
             CaToutesLignes = _caLignes,
-            Tiers = _fiches.Count, TiersEnDouble = _tiersEnDouble, TotalTiersWinfret = _totalTiers,
+            Tiers = _fiches.Count,
+            TiersEnDouble = _tiersEnDouble,
+            TotalTiersWinfret = _totalTiers,
             ColonnesTiersAbsentes = [.. _colonnesTiersAbsentes.Order(StringComparer.OrdinalIgnoreCase)],
         };
         return (donnees, resume);
@@ -408,22 +448,38 @@ public sealed partial class AnalyseExport
 
         _fiches[code] = new LigneSource
         {
-            ["cle"] = code, ["code"] = code, ["raison_sociale"] = nom ?? code,
-            ["adresse1"] = Texte(l, "Adresse1"), ["adresse2"] = Texte(l, "Adresse2"), ["adresse3"] = Texte(l, "Adresse3"),
-            ["code_postal"] = CodePostal(cp), ["ville"] = Texte(l, "Ville"),
+            ["cle"] = code,
+            ["code"] = code,
+            ["raison_sociale"] = nom ?? code,
+            ["adresse1"] = Texte(l, "Adresse1"),
+            ["adresse2"] = Texte(l, "Adresse2"),
+            ["adresse3"] = Texte(l, "Adresse3"),
+            ["code_postal"] = CodePostal(cp),
+            ["ville"] = Texte(l, "Ville"),
             // Code ISO quand Winfret le donne (« BELGIUM (BE) », lettre devant le code postal), sinon le nom (converti par la base).
             ["pays"] = Pays(cp, Texte(l, "Pays")) ?? Texte(l, "Pays"),
-            ["telephone"] = Texte(l, "Tel"), ["portable"] = Texte(l, "Portable"), ["fax"] = Texte(l, "Fax"),
-            ["email"] = Texte(l, "Email"), ["site_web"] = Texte(l, "Http"),
-            ["siren"] = Siren(sirenBrut), ["tva_intra"] = Texte(l, "NTVA")?.Replace(" ", "").Replace(".", "").ToUpperInvariant(),
-            ["memo_interne"] = memo, ["info_documents"] = Texte(l, "Memo_BL"),
-            ["est_donneur_ordre"] = Oui(l, "DO"), ["est_sous_traitant"] = Oui(l, "Fournisseur"),
-            ["est_chauffeur"] = Oui(l, "Chauffeur"), ["est_correspondant"] = Oui(l, "Correspondant"),
+            ["telephone"] = Texte(l, "Tel"),
+            ["portable"] = Texte(l, "Portable"),
+            ["fax"] = Texte(l, "Fax"),
+            ["email"] = Texte(l, "Email"),
+            ["site_web"] = Texte(l, "Http"),
+            ["siren"] = Siren(sirenBrut),
+            ["tva_intra"] = Texte(l, "NTVA")?.Replace(" ", "").Replace(".", "").ToUpperInvariant(),
+            ["memo_interne"] = memo,
+            ["info_documents"] = Texte(l, "Memo_BL"),
+            ["est_donneur_ordre"] = Oui(l, "DO"),
+            ["est_sous_traitant"] = Oui(l, "Fournisseur"),
+            ["est_chauffeur"] = Oui(l, "Chauffeur"),
+            ["est_correspondant"] = Oui(l, "Correspondant"),
             ["ref_facture_obligatoire"] = Oui(l, "Ref_Sur_Facture"),
             ["mode_reglement"] = modeC,
-            ["compte_auxiliaire_client"] = Texte(l, "cpt_Cauxil"), ["compte_auxiliaire_fournisseur"] = Texte(l, "cpt_Fauxil"),
-            ["bloque"] = bloque, ["motif_blocage"] = bloque ? etat : null,
-            ["hayon_defaut"] = Oui(l, "Tiers_Hayon"), ["palettes_europe_defaut"] = Oui(l, "Tiers_PalEur"), ["adr_defaut"] = Oui(l, "Marchandises_ADR"),
+            ["compte_auxiliaire_client"] = Texte(l, "cpt_Cauxil"),
+            ["compte_auxiliaire_fournisseur"] = Texte(l, "cpt_Fauxil"),
+            ["bloque"] = bloque,
+            ["motif_blocage"] = bloque ? etat : null,
+            ["hayon_defaut"] = Oui(l, "Tiers_Hayon"),
+            ["palettes_europe_defaut"] = Oui(l, "Tiers_PalEur"),
+            ["adr_defaut"] = Oui(l, "Marchandises_ADR"),
             ["service_defaut"] = Texte(l, "Service_Pdf"),
             ["mode_reglement_fournisseur"] = modeF,
         };
@@ -569,11 +625,45 @@ public sealed partial class AnalyseExport
     /// <summary>Codes internationaux des véhicules (norme de la convention de Vienne), utilisés par Winfret devant les codes postaux.</summary>
     private static readonly Dictionary<string, string> CodesVehicules = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["F"] = "FR", ["D"] = "DE", ["B"] = "BE", ["E"] = "ES", ["I"] = "IT", ["L"] = "LU", ["NL"] = "NL", ["CH"] = "CH", ["GB"] = "GB",
-        ["UK"] = "GB", ["P"] = "PT", ["A"] = "AT", ["PL"] = "PL", ["CZ"] = "CZ", ["SK"] = "SK", ["DK"] = "DK", ["S"] = "SE", ["N"] = "NO",
-        ["FIN"] = "FI", ["IRL"] = "IE", ["H"] = "HU", ["RO"] = "RO", ["BG"] = "BG", ["GR"] = "GR", ["SLO"] = "SI", ["HR"] = "HR",
-        ["EST"] = "EE", ["LV"] = "LV", ["LT"] = "LT", ["M"] = "MT", ["CY"] = "CY", ["MC"] = "MC", ["AND"] = "AD", ["MA"] = "MA",
-        ["TN"] = "TN", ["DZ"] = "DZ", ["TR"] = "TR", ["SRB"] = "RS", ["UA"] = "UA",
+        ["F"] = "FR",
+        ["D"] = "DE",
+        ["B"] = "BE",
+        ["E"] = "ES",
+        ["I"] = "IT",
+        ["L"] = "LU",
+        ["NL"] = "NL",
+        ["CH"] = "CH",
+        ["GB"] = "GB",
+        ["UK"] = "GB",
+        ["P"] = "PT",
+        ["A"] = "AT",
+        ["PL"] = "PL",
+        ["CZ"] = "CZ",
+        ["SK"] = "SK",
+        ["DK"] = "DK",
+        ["S"] = "SE",
+        ["N"] = "NO",
+        ["FIN"] = "FI",
+        ["IRL"] = "IE",
+        ["H"] = "HU",
+        ["RO"] = "RO",
+        ["BG"] = "BG",
+        ["GR"] = "GR",
+        ["SLO"] = "SI",
+        ["HR"] = "HR",
+        ["EST"] = "EE",
+        ["LV"] = "LV",
+        ["LT"] = "LT",
+        ["M"] = "MT",
+        ["CY"] = "CY",
+        ["MC"] = "MC",
+        ["AND"] = "AD",
+        ["MA"] = "MA",
+        ["TN"] = "TN",
+        ["DZ"] = "DZ",
+        ["TR"] = "TR",
+        ["SRB"] = "RS",
+        ["UA"] = "UA",
     };
 
     [GeneratedRegex(@"^\s*([A-Za-z]{1,3})\s+(\S.*)$")]

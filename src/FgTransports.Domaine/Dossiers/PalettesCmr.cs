@@ -230,7 +230,8 @@ public static class PalettesCmr
                     int ry0 = (int)((a - y0 + 1) * pxMm), ry1 = (int)((b - y0 - 1) * pxMm);
                     if (ry1 - ry0 < 3) continue;
                     var colonnes = Traits(Enumerable.Range(0, w).Select(x => PartColonne(g, x, ry0, ry1)).ToArray()).Select(v => gauche + x0 + v / pxMm).ToList();
-                    var bords = (from l in colonnes from d in colonnes
+                    var bords = (from l in colonnes
+                                 from d in colonnes
                                  where Math.Abs((d - l) / e - LargeurCase) < 1.2
                                  select (l, d)).OrderBy(p => Math.Abs((p.d - p.l) / e - LargeurCase)).FirstOrDefault();
                     if (bords == default) continue;

@@ -18,7 +18,11 @@ public class SecuriteTests(BaseDeTest bdd)
         await using var e = await bdd.ConnecterAsync("exploit");
         var t = await new DepotTiers(e).CreerAsync(new FicheTiers
         {
-            Code = "SECRIB33BOR", RaisonSociale = "SECURITE RIB", CodePostal = "33000", Ville = "Bordeaux", EstDonneurOrdre = true,
+            Code = "SECRIB33BOR",
+            RaisonSociale = "SECURITE RIB",
+            CodePostal = "33000",
+            Ville = "Bordeaux",
+            EstDonneurOrdre = true,
         });
         await new DepotTiers(c).EnregistrerRibAsync(new RibTiers { TiersId = t.Id, Iban = "FR7630006000011234567890189", Titulaire = "SECURITE" });
 
@@ -64,7 +68,11 @@ public class SecuriteTests(BaseDeTest bdd)
             await using var e = await bdd.ConnecterAsync("exploit");
             var t = await new DepotTiers(e).CreerAsync(new FicheTiers
             {
-                Code = "SECDOC33BOR", RaisonSociale = "SECURITE DOCUMENTS", CodePostal = "33000", Ville = "Bordeaux", EstDonneurOrdre = true,
+                Code = "SECDOC33BOR",
+                RaisonSociale = "SECURITE DOCUMENTS",
+                CodePostal = "33000",
+                Ville = "Bordeaux",
+                EstDonneurOrdre = true,
             });
             var depot = new DepotDocuments(e);
             var refus = await Assert.ThrowsAsync<ErreurMetier>(() => depot.JoindreAsync("tiers", t.Id, programme, null));

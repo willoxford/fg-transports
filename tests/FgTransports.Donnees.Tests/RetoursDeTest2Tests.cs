@@ -19,7 +19,12 @@ public class RetoursDeTest2Tests(BaseDeTest bdd)
         if (t is not null) return t.Id;
         return (await new DepotTiers(b).CreerAsync(new FicheTiers
         {
-            Code = code, RaisonSociale = code, CodePostal = "33000", Ville = "Bordeaux", EstDonneurOrdre = true, Email = email,
+            Code = code,
+            RaisonSociale = code,
+            CodePostal = "33000",
+            Ville = "Bordeaux",
+            EstDonneurOrdre = true,
+            Email = email,
         })).Id;
     }
 

@@ -11,8 +11,17 @@ public class FacturationTests(BaseDeTest bdd)
 {
     private static async Task<long> Tiers(Base e, string code, string pays = "FR", string? tva = null, bool donneur = true)
         => (await new DepotTiers(e).LireParCodeAsync(code))?.Id
-           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers { Code = code, RaisonSociale = code + " SAS", CodePostal = pays == "FR" ? "33610" : "1000", Ville = pays == "FR" ? "Cestas" : "Bruxelles",
-                PaysCode = pays, TvaIntra = tva, EstDonneurOrdre = donneur, Email = "compta@exemple.fr" })).Id;
+           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers
+           {
+               Code = code,
+               RaisonSociale = code + " SAS",
+               CodePostal = pays == "FR" ? "33610" : "1000",
+               Ville = pays == "FR" ? "Cestas" : "Bruxelles",
+               PaysCode = pays,
+               TvaIntra = tva,
+               EstDonneurOrdre = donneur,
+               Email = "compta@exemple.fr"
+           })).Id;
 
     /// <summary>Un dossier livré (CMR signée posée), prêt à facturer.</summary>
     private static async Task<FicheDossier> Livre(Base e, Base admin, long donneur, decimal prix, decimal? hayon = null, string? refEnl = "CMD1")

@@ -70,8 +70,12 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
             "update fg.sauvegardes set statut = @statut, fin = now(), fichier = @fichier, taille_octets = @taille, message = @message, copie_statut = @copie where id = @id",
             new
             {
-                id, statut = r.Reussie ? "REUSSIE" : "ECHEC", fichier = r.Fichier, taille = r.Taille,
-                message = r.Message, copie = string.IsNullOrWhiteSpace(p.DossierCopie) ? null : r.Reussie ? "OK" : "NON FAITE",
+                id,
+                statut = r.Reussie ? "REUSSIE" : "ECHEC",
+                fichier = r.Fichier,
+                taille = r.Taille,
+                message = r.Message,
+                copie = string.IsNullOrWhiteSpace(p.DossierCopie) ? null : r.Reussie ? "OK" : "NON FAITE",
             });
         return r;
     }

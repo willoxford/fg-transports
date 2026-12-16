@@ -44,7 +44,8 @@ public partial class FenetreExportDocuments : Window
         if (choix.Count == 0 && FacturesClients.IsChecked != true) { Dialogues.Erreur("Cochez au moins une sorte de document."); return; }
         var dlg = new SaveFileDialog
         {
-            Title = "Enregistrer l'export", Filter = "Fichier ZIP (*.zip)|*.zip",
+            Title = "Enregistrer l'export",
+            Filter = "Fichier ZIP (*.zip)|*.zip",
             FileName = $"Documents du {du:yyyy-MM-dd} au {au:yyyy-MM-dd}.zip",
         };
         if (dlg.ShowDialog(this) != true) return;

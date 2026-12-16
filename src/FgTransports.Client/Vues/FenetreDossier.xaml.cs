@@ -980,7 +980,9 @@ public partial class FenetreDossier : Window, IEnregistrable
             var item = new MenuItem { Header = s.Libelle, IsCheckable = false, FontWeight = s.Id == _d.StatutId ? FontWeights.SemiBold : FontWeights.Normal };
             item.Icon = new Border
             {
-                Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
+                Width = 10,
+                Height = 10,
+                CornerRadius = new CornerRadius(5),
                 Background = (Brush)new CouleurVersPinceau().Convert(s.Couleur, typeof(Brush), null, CultureInfo.CurrentCulture),
             };
             item.Click += async (_, _) => await ChoisirStatutAsync(choix);
@@ -1186,8 +1188,11 @@ public partial class FenetreDossier : Window, IEnregistrable
         _d.DateEnlevement, _marchandises.ToList(), _d.Facturable,
         CalculsDossier.MargeTotale(_prefact.Select(l => new LignePrix(l.Quantite, l.PrixVente, l.PrixAchat))).Vente)
     {
-        Sens = _d.SensId is not null, Service = _d.ServiceId is not null,
-        PoidsKg = _d.PoidsKg, Ml = _d.Ml, DateLivraison = _d.DateLivraison,
+        Sens = _d.SensId is not null,
+        Service = _d.ServiceId is not null,
+        PoidsKg = _d.PoidsKg,
+        Ml = _d.Ml,
+        DateLivraison = _d.DateLivraison,
     };
 
     /// <summary>

@@ -44,14 +44,6 @@ public sealed class LigneJournal
 
 public sealed record FiltreJournal(DateTime? Du, DateTime? Au, string? Utilisateur, string? ObjetType, long? ObjetId, string? Texte, int Limite = 2000);
 
-public sealed class UtilisateurConnecte
-{
-    public string Login { get; set; } = "";
-    public string NomComplet { get; set; } = "";
-    public string? Machine { get; set; }
-    public DateTime Depuis { get; set; }
-}
-
 /// <summary>Résultat de l'ouverture d'une fiche : main prise, ou qui l'a déjà.</summary>
 public sealed class EtatVerrou
 {

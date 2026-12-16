@@ -23,9 +23,12 @@ public sealed class ServeurLocal(InstallationLocale inst, Func<ProcessStartInfo,
     {
         var psi = new ProcessStartInfo(Exe(programme))
         {
-            UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardOutput = attendreSortie, RedirectStandardError = attendreSortie,
-            StandardOutputEncoding = attendreSortie ? Encoding.UTF8 : null, StandardErrorEncoding = attendreSortie ? Encoding.UTF8 : null,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = attendreSortie,
+            RedirectStandardError = attendreSortie,
+            StandardOutputEncoding = attendreSortie ? Encoding.UTF8 : null,
+            StandardErrorEncoding = attendreSortie ? Encoding.UTF8 : null,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
         if (motDePasse is not null) psi.Environment["PGPASSWORD"] = motDePasse;
@@ -124,8 +127,15 @@ public sealed class ServeurLocal(InstallationLocale inst, Func<ProcessStartInfo,
 
     public string ChaineAdmin(EtatInstallation e, string baseNom = InstallationLocale.NomBase) => new NpgsqlConnectionStringBuilder
     {
-        Host = "localhost", Port = e.Port, Username = "postgres", Password = e.MotDePasseAdmin, Database = baseNom,
-        Pooling = false, IncludeErrorDetail = true, Timeout = 15, CommandTimeout = 0,
+        Host = "localhost",
+        Port = e.Port,
+        Username = "postgres",
+        Password = e.MotDePasseAdmin,
+        Database = baseNom,
+        Pooling = false,
+        IncludeErrorDetail = true,
+        Timeout = 15,
+        CommandTimeout = 0,
     }.ConnectionString;
 
     public static string Port(int p) => p.ToString(CultureInfo.InvariantCulture);

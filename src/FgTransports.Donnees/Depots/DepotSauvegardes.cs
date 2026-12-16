@@ -31,7 +31,11 @@ public sealed class LigneSauvegarde
     public string Taille => TailleOctets is null ? "" : TailleOctets < 1024 * 1024 ? $"{TailleOctets / 1024.0:0.0} Ko" : $"{TailleOctets / 1024.0 / 1024.0:0.0} Mo";
     public string StatutLibelle => Statut switch
     {
-        "EN_ATTENTE" => "En attente", "EN_COURS" => "En cours", "REUSSIE" => "Réussie", "ECHEC" => "ÉCHEC", _ => Statut,
+        "EN_ATTENTE" => "En attente",
+        "EN_COURS" => "En cours",
+        "REUSSIE" => "Réussie",
+        "ECHEC" => "ÉCHEC",
+        _ => Statut,
     };
 }
 

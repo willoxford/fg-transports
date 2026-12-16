@@ -226,7 +226,7 @@ public class SocleTests(BaseDeTest bdd)
         await connecte.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
         var t = await new DepotTiers(a).CreerAsync(new Domaine.Tiers.FicheTiers
-            { Code = "TEMPS59LIL", RaisonSociale = "TEMPS REEL", CodePostal = "59000", Ville = "Lille" });
+        { Code = "TEMPS59LIL", RaisonSociale = "TEMPS REEL", CodePostal = "59000", Ville = "Lille" });
 
         var ch = await recu.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(t.Id, ch.Id);

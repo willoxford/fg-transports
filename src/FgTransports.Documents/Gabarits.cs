@@ -6,7 +6,6 @@ internal static class Fmt
 {
     public static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
     public static string Date(DateTime? d) => d?.ToString("dd/MM/yyyy", Fr) ?? "";
-    public static string DateHeure(DateTime? d) => d?.ToLocalTime().ToString("dd/MM/yyyy HH:mm", Fr) ?? "";
     /// <summary>Groupages (1.31.0) : un jour sans heure (minuit) s'imprime en date seule ; une heure saisie avant reste imprimée.</summary>
     public static string JourOuDateHeure(DateTime? d) => d?.ToLocalTime() is { } l ? l.ToString(l.TimeOfDay == TimeSpan.Zero ? "dd/MM/yyyy" : "dd/MM/yyyy HH:mm", Fr) : "";
     public static string N(decimal? v, string f = "N2") => v?.ToString(f, Fr) ?? "";

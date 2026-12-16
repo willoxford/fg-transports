@@ -13,8 +13,15 @@ public class StatistiquesTests(BaseDeTest bdd)
 {
     private static async Task<long> Tiers(Base e, string code, bool donneur = true)
         => (await new DepotTiers(e).LireParCodeAsync(code))?.Id
-           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers { Code = code, RaisonSociale = code + " SAS", CodePostal = "33610", Ville = "Cestas",
-                PaysCode = "FR", EstDonneurOrdre = donneur })).Id;
+           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers
+           {
+               Code = code,
+               RaisonSociale = code + " SAS",
+               CodePostal = "33610",
+               Ville = "Cestas",
+               PaysCode = "FR",
+               EstDonneurOrdre = donneur
+           })).Id;
 
     private static async Task<FicheDossier> Dossier(Base e, long donneur, DateTime enlevement, decimal vente, decimal achat,
         bool facturable = true, decimal quantite = 2, decimal poids = 800, decimal ml = 0.8m, string sens = "BORD_LIV")

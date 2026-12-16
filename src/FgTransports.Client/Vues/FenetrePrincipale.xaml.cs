@@ -309,10 +309,20 @@ public partial class FenetrePrincipale : Window
         await Task.CompletedTask;
         var codes = new Dictionary<TabItem, string>
         {
-            [OngletDossiers] = "DOSSIERS", [OngletGroupages] = "GROUPAGES", [OngletPlannings] = "PLANNINGS",
-            [OngletAFacturer] = "A_FACTURER", [OngletAttenteCmr] = "ATTENTE_CMR", [OngletSuiviFactures] = "SUIVI_FACTURES", [OngletFournisseurs] = "FOURNISSEURS",
-            [OngletReglements] = "REGLEMENTS", [OngletPalettes] = "PALETTES", [OngletGasoil] = "GASOIL",
-            [OngletStatistiques] = "STATISTIQUES", [OngletTiers] = "TIERS", [OngletParametres] = "PARAMETRES", [OngletJournal] = "JOURNAL",
+            [OngletDossiers] = "DOSSIERS",
+            [OngletGroupages] = "GROUPAGES",
+            [OngletPlannings] = "PLANNINGS",
+            [OngletAFacturer] = "A_FACTURER",
+            [OngletAttenteCmr] = "ATTENTE_CMR",
+            [OngletSuiviFactures] = "SUIVI_FACTURES",
+            [OngletFournisseurs] = "FOURNISSEURS",
+            [OngletReglements] = "REGLEMENTS",
+            [OngletPalettes] = "PALETTES",
+            [OngletGasoil] = "GASOIL",
+            [OngletStatistiques] = "STATISTIQUES",
+            [OngletTiers] = "TIERS",
+            [OngletParametres] = "PARAMETRES",
+            [OngletJournal] = "JOURNAL",
         };
         foreach (var (onglet, code) in codes)
         {
@@ -534,6 +544,7 @@ public partial class FenetrePrincipale : Window
     /// <summary>Paramétrage du compte : à la première connexion (comptes hors administrateur) ou par le menu Fichier.</summary>
     private async Task ParametrerCompteAsync(bool premiereConnexion)
     {
+        if (_ctx is null) return;
         if (new FenetreParametrageCompte(_ctx, premiereConnexion) { Owner = this }.ShowDialog() != true) return;
         Notifications.Afficher("Votre compte est paramétré.");
         if (_plannings is not null) await _plannings.RelireChoixAsync();

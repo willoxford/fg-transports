@@ -133,8 +133,12 @@ public partial class EcranReprise : UserControl
     private async void Analyser_Click(object sender, RoutedEventArgs e)
     {
         if (SourceWinfret() is not { } src || _depot is null) return;
-        var dlg = new SaveFileDialog { Title = "Enregistrer l'analyse de Winfret", Filter = "Classeur Excel (*.xlsx)|*.xlsx",
-                                       FileName = $"Analyse Winfret {DateTime.Now:yyyy-MM-dd}.xlsx" };
+        var dlg = new SaveFileDialog
+        {
+            Title = "Enregistrer l'analyse de Winfret",
+            Filter = "Classeur Excel (*.xlsx)|*.xlsx",
+            FileName = $"Analyse Winfret {DateTime.Now:yyyy-MM-dd}.xlsx"
+        };
         if (dlg.ShowDialog() != true) return;
         BoutonAnalyser.IsEnabled = false;
         try
@@ -295,8 +299,12 @@ public partial class EcranReprise : UserControl
     private async void RapportExcel_Click(object sender, RoutedEventArgs e)
     {
         if (_depot is null || Executions.SelectedItem is not ChoixExecution ch) { Dialogues.Info("Aucune reprise à présenter."); return; }
-        var dlg = new SaveFileDialog { Title = "Enregistrer le rapport de contrôle", Filter = "Classeur Excel (*.xlsx)|*.xlsx",
-                                       FileName = $"Contrôle reprise Winfret {ch.E.Debut.ToLocalTime():yyyy-MM-dd HH-mm}.xlsx" };
+        var dlg = new SaveFileDialog
+        {
+            Title = "Enregistrer le rapport de contrôle",
+            Filter = "Classeur Excel (*.xlsx)|*.xlsx",
+            FileName = $"Contrôle reprise Winfret {ch.E.Debut.ToLocalTime():yyyy-MM-dd HH-mm}.xlsx"
+        };
         if (dlg.ShowDialog() != true) return;
         await Dialogues.EssayerAsync(async () =>
         {
@@ -360,7 +368,7 @@ public partial class EcranReprise : UserControl
         if (!Dialogues.Confirmer(FenetreFusion.AvertissementBloquees(bloquees, garde.Code) +
                                  $"Garder {garde.Code} et y rattacher {string.Join(", ", autres.Select(t => t.Code))} ?\n\n" +
                                  "Tous leurs dossiers, factures, règlements et palettes iront sur " + garde.Code + ". " +
-                                 "Les autres fiches restent visibles comme « fusionnées »." )) return;
+                                 "Les autres fiches restent visibles comme « fusionnées ».")) return;
         var ok = await Dialogues.EssayerAsync(() => FusionnerGroupeAsync(new DepotTiers(_ctx.Base), g));
         if (ok) { Notifications.Afficher($"Tiers fusionnés dans {garde.Code}."); await ChercherDoublonsAsync(); }
     }

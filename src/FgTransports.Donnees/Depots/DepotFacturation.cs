@@ -211,8 +211,8 @@ public sealed class DepotFacturation(Base b)
     /// La base refuse hors administrateur, si le réglage « facturation.suppression_test » n'est pas à « oui »,
     /// ou si la base n'est pas sur le PC lui-même (serveur de l'entreprise). Les dossiers redeviennent « à facturer ».
     /// </summary>
-    public Task<string> SupprimerFactureTestAsync(long factureId)
-        => b.EnTransactionAsync((c, tx) => c.ExecuteScalarAsync<string>("select fg.supprimer_facture_test(@factureId)", new { factureId }, tx)!);
+    public async Task<string> SupprimerFactureTestAsync(long factureId)
+        => await b.EnTransactionAsync((c, tx) => c.ExecuteScalarAsync<string?>("select fg.supprimer_facture_test(@factureId)", new { factureId }, tx)) ?? "";
 
     /// <summary>Vrai si le réglage de la phase de test permet de supprimer une facture.</summary>
     public async Task<bool> SuppressionTestPermiseAsync()
@@ -561,16 +561,32 @@ public sealed class DepotFacturation(Base b)
                                                IReadOnlyCollection<(long FactureId, decimal Montant)> affectations)
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>(
             "select fg.enregistrer_reglement(@tiersId, @date::date, @modeId, @montant, @reference, @commentaire, @aff::jsonb)",
-            new { tiersId, date, modeId, montant, reference, commentaire,
-                  aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant })) }));
+            new
+            {
+                tiersId,
+                date,
+                modeId,
+                montant,
+                reference,
+                commentaire,
+                aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant }))
+            }));
 
     /// <summary>Remboursement au client du trop-payé laissé par un avoir (montants en positif).</summary>
     public Task<long> EnregistrerRemboursementAsync(long tiersId, DateTime date, long? modeId, decimal montant, string? reference, string? commentaire,
                                                    IReadOnlyCollection<(long FactureId, decimal Montant)> affectations)
         => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>(
             "select fg.enregistrer_remboursement(@tiersId, @date::date, @modeId, @montant, @reference, @commentaire, @aff::jsonb)",
-            new { tiersId, date, modeId, montant, reference, commentaire,
-                  aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant })) }));
+            new
+            {
+                tiersId,
+                date,
+                modeId,
+                montant,
+                reference,
+                commentaire,
+                aff = JsonSerializer.Serialize(affectations.Select(a => new { facture_id = a.FactureId, montant = a.Montant }))
+            }));
 
     /// <summary>Pointage proposé : le montant est réparti sur les factures les plus anciennes d'abord.</summary>
     public static IReadOnlyList<(long FactureId, decimal Montant)> RepartirSurLesPlusAnciennes(decimal montant, IEnumerable<LigneSuiviFacture> ouvertes)

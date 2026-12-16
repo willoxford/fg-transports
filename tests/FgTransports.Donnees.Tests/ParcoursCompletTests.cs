@@ -143,7 +143,8 @@ public class ParcoursCompletTests(BaseDeTest bdd, ITestOutputHelper sortie)
                 {
                     var g = new FicheGroupage
                     {
-                        Nature = parNature.Key, DateDepart = DateTime.Now,
+                        Nature = parNature.Key,
+                        DateDepart = DateTime.Now,
                         ChauffeurId = parNature.Key switch { "TRACTION" => tractionnaire, "LIVRAISON" => chauffeurNord, _ => chauffeurSud },
                         CorrespondantId = parNature.Key == "TRACTION" ? relais : null,
                     };

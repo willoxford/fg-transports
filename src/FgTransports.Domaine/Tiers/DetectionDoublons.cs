@@ -155,9 +155,9 @@ public static class DetectionDoublons
         }
         foreach (var groupe in cles.Values.Where(g => g.Count > 1))
             for (var x = 0; x < groupe.Count; x++)
-            for (var y = x + 1; y < groupe.Count; y++)
-                if (Comparer(tiers[groupe[x]], tiers[groupe[y]]) is not null)
-                    parent[Racine(groupe[x])] = Racine(groupe[y]);
+                for (var y = x + 1; y < groupe.Count; y++)
+                    if (Comparer(tiers[groupe[x]], tiers[groupe[y]]) is not null)
+                        parent[Racine(groupe[x])] = Racine(groupe[y]);
 
         return Enumerable.Range(0, tiers.Count)
             .GroupBy(Racine)
@@ -330,12 +330,12 @@ public static class RechercheDoublonsTiers
         {
             var membres = groupe.Value;
             for (var x = 0; x < membres.Count; x++)
-            for (var y = x + 1; y < membres.Count; y++)
-            {
-                var (i, j) = membres[x] < membres[y] ? (membres[x], membres[y]) : (membres[y], membres[x]);
-                if (PremiereCleCommune(prep[i], prep[j]) != groupe.Key) continue;
-                if (Comparer(tiers[i], prep[i], tiers[j], prep[j]) is { } p) paires.Add(p);
-            }
+                for (var y = x + 1; y < membres.Count; y++)
+                {
+                    var (i, j) = membres[x] < membres[y] ? (membres[x], membres[y]) : (membres[y], membres[x]);
+                    if (PremiereCleCommune(prep[i], prep[j]) != groupe.Key) continue;
+                    if (Comparer(tiers[i], prep[i], tiers[j], prep[j]) is { } p) paires.Add(p);
+                }
         });
         return paires.OrderByDescending(p => p.Immediat).ThenByDescending(p => p.Criteres.Count)
             .ThenBy(p => p.A.Code, StringComparer.Ordinal).ThenBy(p => p.B.Code, StringComparer.Ordinal)

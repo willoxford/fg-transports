@@ -31,7 +31,8 @@ public static class LectureScans
         AutoRotate = true,
         Options = new DecodingOptions
         {
-            TryHarder = true, TryInverted = true,
+            TryHarder = true,
+            TryInverted = true,
             PossibleFormats = [BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.EAN_13, BarcodeFormat.QR_CODE, BarcodeFormat.DATA_MATRIX],
         },
     };

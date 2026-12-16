@@ -15,12 +15,22 @@ public class GrillesTarifairesTests(BaseDeTest bdd)
 
     private static async Task<long> Tiers(Base e, string code)
         => (await new DepotTiers(e).LireParCodeAsync(code))?.Id
-           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers { Code = code, RaisonSociale = code + " SAS", CodePostal = "33610", Ville = "Cestas",
-                PaysCode = "FR", EstDonneurOrdre = true })).Id;
+           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers
+           {
+               Code = code,
+               RaisonSociale = code + " SAS",
+               CodePostal = "33610",
+               Ville = "Cestas",
+               PaysCode = "FR",
+               EstDonneurOrdre = true
+           })).Id;
 
     private static FicheGrille Grille(string nom, long? client, params (string Dep, int Tranche, decimal Prix)[] prix) => new()
     {
-        Nom = nom, ClientId = client, ValableDu = new DateTime(2050, 1, 1), ValableAu = new DateTime(2050, 12, 31),
+        Nom = nom,
+        ClientId = client,
+        ValableDu = new DateTime(2050, 1, 1),
+        ValableAu = new DateTime(2050, 12, 31),
         Tranches = [new(1, 1), new(2, 2), new(3, 4)],
         Prix = prix.ToDictionary(p => (p.Dep, p.Tranche), p => p.Prix),
     };

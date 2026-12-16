@@ -92,7 +92,9 @@ public class TravailAPlusieursTests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         await using var autre = await bdd.ConnecterAsync("admin");
         var g = await new DepotGroupages(jordan).CreerAsync(new FicheGroupage
         {
-            Nature = "RAMASSE", AgenceId = await Id(jordan, "select id from fg.agences order by id limit 1"), DateDepart = DateTime.Today.AddHours(7),
+            Nature = "RAMASSE",
+            AgenceId = await Id(jordan, "select id from fg.agences order by id limit 1"),
+            DateDepart = DateTime.Today.AddHours(7),
         }, []);
         await new DepotSysteme(jordan).OuvrirFicheAsync("groupages", g.Id);
         var vu = (await new DepotGroupages(autre).LireAsync(g.Id))!;

@@ -106,12 +106,13 @@ public sealed class DepotPlannings(Base b)
              order by date_etape nulls first, numero
             """, new
             {
-                plannings = f.Plannings.ToArray(), date = f.Date?.Date, exacte = f.DateExacte, cpVille = f.CpOuVille,
-                pays = f.Pays, sens = f.SensId,
+                plannings = f.Plannings.ToArray(),
+                date = f.Date?.Date,
+                exacte = f.DateExacte,
+                cpVille = f.CpOuVille,
+                pays = f.Pays,
+                sens = f.SensId,
             })).AsList());
-
-    public Task<LignePlanning?> LigneAsync(long etapeId)
-        => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<LignePlanning>("select * from fg.v_planning where etape_id = @etapeId", new { etapeId }));
 
     /// <summary>Statut des étapes choisies (À CHARGER…) : il ne concerne que ces étapes.</summary>
     public Task PoserStatutAsync(IReadOnlyCollection<long> etapes, long statutId)

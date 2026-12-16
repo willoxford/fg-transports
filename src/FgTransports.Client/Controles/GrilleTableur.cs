@@ -233,8 +233,8 @@ public class GrilleTableur : DataGrid
                 feuille.Cell(1, j + 1).Style.Font.Bold = true;
             }
             for (var i = 0; i < lignes.Count; i++)
-            for (var j = 0; j < colonnes.Count; j++)
-                Ecrire(feuille.Cell(i + 2, j + 1), ValeurCellule(lignes[i], colonnes[j]));
+                for (var j = 0; j < colonnes.Count; j++)
+                    Ecrire(feuille.Cell(i + 2, j + 1), ValeurCellule(lignes[i], colonnes[j]));
             feuille.SheetView.FreezeRows(1);
             feuille.RangeUsed()?.SetAutoFilter();
             feuille.Columns().AdjustToContents(1, Math.Min(lignes.Count + 1, 500));
@@ -290,23 +290,5 @@ public class GrilleTableur : DataGrid
             }
         }
         return courant;
-    }
-}
-
-/// <summary>
-/// Filtre instantané d'une liste : chaque mot tapé doit se retrouver dans le texte de la ligne (sans tenir compte des accents ni des majuscules).
-/// </summary>
-public static class FiltreInstantane
-{
-    public static void Appliquer(ICollectionView vue, string? saisie, Func<object, string> texteLigne)
-    {
-        var mots = Domaine.Texte.Normalisation.Mots(saisie);
-        vue.Filter = mots.Count == 0
-            ? null
-            : o =>
-            {
-                var t = Domaine.Texte.Normalisation.Comparable(texteLigne(o));
-                return mots.All(m => t.Contains(m, StringComparison.Ordinal));
-            };
     }
 }

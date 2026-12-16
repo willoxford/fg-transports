@@ -140,9 +140,9 @@ public class RechercheDoublonsTiersTests
 
         var attendu = new List<string>();
         for (var i = 0; i < tiers.Count; i++)
-        for (var j = i + 1; j < tiers.Count; j++)
-            if (RechercheDoublonsTiers.Comparer(tiers[i], tiers[j]) is { } p)
-                attendu.Add($"{p.A.Id}-{p.B.Id}:{p.Explication}:{p.Immediat}");
+            for (var j = i + 1; j < tiers.Count; j++)
+                if (RechercheDoublonsTiers.Comparer(tiers[i], tiers[j]) is { } p)
+                    attendu.Add($"{p.A.Id}-{p.B.Id}:{p.Explication}:{p.Immediat}");
 
         var obtenu = RechercheDoublonsTiers.Chercher(tiers).Select(p => $"{p.A.Id}-{p.B.Id}:{p.Explication}:{p.Immediat}").ToList();
 

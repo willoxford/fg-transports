@@ -92,8 +92,13 @@ public sealed class DepotExportDocuments(Base b)
         var factures = d.FacturesClients ? await FacturesClientsAsync(d) : [];
         if (docs.Count + factures.Count == 0) throw new ErreurMetier("Aucun document sur cette période pour ce choix.");
         await b.AvecConnexionAsync(c => c.ExecuteAsync("select fg.noter_export_documents(@du::date, @au::date, @n, @details::jsonb)",
-            new { du = d.Du.Date, au = d.Au.Date, n = docs.Count + factures.Count,
-                  details = JsonSerializer.Serialize(new { documents = docs.Count, factures = factures.Count, d.SurDateDuDossier, categories = docs.Select(x => x.Categorie ?? "Sans catégorie").Distinct() }) }));
+            new
+            {
+                du = d.Du.Date,
+                au = d.Au.Date,
+                n = docs.Count + factures.Count,
+                details = JsonSerializer.Serialize(new { documents = docs.Count, factures = factures.Count, d.SurDateDuDossier, categories = docs.Select(x => x.Categorie ?? "Sans catégorie").Distinct() })
+            }));
 
         var zip = destination.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         var dossier = zip ? Path.Combine(Path.GetTempPath(), "FgExport-" + Guid.NewGuid().ToString("N")) : destination;

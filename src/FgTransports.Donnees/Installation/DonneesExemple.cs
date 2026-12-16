@@ -161,11 +161,23 @@ public static class DonneesExemple
             {
                 // Numéros à part (90000001…) : jamais utilisés par Winfret, pour que la reprise de l'historique ne les croise pas.
                 numero = $"9{i + 1:D7}",
-                agence = versLille ? "SUD" : "NORD", sens = versLille ? (regional ? "BORD_LIV" : "LILLE_LIV") : (regional ? "LILLE_LIV" : "BORD_LIV"),
-                service = regional ? "REGIONAL" : "STANDARD", @do = donneurs[r.Next(donneurs.Length)], exp, des, palettes,
-                poids = (decimal)(palettes * r.Next(250, 700)), ml = palettes * 0.40m, jour, livraison = jour.AddDays(regional ? 0 : 1),
-                @ref = $"CMD{r.Next(100000, 999999)}", instr = instructions[r.Next(instructions.Length)], statut,
-                km = regional ? (decimal?)r.Next(40, 160) : 870m, europe = i % 5 == 0, hayon = i % 6 == 0,
+                agence = versLille ? "SUD" : "NORD",
+                sens = versLille ? (regional ? "BORD_LIV" : "LILLE_LIV") : (regional ? "LILLE_LIV" : "BORD_LIV"),
+                service = regional ? "REGIONAL" : "STANDARD",
+                @do = donneurs[r.Next(donneurs.Length)],
+                exp,
+                des,
+                palettes,
+                poids = (decimal)(palettes * r.Next(250, 700)),
+                ml = palettes * 0.40m,
+                jour,
+                livraison = jour.AddDays(regional ? 0 : 1),
+                @ref = $"CMD{r.Next(100000, 999999)}",
+                instr = instructions[r.Next(instructions.Length)],
+                statut,
+                km = regional ? (decimal?)r.Next(40, 160) : 870m,
+                europe = i % 5 == 0,
+                hayon = i % 6 == 0,
             }, tx);
             var poids = await cnx.ExecuteScalarAsync<decimal>("select poids_kg from fg.dossiers where id = @id", new { id }, tx);
             await cnx.ExecuteAsync("update fg.dossiers set co2_kg = round(km * 86 * (poids_kg / 1000) / 1000, 4) where id = @id", new { id }, tx);
@@ -176,8 +188,13 @@ public static class DonneesExemple
             await cnx.ExecuteAsync("""
                 insert into fg.dossiers_prefacturation (dossier_id, ordre, article_id, quantite, prix_vente, taux_tva_id, prix_achat, sous_traitant_id)
                 select @id, 1, a.id, 1, @prix, a.taux_tva_id, @achat, (select id from fg.tiers where code = @st) from fg.articles a where a.code = '301'
-                """, new { id, prix, achat = i % 4 == 3 || i % 5 == 1 ? Math.Round(prix * 0.8m, 0) : (decimal?)null,
-                          st = i % 4 == 3 ? "ARTOI62ARR" : i % 5 == 1 ? "ROUTE24PER" : null }, tx);
+                """, new
+            {
+                id,
+                prix,
+                achat = i % 4 == 3 || i % 5 == 1 ? Math.Round(prix * 0.8m, 0) : (decimal?)null,
+                st = i % 4 == 3 ? "ARTOI62ARR" : i % 5 == 1 ? "ROUTE24PER" : null
+            }, tx);
             if (statut.Length > 0)
                 await cnx.ExecuteAsync("insert into fg.dossiers_statuts (dossier_id, statut_id, origine) select @id, id, 'IMPORT' from fg.statuts where code = @statut",
                     new { id, statut }, tx);
@@ -273,8 +290,27 @@ public static class DonneesExemple
         bool hayon = false, bool europe = false, string? aux = null)
         => new
         {
-            Code = code, Nom = nom, Adr = adr, Cp = cp, Ville = ville, Pays = pays, Tel = tel, Mail = mail, MailFact = mail, Siren = siren,
-            Tva = tva, Do = donneur, St = st, Ch = ch, Horaires = horaires, Contact = contact, Info = info, RefOblig = refOblig,
-            RefLib = refLib, Hayon = hayon, Europe = europe, Aux = aux,
+            Code = code,
+            Nom = nom,
+            Adr = adr,
+            Cp = cp,
+            Ville = ville,
+            Pays = pays,
+            Tel = tel,
+            Mail = mail,
+            MailFact = mail,
+            Siren = siren,
+            Tva = tva,
+            Do = donneur,
+            St = st,
+            Ch = ch,
+            Horaires = horaires,
+            Contact = contact,
+            Info = info,
+            RefOblig = refOblig,
+            RefLib = refLib,
+            Hayon = hayon,
+            Europe = europe,
+            Aux = aux,
         };
 }

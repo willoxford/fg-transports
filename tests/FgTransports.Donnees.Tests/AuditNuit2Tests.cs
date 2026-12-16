@@ -26,8 +26,16 @@ public abstract class AuditNuit2Outils(BaseDeTest bdd)
 
     protected static async Task<long> Tiers(Base e, string code)
         => (await new DepotTiers(e).LireParCodeAsync(code))?.Id
-           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers { Code = code, RaisonSociale = code + " SAS", CodePostal = "33610", Ville = "Cestas",
-                PaysCode = "FR", EstDonneurOrdre = true, Email = "compta@exemple.fr" })).Id;
+           ?? (await new DepotTiers(e).CreerAsync(new FicheTiers
+           {
+               Code = code,
+               RaisonSociale = code + " SAS",
+               CodePostal = "33610",
+               Ville = "Cestas",
+               PaysCode = "FR",
+               EstDonneurOrdre = true,
+               Email = "compta@exemple.fr"
+           })).Id;
 
     protected static async Task<FicheDossier> Livre(Base e, long donneur, decimal prix)
     {

@@ -55,19 +55,28 @@ public partial class EcranAccueil : UserControl
         var haut = new DockPanel();
         var texteValeur = new TextBlock
         {
-            Text = valeur, FontSize = 22, FontWeight = FontWeights.SemiBold,
+            Text = valeur,
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
             Foreground = (Brush)FindResource(action is null ? "TexteDiscret" : "PrimaireFonce"),
         };
         DockPanel.SetDock(texteValeur, Dock.Right);
         haut.Children.Add(texteValeur);
         haut.Children.Add(new Border
         {
-            Width = 40, Height = 40, CornerRadius = new CornerRadius(10), Background = (Brush)FindResource("PrimaireClair"),
+            Width = 40,
+            Height = 40,
+            CornerRadius = new CornerRadius(10),
+            Background = (Brush)FindResource("PrimaireClair"),
             HorizontalAlignment = HorizontalAlignment.Left,
             Child = new TextBlock
             {
-                Text = icone, FontFamily = (FontFamily)FindResource("Icones"), FontSize = 20,
-                Foreground = (Brush)FindResource("Primaire"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Text = icone,
+                FontFamily = (FontFamily)FindResource("Icones"),
+                FontSize = 20,
+                Foreground = (Brush)FindResource("Primaire"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
             },
         });
         grille.Children.Add(haut);
@@ -79,8 +88,11 @@ public partial class EcranAccueil : UserControl
         grille.Children.Add(d);
         var bouton = new Button
         {
-            Style = (Style)FindResource("Tuile"), Content = grille, HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            IsEnabled = action is not null, ToolTip = action is null ? $"{titre} : disponible au {valeur.ToLowerInvariant()}" : detail,
+            Style = (Style)FindResource("Tuile"),
+            Content = grille,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            IsEnabled = action is not null,
+            ToolTip = action is null ? $"{titre} : disponible au {valeur.ToLowerInvariant()}" : detail,
         };
         ToolTipService.SetShowOnDisabled(bouton, true);
         if (action is not null) bouton.Click += (_, _) => action();

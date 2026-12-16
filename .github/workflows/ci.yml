@@ -34,6 +34,8 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-16 postgresql-client-16 postgresql-contrib-16 || sudo apt-get install -y -qq postgresql-16 postgresql-client-16
           echo "/usr/lib/postgresql/16/bin" >> $GITHUB_PATH
+      - name: Mise en forme du code (.editorconfig)
+        run: dotnet format whitespace FgTransports.sln --verify-no-changes
       - name: Tests
         env:
           FG_TEST_PG_ADMIN: Host=localhost;Username=postgres;Password=postgres

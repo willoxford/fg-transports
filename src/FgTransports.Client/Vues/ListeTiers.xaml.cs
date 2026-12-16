@@ -55,12 +55,6 @@ public partial class ListeTiers : UserControl
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => Dupliquer_Click(this, new RoutedEventArgs())), Key.D, ModifierKeys.Control));
     }
 
-    public void PlacerDansRecherche()
-    {
-        Recherche.Focus();
-        Recherche.SelectAll();
-    }
-
     public Task ActualiserAsync() => ChargerAsync();
 
     public void ExporterExcel() => Export_Click(this, new RoutedEventArgs());
@@ -140,7 +134,12 @@ public partial class ListeTiers : UserControl
             if (o is not TiersLigne t) return false;
             var okRole = role switch
             {
-                1 => t.EstDonneurOrdre, 2 => t.EstSousTraitant, 3 => t.EstChauffeur, 4 => t.EstCorrespondant, 5 => t.EstAgence, _ => true,
+                1 => t.EstDonneurOrdre,
+                2 => t.EstSousTraitant,
+                3 => t.EstChauffeur,
+                4 => t.EstCorrespondant,
+                5 => t.EstAgence,
+                _ => true,
             };
             if (!okRole) return false;
             if (mots.Count == 0) return true;

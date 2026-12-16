@@ -183,7 +183,7 @@ public static class FacturX
         doc.Internals.AddObject(spec);
         var noms = new PdfArray(doc);
         noms.Elements.Add(new PdfString(NomFichierXml));
-        noms.Elements.Add(spec.Reference);
+        noms.Elements.Add(spec.Reference!);
         var arbre = new PdfDictionary(doc);
         arbre.Elements["/Names"] = noms;
         var names = new PdfDictionary(doc);
@@ -206,7 +206,7 @@ public static class FacturX
         intention.Elements["/DestOutputProfile"] = icc.Reference;
         doc.Internals.AddObject(intention);
         var intentions = new PdfArray(doc);
-        intentions.Elements.Add(intention.Reference);
+        intentions.Elements.Add(intention.Reference!);
         catalogue.Elements["/OutputIntents"] = intentions;
 
         // métadonnées XMP (PDF/A-3B + extension Factur-X)

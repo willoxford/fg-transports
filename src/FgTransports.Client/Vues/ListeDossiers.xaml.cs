@@ -75,7 +75,6 @@ public partial class ListeDossiers : UserControl
         };
     }
 
-    public void PlacerDansRecherche() { Recherche.Focus(); Recherche.SelectAll(); }
 
     public Task ActualiserAsync() => ChargerAsync();
 

@@ -82,7 +82,8 @@ public partial class FenetreImpressions : Window
             var dernier = historique.FirstOrDefault(h => h.Document == code);
             _lignes.Add(new LigneDocument
             {
-                Code = code, Libelle = libelle,
+                Code = code,
+                Libelle = libelle,
                 Imprimer = m?.Imprimer ?? (code is "MANIFESTE" or "CMR"),
                 Visualiser = m?.Visualiser ?? false,
                 Mail = code == "CONFIRMATION" && email is not null,

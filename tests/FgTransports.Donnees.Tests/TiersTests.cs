@@ -133,8 +133,12 @@ public class TiersTests(BaseDeTest bdd)
         var depot = new DepotTiers(e);
         var existant = await depot.CreerAsync(new FicheTiers
         {
-            Code = "DUPON31TOU", RaisonSociale = "SARL Dupont Logistique", Adresse1 = "12 avenue des Lilas", CodePostal = "31000",
-            Ville = "Toulouse", Siren = "732 829 320",
+            Code = "DUPON31TOU",
+            RaisonSociale = "SARL Dupont Logistique",
+            Adresse1 = "12 avenue des Lilas",
+            CodePostal = "31000",
+            Ville = "Toulouse",
+            Siren = "732 829 320",
         });
         await depot.CreerAsync(Nouveau("AUTRE31TOU", "Martin Fret", "31000", "Toulouse"));
 

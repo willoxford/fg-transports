@@ -129,7 +129,12 @@ public class AuditNuit6Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
     {
         var l = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
         {
-            ["Tiers"] = "ZERO", ["Nom"] = "ZERO SARL", ["CP"] = 1000d, ["Ville"] = "BOURG", ["DO"] = "True", ["Correspondant"] = "False",
+            ["Tiers"] = "ZERO",
+            ["Nom"] = "ZERO SARL",
+            ["CP"] = 1000d,
+            ["Ville"] = "BOURG",
+            ["DO"] = "True",
+            ["Correspondant"] = "False",
             ["Siren"] = 55210055d,
         };
         var a = new AnalyseExport();

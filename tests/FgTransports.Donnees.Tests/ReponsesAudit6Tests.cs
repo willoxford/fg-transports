@@ -179,8 +179,15 @@ public class ReponsesAudit6Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
         fiche.DelaiPaiementJours = 45;
         var ex = await Assert.ThrowsAsync<ErreurMetier>(() => new DepotTiers(e).ModifierAsync(fiche));
         Assert.Contains("Compta et le Secrétariat", ex.Message);
-        var n = new FgTransports.Domaine.Tiers.FicheTiers { Code = "R6CPN" + Hasard(), RaisonSociale = "X", CodePostal = "33000", Ville = "Bordeaux",
-            PaysCode = "FR", CompteAuxiliaireClient = "411X" };
+        var n = new FgTransports.Domaine.Tiers.FicheTiers
+        {
+            Code = "R6CPN" + Hasard(),
+            RaisonSociale = "X",
+            CodePostal = "33000",
+            Ville = "Bordeaux",
+            PaysCode = "FR",
+            CompteAuxiliaireClient = "411X"
+        };
         await Assert.ThrowsAsync<ErreurMetier>(() => new DepotTiers(e).CreerAsync(n));
 
         // La Compta, oui.
