@@ -514,6 +514,12 @@ Les en-têtes et pieds de page reprennent la société : nom, adresse, tél. 05 
   2. il présente la liste des groupes ;
   3. **Ludovic valide** ;
   4. le logiciel fusionne, en rattachant tous les dossiers, factures et soldes au tiers conservé.
+- **Décisions de Ludovic (17/12/2026), après la proposition d'Abacom** (fichiers Excel fournis sous 72 heures, prestation incluse dans le contrat de maintenance) :
+  - on reprend **tout l'historique** des dossiers, **avec le détail de chaque ligne** de facturation (article, quantité, prix de vente, prix d'achat, sous-traitant), et pas seulement le CA et le coût de chaque dossier ;
+  - à demander aussi à Abacom : les tiers complets, les factures et avoirs (avec le reste à payer), les soldes de palettes Europe, les derniers numéros atteints. Les groupages ne sont pas nécessaires ;
+  - après la bascule, les deux logiciels restent ouverts, mais **les commandes ne sont tapées que dans FG Transports** ;
+  - la numérotation de FG Transports démarre **au-dessus** de celle de Winfret, pour les dossiers comme pour les factures (recommandation d'Abacom) : réglage dans Paramètres > Numérotations ;
+  - [À décider] qui facture les dossiers saisis dans Winfret et pas encore facturés le jour de la bascule (Winfret ou FG Transports), ce qui fixe le premier numéro de facture de FG Transports.
 - **Pendant la phase de test**, Winfret est réimporté régulièrement pour comparer. **On ne saisit jamais de vrais dossiers dans les deux logiciels à la fois.** La date de bascule sera décidée plus tard.
 
 ---
