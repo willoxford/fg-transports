@@ -10,6 +10,9 @@ public sealed class ParametresSauvegarde
     public string? DossierCopie { get; set; }
     public int RetentionJours { get; set; } = 30;
     public bool Actif { get; set; } = true;
+    /// <summary>Heures sans sauvegarde réussie avant l'alerte (0 : pas d'alerte de ce genre).</summary>
+    public int AlerteHeures { get; set; } = 26;
+    public DateTime CreeLe { get; set; }
 }
 
 public sealed class LigneSauvegarde
@@ -50,7 +53,7 @@ public sealed class DepotSauvegardes(Base b)
         var v = await b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<int?>(
             """
             update fg.sauvegarde_parametres set horaires = @Horaires, dossier = @Dossier, dossier_copie = @DossierCopie,
-                   retention_jours = @RetentionJours, actif = @Actif
+                   retention_jours = @RetentionJours, actif = @Actif, alerte_heures = @AlerteHeures
              where id = 1 and version = @Version returning version
             """, p));
         p.Version = v ?? throw new ConflitModificationException("Le réglage des sauvegardes", null, null);
@@ -63,6 +66,11 @@ public sealed class DepotSauvegardes(Base b)
     /// <summary>Demande une sauvegarde immédiate ; le service du serveur la prend en charge dans la minute.</summary>
     public Task DemanderMaintenantAsync()
         => b.AvecConnexionAsync(c => c.ExecuteAsync("insert into fg.sauvegardes (declenchement, statut) values ('MANUELLE', 'EN_ATTENTE')"));
+
+    /// <summary>Fin de la dernière sauvegarde réussie (heure universelle), ou null s'il n'y en a jamais eu.</summary>
+    public Task<DateTime?> DerniereReussiteAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<DateTime?>(
+            "select max(coalesce(fin, cree_le)) from fg.sauvegardes where statut = 'REUSSIE'"));
 
     /// <summary>Dernière sauvegarde terminée en échec, s'il n'y a pas eu de réussite depuis (pour l'alerte).</summary>
     public Task<LigneSauvegarde?> DernierEchecNonResoluAsync()

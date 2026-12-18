@@ -8,7 +8,7 @@
                        Text="Les sauvegardes sont faites par le service « FG Transports Sauvegarde » installé sur le serveur. Elles se font pendant que tout le monde travaille, sans rien bloquer. Les chemins sont ceux du serveur (par exemple D:\Sauvegardes ou \\NAS\FgTransports)." />
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="230" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                 <TextBlock Text="Horaires" Style="{StaticResource LibelleObligatoire}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,2">
                     <TextBox x:Name="Horaires" Width="220" />
@@ -20,8 +20,13 @@
                 <TextBox x:Name="DossierCopie" Grid.Row="2" Grid.Column="1" Margin="0,2" />
                 <TextBlock Grid.Row="3" Text="Durée de conservation (jours)" Style="{StaticResource Libelle}" />
                 <TextBox x:Name="Retention" Grid.Row="3" Grid.Column="1" Width="60" HorizontalAlignment="Left" Margin="0,2" />
-                <CheckBox x:Name="Actif" Grid.Row="4" Grid.Column="1" Content="Sauvegardes planifiées activées" />
-                <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
+                <TextBlock Grid.Row="4" Text="Alerte si aucune sauvegarde réussie depuis (heures)" Style="{StaticResource Libelle}" TextWrapping="Wrap" />
+                <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,2">
+                    <TextBox x:Name="AlerteHeures" Width="60" />
+                    <TextBlock Text="  26 conseillé (une sauvegarde par jour, plus une marge) ; 0 : pas d'alerte de ce genre" Foreground="{StaticResource TexteDiscret}" VerticalAlignment="Center" />
+                </StackPanel>
+                <CheckBox x:Name="Actif" Grid.Row="5" Grid.Column="1" Content="Sauvegardes planifiées activées" />
+                <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0">
                     <Button Content="Enregistrer" Style="{StaticResource BoutonPrincipal}" Click="Enregistrer_Click" />
                     <Button Content="Sauvegarder maintenant" Click="Maintenant_Click" />
                     <Button Content="Actualiser" Click="Actualiser_Click" />
