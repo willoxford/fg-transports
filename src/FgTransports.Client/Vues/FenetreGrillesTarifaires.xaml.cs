@@ -57,6 +57,8 @@ public partial class FenetreGrillesTarifaires : Window
         // Mêmes raccourcis que les autres écrans : Ctrl+S enregistre la grille.
         InputBindings.Add(new KeyBinding(new CommandeSimple(() => { if (BoutonEnregistrer.IsEnabled) Enregistrer_Click(this, new RoutedEventArgs()); }),
             Key.S, ModifierKeys.Control));
+        // Échap ferme, comme les autres fiches (les modifications non enregistrées sont demandées à la fermeture).
+        InputBindings.Add(new KeyBinding(new CommandeSimple(Close), Key.Escape, ModifierKeys.None));
         Closed += (_, _) => _abonnement?.Dispose();
     }
 

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using ExcelDataReader;
+using FgTransports.Domaine.Securite;
 using FgTransports.Donnees;
 
 namespace FgTransports.Reprise;
@@ -100,6 +101,9 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
     public static List<Dictionary<string, object?>> LireFichier(string chemin)
     {
         var ext = Path.GetExtension(chemin).ToLowerInvariant();
+        if (File.Exists(chemin) && LimitesFichiers.ControlerTaille(Path.GetFileName(chemin), new FileInfo(chemin).Length,
+                                                                     LimitesFichiers.ImportOctets) is { } tropGros)
+            throw new ErreurMetier(tropGros);
         try
         {
             return ext is ".csv" or ".txt" ? LireCsv(File.ReadAllBytes(chemin)) : LireExcel(chemin);

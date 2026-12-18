@@ -13,6 +13,12 @@
             <TextBlock Text="Sur" Style="{StaticResource Libelle}" Margin="16,0,8,0" />
             <ComboBox x:Name="Objet" Width="170" SelectionChanged="Filtre_Changed" SelectedIndex="0">
                 <ComboBoxItem Content="Tout" Tag="" />
+                <ComboBoxItem Content="Dossiers" Tag="dossiers" />
+                <ComboBoxItem Content="Factures et avoirs" Tag="factures" />
+                <ComboBoxItem Content="Règlements" Tag="reglements" />
+                <ComboBoxItem Content="Factures fournisseurs" Tag="factures_fournisseurs" />
+                <ComboBoxItem Content="Grilles tarifaires" Tag="grilles_tarifaires" />
+                <ComboBoxItem Content="Hausses gasoil" Tag="hausses_gasoil" />
                 <ComboBoxItem Content="Tiers" Tag="tiers" />
                 <ComboBoxItem Content="RIB" Tag="tiers_rib" />
                 <ComboBoxItem Content="Utilisateurs" Tag="utilisateurs" />

@@ -1129,7 +1129,7 @@
    "impact": "Une action tierce compromise, ou un commit sur une branche quelconque, se retrouve dans la version installée par « Mettre à jour ».",
    "fix": "Figer chaque action par son empreinte de commit ; persist-credentials: false ; ne publier que depuis la branche principale (ou un environnement protégé) ; vérifier l'empreinte SHA-256 du zip PostgreSQL.",
    "compliance": [],
-   "status": "Open",
+   "status": "Fixed",
    "owner": "Claude Code, développeur du projet (à la demande de Ludovic Gagnerot)",
    "firstSeen": {
     "run": "R2",
@@ -1140,8 +1140,8 @@
     "run": "R2",
     "commit": "b0675aa"
    },
-   "rootCause": null,
-   "fixNote": "Partiel (reste Ouvert) : persist-credentials: false sur les 3 extractions, version passée par variable d'environnement et contrôlée, empreinte SHA-256 du zip PostgreSQL vérifiée. La publication était déjà limitée à deux branches (constat d'origine inexact sur ce point). Reste : figer les actions par empreinte de commit (il faut lire les dépôts actions/*, hors de l'accès de cette session).",
+   "rootCause": "Actions désignées par une étiquette mobile (@v4) au lieu d'une empreinte de commit.",
+   "fixNote": "Partiel (reste Ouvert) : persist-credentials: false sur les 3 extractions, version passée par variable d'environnement et contrôlée, empreinte SHA-256 du zip PostgreSQL vérifiée. La publication était déjà limitée à deux branches (constat d'origine inexact sur ce point). Reste : figer les actions par empreinte de commit (il faut lire les dépôts actions/*, hors de l'accès de cette session). 18/12/2026 (1.58.0) : les 7 actions sont figées par l'empreinte complète de leur commit (checkout v4.4.0, setup-dotnet v4.3.1, upload-artifact v4.6.2, download-artifact v4.3.0) ; GardeFousDepotTests.Actions_GitHub_figees_par_empreinte échoue si une action redevient mobile.",
    "fixCommit": null,
    "verification": null,
    "secret": null,
@@ -1622,7 +1622,7 @@
    "impact": "Un fichier énorme ou malformé bloque le poste qui l'ouvre.",
    "fix": "Plafonner la taille et le nombre de pages avant lecture.",
    "compliance": [],
-   "status": "Open",
+   "status": "Fixed",
    "owner": null,
    "firstSeen": {
     "run": "R2",
@@ -1633,8 +1633,8 @@
     "run": "R2",
     "commit": "b0675aa"
    },
-   "rootCause": null,
-   "fixNote": null,
+   "rootCause": "Fichiers lus en entier en mémoire sans plafond.",
+   "fixNote": "18/12/2026 (1.58.0) : LimitesFichiers (Domaine) : PDF de CMR 300 Mo et 1 000 pages au plus, imports 300 Mo ; le fichier est refusé avec un message (LimitesFichiersTests).",
    "fixCommit": null,
    "verification": null,
    "secret": null,

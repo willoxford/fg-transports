@@ -77,8 +77,19 @@ public partial class FenetreScanCmr : Window
         {
             foreach (var fichier in fichiers)
             {
+                // SEC-030 : un fichier énorme ou abîmé ne bloque pas le poste ; il est signalé avec les illisibles.
+                if (LimitesFichiers.ControlerTaille(Path.GetFileName(fichier), new FileInfo(fichier).Length, LimitesFichiers.ScanPdfOctets) is { } tropGros)
+                {
+                    illisibles.Add(tropGros);
+                    continue;
+                }
                 var pdf = await File.ReadAllBytesAsync(fichier);
                 var n = await Task.Run(() => LectureScans.NombrePages(pdf));
+                if (LimitesFichiers.ControlerPages(Path.GetFileName(fichier), n) is { } tropDePages)
+                {
+                    illisibles.Add(tropDePages);
+                    continue;
+                }
                 for (var i = 0; i < n; i++)
                 {
                     Resume.Text = $"Lecture de {Path.GetFileName(fichier)} : page {i + 1} / {n}…";

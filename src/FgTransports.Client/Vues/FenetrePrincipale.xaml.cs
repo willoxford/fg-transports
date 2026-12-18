@@ -41,6 +41,7 @@ public partial class FenetrePrincipale : Window
     private EcranJournal? _journal;
     private EcranAccueil? _accueil;
     private readonly DispatcherTimer _suiviModifications = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _verificationSauvegardes = new() { Interval = TimeSpan.FromMinutes(15) };
 
     private FenetrePrincipale() { InitializeComponent(); }
 
@@ -196,6 +197,10 @@ public partial class FenetrePrincipale : Window
         {
             ctx.AbonnerTable("sauvegardes", ch => { _ = VerifierSauvegardesAsync(); });
             Loaded += async (_, _) => await VerifierSauvegardesAsync();
+            // Un service de sauvegarde arrêté n'envoie plus rien : on revérifie aussi tous les quarts d'heure.
+            _verificationSauvegardes.Tick += async (_, _) => await VerifierSauvegardesAsync();
+            _verificationSauvegardes.Start();
+            Closed += (_, _) => _verificationSauvegardes.Stop();
         }
         // Alerte du matin du recouvrement (types de compte cochés dans les paramètres).
         ContentRendered += async (_, _) =>
@@ -478,9 +483,19 @@ public partial class FenetrePrincipale : Window
         try
         {
             var echec = await _ctx.Sauvegardes.DernierEchecNonResoluAsync();
-            AlerteSauvegarde.Visibility = echec is null ? Visibility.Collapsed : Visibility.Visible;
+            string? texte = null;
             if (echec is not null)
-                TexteAlerteSauvegarde.Text = $"⚠ La sauvegarde du {echec.CreeLeLocal:dd/MM/yyyy à HH:mm} a échoué : {echec.Message}  (cliquez pour voir les sauvegardes)";
+                texte = $"⚠ La sauvegarde du {echec.CreeLeLocal:dd/MM/yyyy à HH:mm} a échoué : {echec.Message}";
+            else
+            {
+                // Rien n'a échoué, mais rien n'a réussi depuis trop longtemps (service ou PC des sauvegardes arrêté).
+                var p = await _ctx.Sauvegardes.ParametresAsync();
+                var reussie = await _ctx.Sauvegardes.DerniereReussiteAsync();
+                texte = Domaine.Systeme.AlerteSauvegarde.Message(p.AlerteHeures, DateTime.UtcNow, reussie?.ToUniversalTime(), p.CreeLe.ToUniversalTime());
+            }
+            AlerteSauvegarde.Visibility = texte is null ? Visibility.Collapsed : Visibility.Visible;
+            if (texte is not null)
+                TexteAlerteSauvegarde.Text = texte + "  (cliquez pour voir les sauvegardes)";
         }
         catch { /* l'alerte n'est pas indispensable */ }
     }

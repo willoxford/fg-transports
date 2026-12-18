@@ -114,4 +114,17 @@ public class GardeFousDepotTests
             Assert.Contains($"Write(.claude/skills/{skill}/**)", reglages);
         }
     }
+
+    [Fact]
+    public void Actions_GitHub_figees_par_empreinte()
+    {
+        // SEC-020 : une action désignée par une étiquette (@v4) peut changer sans prévenir et finir dans la version
+        // installée par « Mettre à jour ». Chaque action est figée par l'empreinte complète de son commit.
+        var uses = new Regex(@"^\s*-?\s*uses:\s*(?<action>\S+)");
+        var fautes = Fichiers(".github/workflows", ".yml", ".yaml")
+            .SelectMany(f => File.ReadLines(f).Select((l, i) => (f, m: uses.Match(l), i)))
+            .Where(x => x.m.Success && !Regex.IsMatch(x.m.Groups["action"].Value, "@[0-9a-f]{40}$"))
+            .Select(x => $"{Relatif(x.f)}:{x.i + 1} {x.m.Groups["action"].Value}").ToList();
+        Assert.True(fautes.Count == 0, "Action GitHub non figée : " + string.Join(", ", fautes));
+    }
 }

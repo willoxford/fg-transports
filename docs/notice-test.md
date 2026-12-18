@@ -919,3 +919,16 @@ Rien ne change dans les écrans habituels. À vérifier :
 6. Débranchez le câble réseau (ou coupez le Wi-Fi) puis enregistrez un dossier : message clair « La connexion au serveur
    a été perdue… ». Sur votre PC de test, la base est locale : l'essai ne vaut qu'au passage au serveur.
 7. « Mettre à jour » sans internet : le message arrive en 20 secondes au plus.
+
+58. FIABILISATION (version 1.58.0)
+1. « Mettre à jour ». Paramètres > Sauvegardes : la ligne « Alerte si aucune sauvegarde réussie depuis (heures) » vaut 26.
+   Mettez 1, enregistrez, attendez un peu plus d'une heure sans sauvegarder (ou réglez les horaires sur une heure déjà
+   passée) : le bandeau rouge « Aucune sauvegarde réussie depuis… » apparaît. Faites « Sauvegarder maintenant » : il
+   disparaît. Remettez 26.
+2. Ouvrez une grille tarifaire, changez un prix, enregistrez. Paramètres > Journal, « Sur » = Grilles tarifaires : la
+   ligne « PRIX » montre l'ancien et le nouveau prix.
+3. Ouvrez « Saisir un règlement », remplissez, appuyez sur Ctrl+S : le règlement est enregistré comme avec le bouton.
+4. Ouvrez les grilles tarifaires, appuyez sur Échap : la fenêtre se ferme (elle demande si vous avez des changements
+   non enregistrés).
+5. Factures fournisseurs, suivi des factures, Ctrl+K : tout s'ouvre comme avant (plus vite avec beaucoup de données).
+
