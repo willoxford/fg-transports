@@ -161,11 +161,11 @@ public static class AnalyseWinfret
         f.Columns().AdjustToContents(1, 200, 5, 60);
     }
 
-    /// <summary>Le rapport de contrôle d'une reprise en Excel (chiffres Winfret / FG Transports, anomalies).</summary>
+    /// <summary>Le rapport de contrôle d'une reprise en Excel (chiffres Winfret / Escale TMS, anomalies).</summary>
     public static XLWorkbook RapportControle(IReadOnlyList<LigneControle> controle, IReadOnlyList<AnomalieReprise> anomalies)
     {
         var wb = new XLWorkbook();
-        Feuille(wb, "Contrôle", ["Rubrique", "Libellé", "Winfret", "FG Transports", "Écart"],
+        Feuille(wb, "Contrôle", ["Rubrique", "Libellé", "Winfret", "Escale TMS", "Écart"],
             controle.Select(c => new object?[] { c.Rubrique, c.Libelle, c.Winfret, c.Fg, c.Ecart }));
         var f = wb.Worksheet("Contrôle");
         for (var i = 0; i < controle.Count; i++)

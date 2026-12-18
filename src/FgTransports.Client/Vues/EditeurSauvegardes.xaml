@@ -5,7 +5,7 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Sauvegardes" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Primaire}" />
             <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,4,0,10"
-                       Text="Les sauvegardes sont faites par le service « FG Transports Sauvegarde » installé sur le serveur. Elles se font pendant que tout le monde travaille, sans rien bloquer. Les chemins sont ceux du serveur (par exemple D:\Sauvegardes ou \\NAS\FgTransports)." />
+                       Text="Les sauvegardes sont faites par le service « Escale TMS Sauvegarde » installé sur le serveur. Elles se font pendant que tout le monde travaille, sans rien bloquer. Les chemins sont ceux du serveur (par exemple D:\Sauvegardes ou \\NAS\FgTransports)." />
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="230" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>

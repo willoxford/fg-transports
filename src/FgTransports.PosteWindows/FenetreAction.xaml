@@ -1,7 +1,7 @@
 <Window x:Class="FgTransports.PosteWindows.FenetreAction"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FG Transports" Width="620" SizeToContent="Height" MaxHeight="760" ResizeMode="CanMinimize"
+        Title="Escale TMS" Width="620" SizeToContent="Height" MaxHeight="760" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#F4F6F9">
     <DockPanel>
         <Border DockPanel.Dock="Top" Background="{StaticResource Primaire}" Padding="18,12">

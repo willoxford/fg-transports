@@ -20,7 +20,7 @@ public sealed record ControleSignatures(bool Case22, bool Case24, double Encre22
 }
 
 /// <summary>
-/// Contrôle des cases 22 et 24 d'une CMR imprimée par FG Transports, sur l'image de la page scannée.
+/// Contrôle des cases 22 et 24 d'une CMR imprimée par Escale TMS, sur l'image de la page scannée.
 /// Les cases sont repérées par rapport au code-barres de la CMR (en haut à droite) : un scan décalé ou retourné reste lu.
 /// Une case est jugée signée quand la part de pixels foncés de sa zone vide (sous les libellés imprimés) dépasse un seuil
 /// réglable (paramètre « cmr.seuil_signature », en pour mille).

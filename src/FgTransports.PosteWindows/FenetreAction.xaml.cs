@@ -35,7 +35,7 @@ public partial class FenetreAction : Window
         {
             if (_mode != ModeAction.Installer && _inst is not { EstInstallee: true })
             {
-                Configurer("FG Transports", "FG Transports n'est pas installé sur ce PC (ou le dossier a été déplacé).", null);
+                Configurer("Escale TMS", "Escale TMS n'est pas installé sur ce PC (ou le dossier a été déplacé).", null);
                 return;
             }
             // Mode serveur : les actions de la base de test ne se font plus depuis ce PC.
@@ -63,7 +63,7 @@ public partial class FenetreAction : Window
                 case ModeAction.Restaurer: PreparerRestauration(); break;
                 case ModeAction.Reinitialiser: PreparerReinitialisation(); break;
                 case ModeAction.Desinstaller: PreparerDesinstallation(); break;
-                default: Configurer("FG Transports", "Utilisez le raccourci « Lancer FG Transports ».", null); break;
+                default: Configurer("Escale TMS", "Utilisez le raccourci « Lancer Escale TMS ».", null); break;
             }
         }
         catch (Exception ex) { Erreur(ex.Message); }
@@ -72,7 +72,7 @@ public partial class FenetreAction : Window
     private void Configurer(string titre, string explication, string? boutonPrincipal, Func<Task>? action = null)
     {
         Titre.Text = titre;
-        Title = "FG Transports — " + titre;
+        Title = "Escale TMS — " + titre;
         Explication.Text = explication;
         BoutonPrincipal.Content = boutonPrincipal;
         BoutonPrincipal.Visibility = boutonPrincipal is null ? Visibility.Collapsed : Visibility.Visible;
@@ -83,11 +83,11 @@ public partial class FenetreAction : Window
     private void PreparerInstallation()
     {
         var version = Operations.VersionDuKit;
-        Configurer($"Installer FG Transports {version}",
-            "Ce programme installe FG Transports pour les essais, sur ce PC uniquement :\n" +
+        Configurer($"Installer Escale TMS {version}",
+            "Ce programme installe Escale TMS pour les essais, sur ce PC uniquement :\n" +
             "• le logiciel et sa base de données (rien à installer d'autre) ;\n" +
             "• des données d'exemple (tiers, véhicules, utilisateurs) ;\n" +
-            "• un raccourci « FG Transports » sur le bureau ;\n" +
+            "• un raccourci « Escale TMS » sur le bureau ;\n" +
             "• dans le dossier ci-dessous, les fichiers à double-cliquer : mettre à jour, sauvegarder, restaurer, réinitialiser, désinstaller.\n\n" +
             "Rien n'est installé sur le serveur de l'entreprise.",
             "Installer", InstallerAsync);
@@ -99,11 +99,11 @@ public partial class FenetreAction : Window
     {
         if (_mode == ModeAction.PasserAuServeur)
         {
-            var s = new OpenFolderDialog { Title = "Dossier partagé du serveur FG Transports" };
+            var s = new OpenFolderDialog { Title = "Dossier partagé du serveur Escale TMS" };
             if (s.ShowDialog(this) == true) Dossier.Text = s.FolderName;
             return;
         }
-        var d = new OpenFolderDialog { Title = "Dossier d'installation de FG Transports" };
+        var d = new OpenFolderDialog { Title = "Dossier d'installation d'Escale TMS" };
         if (d.ShowDialog(this) == true) Dossier.Text = Path.Combine(d.FolderName, "FG-Transports-Test");
     }
 
@@ -174,7 +174,7 @@ public partial class FenetreAction : Window
         Dispatcher.BeginInvoke(async () => await Executer(async p =>
         {
             await Operations.AppliquerMiseAJourAsync(_inst!, p);
-            return $"FG Transports est à jour (version {version}). Vos données sont conservées.";
+            return $"Escale TMS est à jour (version {version}). Vos données sont conservées.";
         }, () => Notes.Text = Operations.NotesDuKit, fermerLogiciel: true, lancerApres: true));   // rouvert entre-temps : on le ferme aussi
     }
 
@@ -238,7 +238,7 @@ public partial class FenetreAction : Window
             "À faire seulement quand le serveur de l'entreprise a été installé par le prestataire informatique.\n\n" +
             "Indiquez ci-dessous le dossier partagé du serveur (le prestataire vous le donne, par exemple \\\\serveur\\FgTransports). " +
             "C'est le seul réglage. Ensuite, sur ce PC :\n" +
-            "• « Lancer FG Transports » ouvre la base du serveur ;\n" +
+            "• « Lancer Escale TMS » ouvre la base du serveur ;\n" +
             "• « Mettre à jour » publie les nouvelles versions sur le serveur, pour tous les postes ;\n" +
             "• sauvegarder, restaurer et réinitialiser se font sur le serveur, plus ici.\n\n" +
             "Vos données de test restent sur ce PC, sans être copiées : vous pourrez y revenir avec ce même fichier.",
@@ -298,8 +298,8 @@ public partial class FenetreAction : Window
     {
         Configurer("Sauvegarder",
             "Fait une copie de sécurité de la base de test, dans le dossier « Sauvegardes ».\n" +
-            "Vous pouvez continuer à travailler dans FG Transports pendant ce temps.\n\n" +
-            "Rappel : des sauvegardes sont aussi faites automatiquement aux heures réglées dans FG Transports " +
+            "Vous pouvez continuer à travailler dans Escale TMS pendant ce temps.\n\n" +
+            "Rappel : des sauvegardes sont aussi faites automatiquement aux heures réglées dans Escale TMS " +
             "(Paramètres > Sauvegardes), tant que le PC est allumé.",
             "Sauvegarder maintenant", async () => await Executer(async p =>
             {
@@ -318,7 +318,7 @@ public partial class FenetreAction : Window
         if (liste.Count == 0)
         {
             Configurer("Restaurer une sauvegarde", "Il n'y a encore aucune sauvegarde dans le dossier des sauvegardes.\n\n" +
-                "Si vous avez gardé une copie ailleurs (par exemple « FG Transports - copie des données de test » dans Documents, " +
+                "Si vous avez gardé une copie ailleurs (par exemple « Escale TMS - copie des données de test » dans Documents, " +
                 "après une désinstallation), choisissez-la avec « Choisir un autre fichier… ».", null);
             return;
         }
@@ -334,11 +334,11 @@ public partial class FenetreAction : Window
     private async Task RestaurerAutreFichierAsync()
     {
         if (_enCours || _termine) return;
-        var copie = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FG Transports - copie des données de test");
+        var copie = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Escale TMS - copie des données de test");
         var choix = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choisir une sauvegarde de FG Transports",
-            Filter = "Sauvegardes FG Transports (*.dump)|*.dump",
+            Title = "Choisir une sauvegarde d'Escale TMS",
+            Filter = "Sauvegardes Escale TMS (*.dump)|*.dump",
             InitialDirectory = Directory.Exists(copie) ? copie : _inst!.DossierSauvegardes,
         };
         if (choix.ShowDialog(this) != true) return;
@@ -406,18 +406,18 @@ public partial class FenetreAction : Window
 
     private void PreparerDesinstallation()
     {
-        Configurer("Désinstaller FG Transports",
+        Configurer("Désinstaller Escale TMS",
             $"Retire de ce PC le logiciel, sa base de test et le dossier {_inst!.Racine} (sauvegardes comprises), " +
             "ainsi que le raccourci du bureau.",
             "Désinstaller", async () =>
             {
-                if (MessageBox.Show(this, "Désinstaller FG Transports de ce PC ?", "Désinstaller",
+                if (MessageBox.Show(this, "Désinstaller Escale TMS de ce PC ?", "Désinstaller",
                         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
                 var garder = CaseOption.IsChecked == true;
                 await Executer(async p =>
                 {
                     var copie = await Operations.DesinstallerAsync(_inst!, garder, p);
-                    return "FG Transports est désinstallé." + (copie is null ? "" : $"\nVos données de test sont gardées dans :\n{copie}");
+                    return "Escale TMS est désinstallé." + (copie is null ? "" : $"\nVos données de test sont gardées dans :\n{copie}");
                 }, fermerLogiciel: true);
             });
         CaseOption.Content = "Garder une copie de mes données de test dans « Documents »";
@@ -432,25 +432,25 @@ public partial class FenetreAction : Window
         if (dossier.Length == 0) return;
         if (new InstallationLocale(dossier).EstInstallee)
         {
-            Erreur($"FG Transports est déjà installé dans {dossier}. Pour une nouvelle version, double-cliquez sur « Mettre à jour » dans ce dossier.");
+            Erreur($"Escale TMS est déjà installé dans {dossier}. Pour une nouvelle version, double-cliquez sur « Mettre à jour » dans ce dossier.");
             Secondaire("Ouvrir le dossier", () => OutilsWindows.OuvrirDossier(dossier));
             return;
         }
         // Une autre installation existe déjà : la nouvelle prendrait le raccourci du bureau, et on croirait ses données perdues.
         if (OutilsWindows.InstallationDuBureau() is { } autre && !OutilsWindows.MemeDossier(autre, dossier)
-            && MessageBox.Show(this, $"FG Transports est déjà installé dans {autre}, avec ses propres données.\n\n" +
-                               $"Si vous installez aussi dans {dossier}, le raccourci « FG Transports » du bureau ouvrira la NOUVELLE " +
+            && MessageBox.Show(this, $"Escale TMS est déjà installé dans {autre}, avec ses propres données.\n\n" +
+                               $"Si vous installez aussi dans {dossier}, le raccourci « Escale TMS » du bureau ouvrira la NOUVELLE " +
                                "installation, avec seulement les données d'exemple. Les données actuelles resteront dans " + autre + ".\n\n" +
                                "Pour une nouvelle version, utilisez plutôt « Mettre à jour » dans " + autre + ".\n\n" +
-                               "Installer quand même une deuxième fois ?", "FG Transports",
+                               "Installer quand même une deuxième fois ?", "Escale TMS",
                                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
         PanneauDossier.IsEnabled = false;
         await Executer(async p =>
         {
             var inst = await Operations.InstallerAsync(dossier, p);
-            return "FG Transports est installé.\n\n" +
-                   "• Pour l'ouvrir : raccourci « FG Transports » sur le bureau.\n" +
+            return "Escale TMS est installé.\n\n" +
+                   "• Pour l'ouvrir : raccourci « Escale TMS » sur le bureau.\n" +
                    $"• Les autres actions (mettre à jour, sauvegarder…) sont dans le dossier {inst.Racine}.\n" +
                    "• Comptes d'essai : LUDOVIC (administrateur), COLINE (compta), FREDDY (secrétariat), JORDAN et FLORIAN (exploitation).\n" +
                    "• Mot de passe pour tous : essai2026\n" +
@@ -521,7 +521,7 @@ public partial class FenetreAction : Window
             case ControleFichier.AConfirmer:
                 return MessageBox.Show(this,
                     $"Pas d'accès à internet : le fichier « {Path.GetFileName(zip)} » (dossier Téléchargements) ne peut pas être comparé à la version publiée.\n\n" +
-                    "Ne continuez que si vous l'avez téléchargé vous-même depuis la page des versions de FG Transports.\n\nInstaller ce fichier ?",
+                    "Ne continuez que si vous l'avez téléchargé vous-même depuis la page des versions d'Escale TMS.\n\nInstaller ce fichier ?",
                     "Fichier non vérifié", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
         }
         if (telecharge) try { File.Delete(zip); } catch { /* fichier temporaire */ }
@@ -532,7 +532,7 @@ public partial class FenetreAction : Window
                   "Supprimez-le, puis relancez « Mettre à jour ».")
             : (telecharge
                 ? "La page des versions n'a pas donné l'empreinte du fichier : par sécurité, rien n'a été installé."
-                : $"Le fichier « {Path.GetFileName(zip)} » du dossier Téléchargements ne fait pas partie des versions publiées de FG Transports. " +
+                : $"Le fichier « {Path.GetFileName(zip)} » du dossier Téléchargements ne fait pas partie des versions publiées d'Escale TMS. " +
                   "Par sécurité, rien n'a été installé.\nSupprimez-le, puis relancez « Mettre à jour »."));
         return false;
     }
@@ -542,9 +542,9 @@ public partial class FenetreAction : Window
     private bool DemanderFermetureLogiciel()
     {
         if (OutilsWindows.LogicielsOuverts().Count == 0) return true;
-        if (MessageBox.Show(this, "FG Transports est ouvert sur ce PC. Il doit être fermé pour continuer.\n\n" +
+        if (MessageBox.Show(this, "Escale TMS est ouvert sur ce PC. Il doit être fermé pour continuer.\n\n" +
                                   "Enregistrez votre travail en cours, puis cliquez sur Oui pour le fermer.",
-                "FG Transports est ouvert", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                "Escale TMS est ouvert", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return false;
         OutilsWindows.FermerLogiciels();
         return true;
@@ -575,7 +575,7 @@ public partial class FenetreAction : Window
             var inst = installationApres?.Invoke() ?? _inst;
             if (lancerApres && inst is { EstInstallee: true })
             {
-                BoutonPrincipal.Content = "Lancer FG Transports";
+                BoutonPrincipal.Content = "Lancer Escale TMS";
                 BoutonPrincipal.Visibility = Visibility.Visible;
                 BoutonPrincipal.IsEnabled = true;
                 _actionPrincipale = () =>

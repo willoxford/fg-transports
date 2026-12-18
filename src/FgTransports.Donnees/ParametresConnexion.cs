@@ -66,7 +66,7 @@ public sealed class ParametresConnexion
         return demande == SslMode.VerifyCA ? SslMode.VerifyCA : SslMode.VerifyFull;
     }
 
-    public NpgsqlConnectionStringBuilder Constructeur(string? nomApplication = "FG Transports")
+    public NpgsqlConnectionStringBuilder Constructeur(string? nomApplication = "Escale TMS")
     {
         var b = new NpgsqlConnectionStringBuilder
         {
@@ -92,7 +92,7 @@ public sealed class ParametresConnexion
         return b;
     }
 
-    public string ChaineConnexion(string? nomApplication = "FG Transports") => Constructeur(nomApplication).ConnectionString;
+    public string ChaineConnexion(string? nomApplication = "Escale TMS") => Constructeur(nomApplication).ConnectionString;
 
     /// <summary>Vrai si ce nom désigne le PC lui-même (base joignable seulement depuis ce PC).</summary>
     public static bool EstHoteLocal(string? hote)

@@ -80,5 +80,5 @@ public static class Silencieux
     }
 
     private static InstallationLocale Exiger(InstallationLocale? i)
-        => i is { EstInstallee: true } ? i : throw new InvalidOperationException("FG Transports n'est pas installé.");
+        => i is { EstInstallee: true } ? i : throw new InvalidOperationException("Escale TMS n'est pas installé.");
 }

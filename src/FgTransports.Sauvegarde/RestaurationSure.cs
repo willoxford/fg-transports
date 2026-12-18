@@ -59,6 +59,6 @@ public static class RestaurationSure
             """, baseRestauree);
         var problemes = (string?)await verif.ExecuteScalarAsync(ct);
         if (!string.IsNullOrEmpty(problemes))
-            throw new InvalidOperationException("Ce fichier n'est pas une sauvegarde normale de FG Transports : restauration refusée (" + problemes + ").");
+            throw new InvalidOperationException("Ce fichier n'est pas une sauvegarde normale d'Escale TMS : restauration refusée (" + problemes + ").");
     }
 }

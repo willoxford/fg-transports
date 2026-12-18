@@ -8,7 +8,7 @@ namespace FgTransports.Client.Vues;
 
 /// <summary>
 /// Branchement de Claude (application de bureau) sur le compte de la personne connectée, sur ce PC.
-/// FG Transports crée un jeton personnel, le range chiffré dans le profil Windows et déclare FgClaude.exe à Claude.
+/// Escale TMS crée un jeton personnel, le range chiffré dans le profil Windows et déclare FgClaude.exe à Claude.
 /// </summary>
 public partial class FenetrePrincipale
 {
@@ -37,19 +37,19 @@ public partial class FenetrePrincipale
         var systeme = new DepotSysteme(_ctx.Base);
         if (ClaudeBranche())
         {
-            if (!Dialogues.Confirmer("Claude est branché sur votre compte sur ce PC.\n\nLe débrancher ? Il ne pourra plus rien lire ni modifier dans FG Transports.",
+            if (!Dialogues.Confirmer("Claude est branché sur votre compte sur ce PC.\n\nLe débrancher ? Il ne pourra plus rien lire ni modifier dans Escale TMS.",
                     "Débrancher Claude")) return;
             if (!await Dialogues.EssayerAsync(() => systeme.RevoquerJetonsClaudeAsync(Environment.MachineName))) return;
             LiaisonClaude.EffacerJeton();
             try { LiaisonClaude.Retirer(); } catch { /* configuration de Claude absente ou illisible */ }
             ActualiserClaude();
-            Dialogues.Info("Claude est débranché. Vous pouvez fermer et rouvrir Claude pour qu'il ne propose plus FG Transports.");
+            Dialogues.Info("Claude est débranché. Vous pouvez fermer et rouvrir Claude pour qu'il ne propose plus Escale TMS.");
             return;
         }
 
         if (!File.Exists(ProgrammeClaude))
         {
-            Dialogues.Erreur($"Le programme de liaison ({LiaisonClaude.Programme}) est absent du dossier du logiciel. Faites une mise à jour de FG Transports.");
+            Dialogues.Erreur($"Le programme de liaison ({LiaisonClaude.Programme}) est absent du dossier du logiciel. Faites une mise à jour d'Escale TMS.");
             return;
         }
         if (MiseAJourPoste.CheminConnexion is null) return;

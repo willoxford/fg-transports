@@ -4,7 +4,7 @@ namespace FgTransports.Reprise;
 
 /// <summary>
 /// Où lire Winfret. Saisi sur le poste de l'administrateur et rangé chiffré sur ce poste seulement :
-/// jamais dans le dépôt de code, jamais dans la base FG Transports.
+/// jamais dans le dépôt de code, jamais dans la base Escale TMS.
 /// </summary>
 public sealed class ConnexionWinfret
 {
@@ -28,7 +28,7 @@ public sealed class ConnexionWinfret
         UserID = AuthentificationWindows ? "" : Utilisateur.Trim(),
         Password = AuthentificationWindows ? "" : MotDePasse,
         ApplicationIntent = ApplicationIntent.ReadOnly,
-        ApplicationName = "FG Transports - reprise (lecture seule)",
+        ApplicationName = "Escale TMS - reprise (lecture seule)",
         Encrypt = SqlConnectionEncryptOption.Optional,
         TrustServerCertificate = FaireConfianceAuCertificat,
         ConnectTimeout = 15,

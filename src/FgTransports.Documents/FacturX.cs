@@ -154,7 +154,7 @@ public static class FacturX
         doc.Info.Title = $"{d.Titre} {d.Numero}";
         doc.Info.Author = d.Societe.NomComplet;
         doc.Info.Subject = $"{d.Titre} {d.Numero} — {d.Client.Adresse.Nom}";
-        doc.Info.Creator = "FG Transports";
+        doc.Info.Creator = "Escale TMS";
         doc.Info.CreationDate = quand;
         doc.Info.ModificationDate = quand;
         if (doc.Version < 17) doc.Version = 17;
@@ -240,7 +240,7 @@ public static class FacturX
                <pdf:Producer>{Echapper(doc.Info.Producer)}</pdf:Producer>
               </rdf:Description>
               <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-               <xmp:CreatorTool>FG Transports</xmp:CreatorTool>
+               <xmp:CreatorTool>Escale TMS</xmp:CreatorTool>
                <xmp:CreateDate>{date}</xmp:CreateDate>
                <xmp:ModifyDate>{date}</xmp:ModifyDate>
               </rdf:Description>
@@ -283,7 +283,7 @@ public static class ProfilIcc
     {
         var tags = new List<(string Sig, byte[] Donnees)>
         {
-            ("desc", Desc("sRGB IEC61966-2.1 (FG Transports)")),
+            ("desc", Desc("sRGB IEC61966-2.1 (Escale TMS)")),
             ("cprt", Texte("Domaine public")),
             ("wtpt", Xyz(0.9642, 1.0, 0.8249)),
             ("rXYZ", Xyz(0.4361, 0.2225, 0.0139)),

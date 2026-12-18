@@ -41,7 +41,7 @@
                             <CheckBox x:Name="Certificat" Grid.Row="5" Grid.Column="1" Margin="0,4" Content="Serveur interne sans certificat officiel (cas habituel)" />
                         </Grid>
                         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TexteDiscret}" Margin="0,6"
-                                   Text="Ces informations sont rangées sur ce PC seulement, chiffrées par Windows pour votre session : elles ne vont ni dans la base FG Transports ni ailleurs." />
+                                   Text="Ces informations sont rangées sur ce PC seulement, chiffrées par Windows pour votre session : elles ne vont ni dans la base Escale TMS ni ailleurs." />
                         <StackPanel Orientation="Horizontal" Margin="0,6">
                             <Button Content="Enregistrer et tester" Tag="&#xE8FB;" Style="{StaticResource BoutonPrincipal}" Click="Tester_Click" />
                             <Button Content="Effacer de ce poste" Tag="&#xE74D;" Margin="6,0,0,0" Click="Effacer_Click" />
@@ -96,7 +96,7 @@
                                 <DataGridTextColumn Header="Rubrique" Binding="{Binding Rubrique}" Width="170" />
                                 <DataGridTextColumn Header="Libellé" Binding="{Binding Libelle}" Width="*" />
                                 <DataGridTextColumn Header="Winfret" Binding="{Binding Winfret, StringFormat=N2}" Width="120" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
-                                <DataGridTextColumn Header="FG Transports" Binding="{Binding Fg, StringFormat=N2}" Width="120" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
+                                <DataGridTextColumn Header="Escale TMS" Binding="{Binding Fg, StringFormat=N2}" Width="120" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                                 <DataGridTextColumn Header="Écart" Binding="{Binding Ecart, StringFormat=N2}" Width="100" ElementStyle="{StaticResource CelluleNombre}" EditingElementStyle="{StaticResource SaisieNombre}" />
                             </c:GrilleTableur.Columns>
                         </c:GrilleTableur>
@@ -185,7 +185,7 @@
             <TabItem Header="4. Requêtes de lecture">
                 <DockPanel Margin="6">
                     <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{StaticResource TexteDiscret}"
-                               Text="Réservé au réglage de la reprise (je vous indiquerai quoi coller ici si besoin). Chaque requête lit une sorte de données dans Winfret et nomme ses colonnes comme FG Transports. Seules les lectures (SELECT) sont acceptées." />
+                               Text="Réservé au réglage de la reprise (je vous indiquerai quoi coller ici si besoin). Chaque requête lit une sorte de données dans Winfret et nomme ses colonnes comme Escale TMS. Seules les lectures (SELECT) sont acceptées." />
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                         <TextBlock Text="Données :" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <ComboBox x:Name="ChoixEntite" Width="300" SelectionChanged="ChoixEntite_SelectionChanged" />

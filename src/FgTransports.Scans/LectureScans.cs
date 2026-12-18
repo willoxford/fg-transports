@@ -10,7 +10,7 @@ namespace FgTransports.Scans;
 
 /// <summary>
 /// Ce qu'on lit sur une page : codes-barres (n'importe où), texte du haut de la page (si le PDF en contient) et, pour une
-/// CMR imprimée par FG Transports, le contrôle des signatures des cases 22 et 24 et la lecture des 4 cases Palettes Europe
+/// CMR imprimée par Escale TMS, le contrôle des signatures des cases 22 et 24 et la lecture des 4 cases Palettes Europe
 /// avec l'image du bandeau pour la vérification à la main (null : page d'un autre modèle).
 /// </summary>
 public sealed record PageLue(int Index, IReadOnlyList<string> CodesBarres, string TexteHaut, ControleSignatures? Signatures = null,

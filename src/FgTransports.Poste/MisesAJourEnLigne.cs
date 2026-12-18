@@ -162,7 +162,7 @@ public sealed partial class MisesAJourEnLigne(HttpClient? http = null)
         {
             var sous = Directory.GetDirectories(dossier).FirstOrDefault(d => Directory.Exists(Path.Combine(d, "contenu")));
             if (sous is not null) return sous;
-            throw new InvalidDataException("Ce fichier n'est pas une version de FG Transports.");
+            throw new InvalidDataException("Ce fichier n'est pas une version d'Escale TMS.");
         }
         return dossier;
     }

@@ -207,7 +207,7 @@ public sealed class SourceExportWinfret(IReadOnlyList<string> fichiers) : ISourc
 }
 
 /// <summary>
-/// Transforme les lignes des exports Winfret en lignes de reprise (noms de champs de FG Transports).
+/// Transforme les lignes des exports Winfret en lignes de reprise (noms de champs d'Escale TMS).
 /// Une ligne de l'export = un dossier. La dernière ligne de chaque fichier est le total de Winfret
 /// (nombre de dossiers et chiffre d'affaires) : elle sert de contrôle.
 /// </summary>
@@ -420,7 +420,7 @@ public sealed partial class AnalyseExport
 
     /// <summary>
     /// Une ligne de l'export des tiers = une fiche complète. La dernière ligne (seulement la colonne « Tiers ») est le
-    /// nombre de tiers donné par Winfret. Les colonnes sans équivalent dans FG Transports sont laissées de côté.
+    /// nombre de tiers donné par Winfret. Les colonnes sans équivalent dans Escale TMS sont laissées de côté.
     /// </summary>
     private void AjouterTiers(Dictionary<string, object?> l)
     {

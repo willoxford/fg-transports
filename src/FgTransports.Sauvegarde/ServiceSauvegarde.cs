@@ -8,7 +8,7 @@ public sealed class ServiceSauvegarde(MoteurSauvegarde moteur, ILogger<ServiceSa
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        journal.LogInformation("Service de sauvegarde FG Transports démarré.");
+        journal.LogInformation("Service de sauvegarde Escale TMS démarré.");
         while (!ct.IsCancellationRequested)
         {
             try

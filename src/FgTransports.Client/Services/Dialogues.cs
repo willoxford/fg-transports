@@ -6,7 +6,7 @@ namespace FgTransports.Client.Services;
 /// <summary>Messages à l'utilisateur, en français clair.</summary>
 public static class Dialogues
 {
-    private const string Titre = "FG Transports";
+    private const string Titre = "Escale TMS";
 
     /// <summary>Essai automatique : aucune fenêtre de message, tout est noté ici.</summary>
     public static List<string>? JournalAutomatique { get; set; }

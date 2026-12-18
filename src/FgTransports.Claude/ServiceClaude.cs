@@ -36,7 +36,7 @@ public sealed class ChampsDossier
 }
 
 /// <summary>
-/// Ce que Claude peut faire dans FG Transports, au nom de la personne connectée. Tout passe par les mêmes règles
+/// Ce que Claude peut faire dans Escale TMS, au nom de la personne connectée. Tout passe par les mêmes règles
 /// que le logiciel (droits, verrou des fiches, dossier facturé…), contrôlées par la base. Pas de facturation.
 /// Chaque méthode renvoie un texte (JSON lisible) destiné à Claude.
 /// </summary>
@@ -195,7 +195,7 @@ public sealed class ServiceClaude(Base b)
                     .FirstOrDefault(x => Egal(x.Code, statut) || Egal(x.Libelle, statut))
                 ?? throw new ErreurMetier($"Statut « {statut} » inconnu ou non modifiable à la main. Voir listes_de_choix.");
         // Passer un dossier en livré reste manuel (décision du 16/12/2026) : la base le refuse aussi.
-        if (s.MarqueLivre) throw new ErreurMetier($"Claude ne passe pas un dossier en « {s.Libelle} » : c'est à faire à la main dans FG Transports.");
+        if (s.MarqueLivre) throw new ErreurMetier($"Claude ne passe pas un dossier en « {s.Libelle} » : c'est à faire à la main dans Escale TMS.");
         await new DepotDossiers(b).PoserStatutAsync(d.Id, s.Id);
         return $"Dossier {d.Numero} : statut « {s.Libelle} ».";
     }

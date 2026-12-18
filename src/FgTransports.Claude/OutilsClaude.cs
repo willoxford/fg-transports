@@ -18,9 +18,9 @@ public static class Liaison
         if (!neuve && _base is not null) return _base;
         if (_base is not null) { try { await _base.DisposeAsync(); } catch { /* déjà fermée */ } _base = null; }
         var jeton = LiaisonClaude.LireJeton()
-                    ?? throw new ErreurMetier("Claude n'est pas branché sur ce PC. Dans FG Transports : menu Fichier, « Brancher Claude sur mon compte ».");
+                    ?? throw new ErreurMetier("Claude n'est pas branché sur ce PC. Dans Escale TMS : menu Fichier, « Brancher Claude sur mon compte ».");
         if (string.IsNullOrWhiteSpace(CheminConnexion) || !File.Exists(CheminConnexion))
-            throw new ErreurMetier("Réglage de connexion introuvable. Rebranchez Claude depuis FG Transports.");
+            throw new ErreurMetier("Réglage de connexion introuvable. Rebranchez Claude depuis Escale TMS.");
         _base = await Base.ConnecterClaudeAsync(ParametresConnexion.Lire(CheminConnexion), jeton, Version, Environment.MachineName);
         return _base;
     }
@@ -35,7 +35,7 @@ public static class Liaison
         => Limite.Prendre(DateTime.UtcNow)
             ? ExecuterAsync(action)
             : Task.FromResult($"ERREUR : Claude a déjà fait {Limite.Maximum} créations ou modifications dans l'heure. " +
-                              "Par sécurité, les suivantes sont à faire dans FG Transports (ou plus tard).");
+                              "Par sécurité, les suivantes sont à faire dans Escale TMS (ou plus tard).");
 
     /// <summary>Exécute une action et renvoie toujours un texte lisible par Claude, même en cas d'erreur.</summary>
     public static async Task<string> ExecuterAsync(Func<ServiceClaude, Task<string>> action)
@@ -49,7 +49,7 @@ public static class Liaison
             {
                 b = await BaseAsync(true);
                 if (!await b.SignalerPresenceAsync())
-                    return "ERREUR : FG Transports refuse la connexion de Claude (mot de passe provisoire à changer, ou compte désactivé).";
+                    return "ERREUR : Escale TMS refuse la connexion de Claude (mot de passe provisoire à changer, ou compte désactivé).";
             }
             try { return await action(new ServiceClaude(b)); }
             catch (SessionExpireeException) { return await action(new ServiceClaude(await BaseAsync(true))); }
@@ -82,7 +82,7 @@ public sealed class LimiteEcritures(int maximum)
 [McpServerToolType]
 public sealed class OutilsClaude
 {
-    [McpServerTool(Name = "rechercher", ReadOnly = true), Description("Recherche dans FG Transports (numéro de dossier, référence, nom de client, ville…).")]
+    [McpServerTool(Name = "rechercher", ReadOnly = true), Description("Recherche dans Escale TMS (numéro de dossier, référence, nom de client, ville…).")]
     public static Task<string> Rechercher([Description("Texte à chercher")] string texte)
         => Liaison.ExecuterAsync(s => s.RechercherAsync(texte));
 
@@ -182,7 +182,7 @@ public sealed class OutilsClaude
             Commentaires = commentaires,
         }));
 
-    [McpServerTool(Name = "changer_statut", Destructive = true, ReadOnly = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix). Jamais « livré » : c'est fait à la main dans FG Transports.")]
+    [McpServerTool(Name = "changer_statut", Destructive = true, ReadOnly = false), Description("Pose un statut manuel sur un dossier (voir listes_de_choix). Jamais « livré » : c'est fait à la main dans Escale TMS.")]
     public static Task<string> ChangerStatut([Description("Numéro du dossier")] string numero, [Description("Code ou libellé du statut")] string statut)
         => Liaison.EcrireAsync(s => s.ChangerStatutAsync(numero, statut));
 }

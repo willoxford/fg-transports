@@ -1,4 +1,4 @@
-﻿# Installe FG Transports sur le serveur : base de données, dossier partagé, logiciel, service de sauvegarde,
+﻿# Installe Escale TMS sur le serveur : base de données, dossier partagé, logiciel, service de sauvegarde,
 # accès réseau à PostgreSQL (pg_hba.conf, pare-feu) et, si un certificat est fourni, chiffrement vérifié.
 # À lancer en administrateur, sur le serveur, après avoir installé PostgreSQL 16, UNIQUEMENT quand le gérant le demande.
 # Le script peut être relancé : il remet chaque réglage à l'identique (rien n'est ajouté deux fois).
@@ -22,7 +22,7 @@ $kit = $PSScriptRoot
 Get-ChildItem $kit -Recurse | Unblock-File
 $version = (Get-Content (Join-Path $kit "VERSION.txt")).Trim()
 
-Write-Host "=== Installation du serveur FG Transports $version ===" -ForegroundColor Cyan
+Write-Host "=== Installation du serveur Escale TMS $version ===" -ForegroundColor Cyan
 if (-not $SansPartageReseau -and (-not $PostesAdministration -or -not $ComptesPublication)) {
     # Décision du 14/12/2026 : le gérant publie les mises à jour depuis son PC.
     Write-Warning "Sans -PostesAdministration (adresse du PC du gérant) et -ComptesPublication (son compte Windows), les mises à jour ne pourront être publiées que depuis le serveur. Relancez le script avec ces deux paramètres pour qu'il puisse les publier depuis son PC."
@@ -129,9 +129,9 @@ Write-Host "Installation du service de sauvegarde…"
 $service = Get-Service FgTransportsSauvegarde -ErrorAction SilentlyContinue
 if ($service) { Stop-Service FgTransportsSauvegarde; sc.exe delete FgTransportsSauvegarde | Out-Null; Start-Sleep 2 }
 Copy-Item (Join-Path $kit "Serveur\FgSauvegarde\*") $dossierService -Recurse -Force
-New-Service -Name FgTransportsSauvegarde -DisplayName "FG Transports - Sauvegarde" `
+New-Service -Name FgTransportsSauvegarde -DisplayName "Escale TMS - Sauvegarde" `
     -BinaryPathName "`"$dossierService\FgSauvegarde.exe`"" -StartupType Automatic `
-    -Description "Sauvegardes à chaud de la base FG Transports, aux horaires réglés dans le logiciel." | Out-Null
+    -Description "Sauvegardes à chaud de la base Escale TMS, aux horaires réglés dans le logiciel." | Out-Null
 sc.exe failure FgTransportsSauvegarde reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
 # Le service ne tourne plus avec le compte Système : il a son propre compte, qui n'écrit que dans les dossiers
 # qu'on lui ouvre ici (SEC-021). Un autre dossier de sauvegarde réglé dans le logiciel (disque externe, NAS) doit lui

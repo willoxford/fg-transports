@@ -27,7 +27,7 @@ var commandes = new Dictionary<string, (string Aide, Func<Options, Task<int>> Ac
 
 if (args.Length == 0 || !commandes.ContainsKey(args[0]))
 {
-    Console.WriteLine("FgOutils — administration de FG Transports\n");
+    Console.WriteLine("FgOutils — administration d'Escale TMS\n");
     foreach (var (nom, (aide, _)) in commandes) Console.WriteLine($"  {nom}\n    {aide}\n");
     return args.Length == 0 ? 0 : 1;
 }

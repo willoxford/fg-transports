@@ -27,7 +27,7 @@ public partial class App : Application
             var resultat = await Task.Run(() => GestionnaireVersions.Preparer(config.Partage, ConfigurationLanceur.DossierLocalParDefaut,
                 m => Dispatcher.Invoke(() => attente.Message.Text = m)));
             if (resultat.Avertissement is not null)
-                MessageBox.Show(resultat.Avertissement, "FG Transports", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(resultat.Avertissement, "Escale TMS", MessageBoxButton.OK, MessageBoxImage.Warning);
 
             var psi = new ProcessStartInfo(resultat.Programme) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(resultat.Programme)! };
             psi.ArgumentList.Add("--connexion");
@@ -44,7 +44,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             attente.Hide();
-            MessageBox.Show("Le logiciel n'a pas pu démarrer.\n\n" + ex.Message, "FG Transports", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Le logiciel n'a pas pu démarrer.\n\n" + ex.Message, "Escale TMS", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

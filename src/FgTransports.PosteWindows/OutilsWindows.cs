@@ -14,7 +14,7 @@ public static class OutilsWindows
     /// <summary>Les fichiers à double-cliquer du dossier de test (§3 bis).</summary>
     public static readonly IReadOnlyList<Raccourci> Raccourcis =
     [
-        new("Lancer FG Transports", "--lancer", "Ouvre le logiciel FG Transports"),
+        new("Lancer Escale TMS", "--lancer", "Ouvre le logiciel Escale TMS"),
         new("Mettre à jour", "--mettre-a-jour", "Installe la dernière version publiée, sans perdre les données"),
         new("Revenir à la version précédente", "--revenir", "Annule la dernière mise à jour"),
         new("Sauvegarder", "--sauvegarder", "Fait une copie de sécurité de la base de test"),
@@ -25,7 +25,11 @@ public static class OutilsWindows
     ];
 
     public static string Bureau => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-    public static string RaccourciBureau => Path.Combine(Bureau, "FG Transports.lnk");
+    public static string RaccourciBureau => Path.Combine(Bureau, "Escale TMS.lnk");
+
+    /// <summary>Raccourcis de l'ancien nom (« FG Transports », jusqu'à la version 1.58), remplacés à la mise à jour.</summary>
+    public static string AncienRaccourciBureau => Path.Combine(Bureau, "FG Transports.lnk");
+    public static readonly IReadOnlyList<string> AnciensRaccourcisDossier = ["Lancer FG Transports.lnk"];
 
     /// <param name="bureau">
     /// Vrai à l'installation : le raccourci du bureau pointe vers cette installation. Faux pour une mise à jour : il n'est
@@ -36,23 +40,33 @@ public static class OutilsWindows
         var outil = Path.Combine(inst.DossierOutils, GestionnaireLocal.NomOutils);
         foreach (var r in Raccourcis)
             CreerRaccourci(Path.Combine(inst.Racine, r.Nom + ".lnk"), outil, r.Argument, r.Description, inst.Racine);
+        foreach (var ancien in AnciensRaccourcisDossier)
+            try { File.Delete(Path.Combine(inst.Racine, ancien)); } catch { }
         var actuelle = InstallationDuBureau();
         if (bureau || actuelle is null || MemeDossier(actuelle, inst.Racine))
-            CreerRaccourci(RaccourciBureau, outil, "--lancer", "Ouvre le logiciel FG Transports", inst.Racine);
+        {
+            CreerRaccourci(RaccourciBureau, outil, "--lancer", "Ouvre le logiciel Escale TMS", inst.Racine);
+            // L'ancien raccourci « FG Transports » du bureau disparaît s'il ouvrait cette installation.
+            if (DossierDuRaccourci(AncienRaccourciBureau) is { } ancienDossier && MemeDossier(ancienDossier, inst.Racine))
+                try { File.Delete(AncienRaccourciBureau); } catch { }
+        }
     }
 
-    /// <summary>Dossier d'installation ouvert par le raccourci « FG Transports » du bureau, s'il existe et est valide.</summary>
+    /// <summary>Dossier d'installation ouvert par le raccourci « Escale TMS » du bureau, s'il existe et est valide.</summary>
     public static string? InstallationDuBureau()
+        => DossierDuRaccourci(RaccourciBureau) ?? DossierDuRaccourci(AncienRaccourciBureau);
+
+    private static string? DossierDuRaccourci(string raccourci)
     {
         try
         {
-            if (!File.Exists(RaccourciBureau)) return null;
+            if (!File.Exists(raccourci)) return null;
             var type = Type.GetTypeFromProgID("WScript.Shell");
             if (type is null) return null;
             dynamic shell = Activator.CreateInstance(type)!;
             try
             {
-                string dossier = shell.CreateShortcut(RaccourciBureau).WorkingDirectory;
+                string dossier = shell.CreateShortcut(raccourci).WorkingDirectory;
                 return !string.IsNullOrWhiteSpace(dossier) && new InstallationLocale(dossier).EstInstallee ? dossier : null;
             }
             finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
@@ -65,7 +79,8 @@ public static class OutilsWindows
 
     public static void SupprimerRaccourciBureau()
     {
-        try { if (File.Exists(RaccourciBureau)) File.Delete(RaccourciBureau); } catch { }
+        foreach (var r in new[] { RaccourciBureau, AncienRaccourciBureau })
+            try { if (File.Exists(r)) File.Delete(r); } catch { }
     }
 
     private static void CreerRaccourci(string chemin, string cible, string arguments, string description, string dossierTravail)
@@ -101,7 +116,7 @@ public static class OutilsWindows
         }
     }
 
-    /// <summary>Les fenêtres du logiciel FG Transports ouvertes sur ce PC.</summary>
+    /// <summary>Les fenêtres du logiciel Escale TMS ouvertes sur ce PC.</summary>
     public static IReadOnlyList<Process> LogicielsOuverts() => Process.GetProcessesByName("FgTransports.Client");
 
     public static void FermerLogiciels()
@@ -114,7 +129,7 @@ public static class OutilsWindows
 
     /// <summary>Arrête le planificateur de sauvegardes (il utilise le programme des outils).</summary>
     /// Seul le planificateur est arrêté (son numéro de processus est noté dans la configuration) : une autre fenêtre
-    /// de FG Transports ouverte en même temps n'est pas coupée. Rend vrai s'il tournait (pour le relancer ensuite).
+    /// d'Escale TMS ouverte en même temps n'est pas coupée. Rend vrai s'il tournait (pour le relancer ensuite).
     public static bool ArreterPlanificateur(InstallationLocale inst)
     {
         if (!System.Threading.Mutex.TryOpenExisting(MutexPlanificateur, out var m)) return false;

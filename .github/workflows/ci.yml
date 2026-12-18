@@ -107,15 +107,15 @@ jobs:
           }
 
           Expand-Archive "artefacts/FG-Transports-Test-$v.zip" -DestinationPath C:\kit
-          $kit = "C:\kit\Installer FG Transports.exe"
+          $kit = "C:\kit\Installer Escale TMS.exe"
           $outil = "$racine\systeme\outils\FgPoste.exe"
 
           Outil $kit @("--silencieux", "--dossier", $racine)
-          foreach ($n in @("Lancer FG Transports", "Mettre à jour", "Revenir à la version précédente", "Sauvegarder",
+          foreach ($n in @("Lancer Escale TMS", "Mettre à jour", "Revenir à la version précédente", "Sauvegarder",
                            "Restaurer une sauvegarde", "Réinitialiser les données de test", "Désinstaller")) {
             if (-not (Test-Path "$racine\$n.lnk")) { throw "Raccourci absent : $n" }
           }
-          if (-not (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\FG Transports.lnk")) { throw "Raccourci du bureau absent" }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\Escale TMS.lnk")) { throw "Raccourci du bureau absent" }
 
           EssaiLogiciel
           Outil $outil @("--silencieux", "--sauvegarder")
@@ -123,8 +123,15 @@ jobs:
           # Mise à jour vers une version fictive plus récente, construite à partir du fichier de mise à jour.
           Expand-Archive "artefacts/FG-Transports-MiseAJour-$v.zip" -DestinationPath C:\maj
           Set-Content -Path C:\maj\contenu\VERSION.txt -Value "99.0.0"
-          Outil "C:\maj\Installer FG Transports.exe" @("--silencieux", "--appliquer-mise-a-jour", "--racine", $racine)
+          # Raccourcis de l'ancien nom (« FG Transports », jusqu'à la 1.58) : la mise à jour les remplace.
+          $bureau = [Environment]::GetFolderPath('DesktopDirectory')
+          Remove-Item "$bureau\Escale TMS.lnk"
+          Copy-Item "$racine\Lancer Escale TMS.lnk" "$bureau\FG Transports.lnk"
+          Copy-Item "$racine\Lancer Escale TMS.lnk" "$racine\Lancer FG Transports.lnk"
+          Outil "C:\maj\Installer Escale TMS.exe" @("--silencieux", "--appliquer-mise-a-jour", "--racine", $racine)
           if ((Version) -ne "99.0.0") { throw "La mise à jour n'a pas été appliquée" }
+          if (-not (Test-Path "$bureau\Escale TMS.lnk")) { throw "Raccourci « Escale TMS » absent après la mise à jour" }
+          if ((Test-Path "$bureau\FG Transports.lnk") -or (Test-Path "$racine\Lancer FG Transports.lnk")) { throw "Ancien raccourci « FG Transports » toujours là" }
           EssaiLogiciel
 
           Outil $kit @("--silencieux", "--revenir", "--racine", $racine)
@@ -163,7 +170,7 @@ jobs:
 
           Outil $kit @("--silencieux", "--desinstaller", "--racine", $racine)
           if (Test-Path $racine) { throw "Le dossier n'a pas été supprimé" }
-          if (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\FG Transports.lnk") { throw "Raccourci du bureau toujours là" }
+          if (Test-Path "$([Environment]::GetFolderPath('DesktopDirectory'))\Escale TMS.lnk") { throw "Raccourci du bureau toujours là" }
           Write-Host "Essai complet réussi."
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -200,5 +207,5 @@ jobs:
             echo "La version $V est déjà publiée : rien à faire (changez le numéro de version pour publier)."
             exit 0
           fi
-          gh release create "v$V" publication/*.zip --target "$GITHUB_SHA" --title "FG Transports $V" \
+          gh release create "v$V" publication/*.zip --target "$GITHUB_SHA" --title "Escale TMS $V" \
             --notes-file "deploiement/notes/$V.md" --latest

@@ -262,7 +262,7 @@ public static class DescripteursTables
                 Aide: "SENS, SERVICE, TERME, STATUT, AGENCE, EMBALLAGE, ARTICLE, MODE_REGLEMENT, PAYS, NATURE_GROUPAGE ou NATURE_FACTURE"),
             new("valeur_winfret", "Code dans Winfret", Obligatoire: true, Largeur: 150, Majuscules: true),
             new("valeur_fg", "Devient", Obligatoire: true, Largeur: 150, Majuscules: true,
-                Aide: "Code dans FG Transports. Pour TERME : OUI (facturable) ou NON"),
+                Aide: "Code dans Escale TMS. Pour TERME : OUI (facturable) ou NON"),
             new("service_fg", "Service imposé", Largeur: 130, Majuscules: true, Aide: "Pour un sens seulement (ex. LILLEINTRA → LILLE_LIV en REGIONAL)"),
             new("commentaire", "Commentaire", Largeur: 260),
         ], "domaine, valeur_winfret",

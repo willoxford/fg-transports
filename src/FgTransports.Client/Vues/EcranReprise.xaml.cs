@@ -241,7 +241,7 @@ public partial class EcranReprise : UserControl
                 (r.SansNumero > 0 ? $"\n{r.SansNumero:N0} ligne(s) sans numéro de dossier : ignorée(s)." : "") +
                 $"\n\n{controle}\n\n" +
                 "Lancer la reprise de cet historique ?\n\n" +
-                "Les fichiers sont seulement lus. Un dossier ou un tiers qui existe déjà dans FG Transports n'est jamais écrasé. " +
+                "Les fichiers sont seulement lus. Un dossier ou un tiers qui existe déjà dans Escale TMS n'est jamais écrasé. " +
                 "Les dossiers anciens sont considérés comme déjà facturés dans Winfret : ils n'arrivent pas dans « À facturer ». " +
                 "Relancer la reprise met à jour sans rien doubler. Cela peut durer plusieurs minutes.",
                 "Reprise de l'historique Winfret")) return;

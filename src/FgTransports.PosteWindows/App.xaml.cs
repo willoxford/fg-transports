@@ -39,7 +39,7 @@ public partial class App : Application
         {
             a.Handled = true;
             Installation?.Noter("Erreur : " + a.Exception);
-            MessageBox.Show(a.Exception.Message, "FG Transports", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(a.Exception.Message, "Escale TMS", MessageBoxButton.OK, MessageBoxImage.Warning);
         };
 
         try
@@ -61,7 +61,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "FG Transports", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(ex.Message, "Escale TMS", MessageBoxButton.OK, MessageBoxImage.Warning);
             Shutdown(1);
         }
     }
@@ -91,10 +91,10 @@ public partial class App : Application
         Shutdown(0);
     }
 
-    /// <summary>« Lancer FG Transports » : démarre la base si besoin, les sauvegardes programmées, puis le logiciel.</summary>
+    /// <summary>« Lancer Escale TMS » : démarre la base si besoin, les sauvegardes programmées, puis le logiciel.</summary>
     private async Task LancerAsync()
     {
-        var inst = Installation ?? throw new InvalidOperationException("FG Transports n'est pas installé.");
+        var inst = Installation ?? throw new InvalidOperationException("Escale TMS n'est pas installé.");
         FenetreAttente? attente = null;
         var delai = Task.Delay(800);
         var serveur = inst.EstInstallee && inst.LireEtat().ModeServeur;
@@ -108,7 +108,7 @@ public partial class App : Application
         {
             var lancement = await preparation;
             if (lancement.Avertissement is not null)
-                MessageBox.Show(lancement.Avertissement, "FG Transports", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(lancement.Avertissement, "Escale TMS", MessageBoxButton.OK, MessageBoxImage.Warning);
             // Mode serveur : les sauvegardes sont faites par le service du serveur, pas par ce PC.
             if (!lancement.ModeServeur) OutilsWindows.DemarrerPlanificateur(inst);
             OutilsWindows.LancerLogiciel(inst, lancement);
@@ -117,8 +117,8 @@ public partial class App : Application
         {
             inst.Noter("Lancement impossible : " + ex);
             attente?.Close();
-            MessageBox.Show("FG Transports n'a pas pu démarrer.\n\n" + ex.Message +
-                            $"\n\nLe détail est dans {inst.JournalOutils}.", "FG Transports", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("Escale TMS n'a pas pu démarrer.\n\n" + ex.Message +
+                            $"\n\nLe détail est dans {inst.JournalOutils}.", "Escale TMS", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
