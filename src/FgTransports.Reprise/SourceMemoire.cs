@@ -4,7 +4,7 @@ namespace FgTransports.Reprise;
 
 /// <summary>
 /// Source de reprise tenue en mémoire : sert aux essais automatiques et à la démonstration
-/// (essayer la reprise sans accès à Winfret). Les lignes portent déjà les noms de champs de FG Transports.
+/// (essayer la reprise sans accès à Winfret). Les lignes portent déjà les noms de champs d'Escale TMS.
 /// </summary>
 public sealed class SourceMemoire(string nom, IReadOnlyDictionary<string, IReadOnlyList<LigneSource>> donnees) : ISourceReprise
 {

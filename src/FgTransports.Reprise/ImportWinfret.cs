@@ -9,7 +9,7 @@ public sealed record ResultatReprise(long ExecutionId, bool Reussie, IReadOnlyDi
 
 /// <summary>
 /// La reprise, du début à la fin : vérifie le compte (lecture seule), lit chaque sorte de données,
-/// la range dans les tables de travail, puis l'intègre dans FG Transports. Rejouable autant de fois qu'on veut.
+/// la range dans les tables de travail, puis l'intègre dans Escale TMS. Rejouable autant de fois qu'on veut.
 /// </summary>
 public sealed class ImportWinfret(Base b)
 {

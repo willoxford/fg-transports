@@ -34,7 +34,7 @@ dotnet publish (Join-Path $racine "src\FgTransports.PosteWindows\FgTransports.Po
     -p:Version=$Version -p:DebugType=none -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
     -p:EnableCompressionInSingleFile=true -o $outils
 if ($LASTEXITCODE -ne 0) { throw "Échec de la publication des outils" }
-Copy-Item (Join-Path $outils "FgPoste.exe") (Join-Path $kit "Installer FG Transports.exe")
+Copy-Item (Join-Path $outils "FgPoste.exe") (Join-Path $kit "Installer Escale TMS.exe")
 
 Write-Host "Base de données PostgreSQL $versionPg (allégée)…"
 $zipPg = Join-Path $artefacts "postgresql-$versionPg.zip"

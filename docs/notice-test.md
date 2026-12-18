@@ -8,14 +8,14 @@ Aucune commande à taper : uniquement des double-clics. Comptez environ 1 heure.
 1. INSTALLER (5 minutes, une seule fois)
 ----------------------------------------
 1. Clic droit sur le fichier FG-Transports-Test-x.y.z.zip téléchargé > « Extraire tout ».
-2. Dans le dossier extrait, double-cliquez sur « Installer FG Transports ».
+2. Dans le dossier extrait, double-cliquez sur « Installer Escale TMS ».
    Si Windows affiche « Windows a protégé votre ordinateur » :
    cliquez sur « Informations complémentaires », puis « Exécuter quand même ».
 3. Gardez le dossier proposé (C:\FG-Transports-Test) et cliquez sur « Installer ».
-4. À la fin : raccourci « FG Transports » sur le bureau.
+4. À la fin : raccourci « Escale TMS » sur le bureau.
 
 Le dossier C:\FG-Transports-Test contient les fichiers à double-cliquer :
-   Lancer FG Transports              ouvre le logiciel
+   Lancer Escale TMS              ouvre le logiciel
    Mettre à jour                     installe la dernière version publiée, sans perdre vos données
    Revenir à la version précédente   annule la dernière mise à jour
    Sauvegarder                       copie de sécurité de vos données de test
@@ -60,7 +60,7 @@ Sélectionnez BEADE47COL et BEADE47COL1 (Ctrl+clic), bouton « Fusionner deux ti
 
 5. DEUX PERSONNES EN MÊME TEMPS
 -------------------------------
-Double-cliquez deux fois sur « FG Transports » et connectez-vous avec deux comptes.
+Double-cliquez deux fois sur « Escale TMS » et connectez-vous avec deux comptes.
 - Modifiez un tiers d'un côté : l'autre fenêtre se met à jour toute seule.
 - Ouvrez la même fiche des deux côtés : un bandeau dit qu'elle est « aussi ouverte par… ».
 - Modifiez-la des deux côtés et enregistrez : le second est prévenu, rien n'est écrasé.
@@ -204,7 +204,7 @@ repris est mis à jour, rien n'est doublé, et une facture déjà reprise ne bou
 
 A. Sans accès à Winfret (à faire tout de suite) :
 - Onglet « 2. Reprise et contrôle » > « Essayer avec les données de démonstration ». Quelques secondes plus tard :
-  le rapport de contrôle (Winfret / FG Transports, aucun écart attendu) et la liste des anomalies.
+  le rapport de contrôle (Winfret / Escale TMS, aucun écart attendu) et la liste des anomalies.
 - Vérifiez dans Dossiers les dossiers 10500001 à 10500005 :
   10500002 était en LILLEINTRA → il est en LILLE_LIV + REGIONAL ; 10500003 était en STOCK → PRESTA ;
   10500004 était en FOC → non facturable ; 10500005 avait un destinataire NON_AFFECTE → adresse ponctuelle (M. DUPONT).
@@ -229,7 +229,7 @@ C. Avec les exports Excel de Winfret (version 1.11.0, sans accès à la base) :
 - Dans Winfret, exportez la liste des dossiers (fichier « exporte.xls »). Winfret coupe l'export à 65 536 lignes :
   faites-en un par période (par exemple 2020-2021, 2022-2023, 2024 à aujourd'hui).
 - Conseillé d'abord : « Réinitialiser les données de test ». Les dossiers d'exemple d'avant la 1.11.0 et ceux que vous
-  avez créés en essai portent des numéros (10600001…) que Winfret a déjà utilisés : un dossier de FG Transports n'est
+  avez créés en essai portent des numéros (10600001…) que Winfret a déjà utilisés : un dossier d'Escale TMS n'est
   jamais écrasé, mais le dossier Winfret du même numéro n'est alors pas repris (il est listé dans les anomalies).
   Après la réinitialisation, les dossiers d'exemple sont numérotés à part (90000001…), sans conflit possible.
 - Onglet « 2. Reprise et contrôle » > « Reprendre l'historique depuis les exports Excel de Winfret » : choisissez les
@@ -238,7 +238,7 @@ C. Avec les exports Excel de Winfret (version 1.11.0, sans accès à la base) :
 - Rapport de contrôle : « dossiers lus / repris » et « CA des dossiers HT » par année doivent être sans écart
   (un écart = un dossier d'essai du même numéro, voir les anomalies).
 - Ce que les exports ne contiennent pas : l'adresse complète, le téléphone… des tiers (seulement nom, code postal,
-  ville), les factures et les règlements. Un tiers qui existe déjà dans FG Transports n'est pas modifié.
+  ville), les factures et les règlements. Un tiers qui existe déjà dans Escale TMS n'est pas modifié.
 - Les dossiers enlevés depuis plus de 30 jours sont considérés comme déjà facturés dans Winfret : ils ne sont pas
   « à facturer » et sont verrouillés (Paramètres > Reprise Winfret, réglage « …considéré comme déjà facturé »).
   Les dossiers en cours (non livrés, des 30 derniers jours) arrivent dans les plannings.
@@ -353,13 +353,13 @@ Rien de nouveau à apprendre. Quelques vérifications simples :
 - Paramètres > Droits par type de compte : cochez une case, enregistrez. Seule cette case change.
 - Paramètres > Types de compte : décochez « Actif » sur un type. Ses utilisateurs ne peuvent plus se connecter.
   Recochez-le ensuite.
-- Coupez le Wi-Fi ou le câble réseau une minute pendant que FG Transports est ouvert, puis rebranchez : les listes se
+- Coupez le Wi-Fi ou le câble réseau une minute pendant que Escale TMS est ouvert, puis rebranchez : les listes se
   remettent à jour toutes seules.
 - Récapitulatif palettes Europe d'un client avec beaucoup de mouvements : le solde final est toujours lisible en bas.
 
 17 quinquies. TRAVAIL À PLUSIEURS (version 1.14.0)
 -------------------------------------------------
-Pour jouer deux personnes sur votre seul PC : double-cliquez deux fois sur « Lancer FG Transports ».
+Pour jouer deux personnes sur votre seul PC : double-cliquez deux fois sur « Lancer Escale TMS ».
 Connectez-vous avec JORDAN dans la première fenêtre et FLORIAN dans la seconde (mot de passe : essai2026).
 Disposez les deux fenêtres côte à côte.
 
@@ -393,25 +393,25 @@ Allumer (une seule fois, par l'administrateur)
   branchés sont coupés immédiatement.
 
 Brancher
-- Connectez-vous à FG Transports avec JORDAN. Menu Fichier → « Brancher Claude sur mon compte… », puis Oui.
+- Connectez-vous à Escale TMS avec JORDAN. Menu Fichier → « Brancher Claude sur mon compte… », puis Oui.
 - Fermez complètement Claude (clic droit sur son icône près de l'horloge → Quitter) et rouvrez-le.
 - Dans Claude, demandez par exemple :
   « Quels dossiers sont prévus en enlèvement demain ? »
   « Montre-moi le dossier 12345 »
   « Crée un dossier pour le client XXX : enlèvement demain chez YYY, livraison chez ZZZ, 3 palettes, 1 200 kg »
   « Mets la référence de livraison RDV 8H sur le dossier 12345 »
-  La première fois, Claude demande la permission d'utiliser FG Transports : acceptez.
-- Vérifiez dans FG Transports : le dossier est bien là, et son historique dit « JORDAN (via Claude) ».
+  La première fois, Claude demande la permission d'utiliser Escale TMS : acceptez.
+- Vérifiez dans Escale TMS : le dossier est bien là, et son historique dit « JORDAN (via Claude) ».
 
 Ce que Claude ne peut pas faire
 - Demandez-lui de facturer un dossier, ou de lire un RIB : il ne peut pas (la base refuse, même avec le compte ADMIN).
-- Ouvrez un dossier dans FG Transports, puis demandez à Claude de le modifier : il répond que le dossier est ouvert
+- Ouvrez un dossier dans Escale TMS, puis demandez à Claude de le modifier : il répond que le dossier est ouvert
   par vous, en lecture seule. Fermez-le, redemandez : ça passe.
 - Avec FLORIAN (qui n'a pas le droit de créer des dossiers, par exemple), Claude n'a pas plus de droits que lui.
 
 Débrancher
 - Menu Fichier → « Débrancher Claude de mon compte… ». Tout de suite, Claude ne peut plus rien lire ni modifier
-  (il répond « Rebranchez Claude depuis FG Transports »).
+  (il répond « Rebranchez Claude depuis Escale TMS »).
 
 17 septies. AVOIRS REMBOURSÉS, HAUSSE GASOIL, CONDITIONS DE PAIEMENT (version 1.16.0)
 -------------------------------------------------------------------------------------
@@ -736,7 +736,7 @@ Il faut deux sessions (deux PC, ou deux fois le logiciel avec deux comptes, par 
 
 42. SOLIDITÉ POUR DURER (version 1.42.0)
 Rien ne change dans les écrans. Vérifiez simplement que tout marche comme avant :
-1. « Mettre à jour », puis lancez FG Transports : connexion, un dossier, une facture, comme d'habitude.
+1. « Mettre à jour », puis lancez Escale TMS : connexion, un dossier, une facture, comme d'habitude.
 2. Tiers › « Chercher les doublons » : la liste arrive en quelques secondes (avec vos 59 659 tiers repris, environ
    une dizaine de secondes au lieu d'une minute et demie).
 3. Essai « PC perdu » (facultatif) : « Sauvegarder », copiez le dossier « Sauvegardes » sur une clé USB,
@@ -746,7 +746,7 @@ Rien ne change dans les écrans. Vérifiez simplement que tout marche comme avan
 
 43. CORRECTIONS DE SÉCURITÉ (version 1.43.0)
 Rien ne change dans les écrans. Vérifiez que tout marche comme avant, et quelques nouveautés :
-1. « Mettre à jour », puis lancez FG Transports : connexion, un dossier, une facture, comme d'habitude.
+1. « Mettre à jour », puis lancez Escale TMS : connexion, un dossier, une facture, comme d'habitude.
 2. Connectez-vous avec un compte Exploitation (par exemple JORDAN) : dossiers, plannings, statistiques fonctionnent
    comme avant ; les écrans de facturation restent invisibles, comme avant.
 3. Avec un compte Compta (COLINE) : suivi des factures, règlements, export EBP fonctionnent comme avant.
@@ -758,19 +758,19 @@ Rien ne change dans les écrans. Vérifiez que tout marche comme avant, et quelq
 
 44. CORRECTIONS DE L'AUDIT DE NUIT N°6 (version 1.44.0)
 Rien ne change dans les écrans habituels. À vérifier :
-1. « Mettre à jour », puis lancez FG Transports : connexion, un dossier, une facture, comme d'habitude.
+1. « Mettre à jour », puis lancez Escale TMS : connexion, un dossier, une facture, comme d'habitude.
 2. Tiers bloqué : ouvrez un dossier enregistré dont le client a été bloqué depuis. Effacez son code et retapez-le,
    Entrée : le client reste (pas de message). Faites « Dupliquer » sur ce dossier : un message dit que le client est
    bloqué et le champ est vidé.
 3. Reprise Winfret › Doublons (après avoir repris l'export des tiers) : cochez quelques groupes et « Fusionner les groupes
    cochés ». Si un groupe ne peut pas être fusionné, un message le dit à la fin ; les autres sont faits.
-4. Si vous rejouez l'export des tiers : ce que vous avez saisi dans FG Transports et qui n'est pas dans l'export
+4. Si vous rejouez l'export des tiers : ce que vous avez saisi dans Escale TMS et qui n'est pas dans l'export
    (contact, horaires, adresse de facturation…) reste en place.
 5. « Restaurer une sauvegarde » : le bouton « Choisir un autre fichier… » permet de prendre une sauvegarde rangée
-   ailleurs (par exemple « FG Transports - copie des données de test » dans Documents).
+   ailleurs (par exemple « Escale TMS - copie des données de test » dans Documents).
 
 45. VOS RÉPONSES À L'AUDIT N°6 (version 1.45.0)
-1. « Mettre à jour », puis lancez FG Transports.
+1. « Mettre à jour », puis lancez Escale TMS.
 2. Client bloqué : bloquez un client qui a un dossier livré (Compta ou Secrétariat). Le dossier est toujours dans
    « À facturer », sans anomalie, et se facture. Essayez de créer une nouvelle commande pour ce client : refusé, avec le motif.
 3. Chauffeur bloqué : bloquez un chauffeur, puis mettez-le dans un groupage avec des commandes existantes : c'est accepté.
@@ -794,7 +794,7 @@ Rien ne change dans les écrans habituels. À vérifier :
 
 
 47. NOUVELLE PRÉSENTATION DES DOCUMENTS (version 1.47.0)
-1. « Mettre à jour », puis lancez FG Transports.
+1. « Mettre à jour », puis lancez Escale TMS.
 2. Ouvrez un dossier et imprimez les étiquettes : le département et le numéro de dossier sont en très gros. Vérifiez que
    la douchette lit toujours le code-barres.
 3. Imprimez la confirmation d'affrètement d'un dossier sous-traité (avec des palettes Europe) : l'alerte palettes est
@@ -932,3 +932,11 @@ Rien ne change dans les écrans habituels. À vérifier :
    non enregistrés).
 5. Factures fournisseurs, suivi des factures, Ctrl+K : tout s'ouvre comme avant (plus vite avec beaucoup de données).
 
+59. NOUVEAU NOM ET AUDIT DU 18/12 (version 1.59.0)
+1. « Mettre à jour ». Sur le bureau, le raccourci s'appelle maintenant « Escale TMS » (l'ancien « FG Transports » a
+   disparu). Les fenêtres et les PDF portent le nom « Escale TMS ». Vos dossiers et factures sont toujours là.
+2. Accueil : les nombres (dossiers du jour, à facturer, tiers) s'affichent comme avant, plus vite.
+3. Liste des dossiers, période « Ce mois » puis « Tout » : mêmes dossiers qu'avant.
+4. Ouvrez une fiche tiers, « Voir ses dossiers » : mêmes dossiers qu'avant, plus vite.
+5. Faites « Sauvegarder », puis « Restaurer une sauvegarde » avec ce fichier : vous devez vous reconnecter (les connexions
+   ne sont plus dans les sauvegardes), puis émettez une facture : elle sort normalement.

@@ -44,5 +44,5 @@ public static class MiseAJourPoste
     }
 
     public const string ConseilSansLanceur =
-        "Fermez le logiciel, puis double-cliquez sur « Mettre à jour » (ou relancez-le avec le raccourci « FG Transports » du bureau).";
+        "Fermez le logiciel, puis double-cliquez sur « Mettre à jour » (ou relancez-le avec le raccourci « Escale TMS » du bureau).";
 }

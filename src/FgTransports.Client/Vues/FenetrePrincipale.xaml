@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:FgTransports.Client.Vues"
-        Title="FG Transports" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Title="Escale TMS" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
         Width="1400" Height="860" WindowState="Maximized" WindowStartupLocation="CenterScreen">
     <Window.InputBindings>
         <KeyBinding Key="K" Modifiers="Control" Command="{x:Static v:FenetrePrincipale.Rechercher}" />
@@ -40,7 +40,7 @@
                     </Border>
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="FG Transports" Foreground="White" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="Escale TMS" Foreground="White" FontSize="18" FontWeight="SemiBold" />
                     <TextBlock Text="Transports Mazzariol" Foreground="{StaticResource TexteSurPrimaire}" FontSize="12" />
                 </StackPanel>
             </DockPanel>
@@ -114,7 +114,7 @@
             <MenuItem Header="_?">
                 <MenuItem Header="Raccourcis clavier" Click="Raccourcis_Click" />
                 <MenuItem x:Name="MenuJournal" Header="Journal des modifications" Click="OuvrirJournal_Click" />
-                <MenuItem Header="À propos de FG Transports" Click="APropos_Click" />
+                <MenuItem Header="À propos d'Escale TMS" Click="APropos_Click" />
             </MenuItem>
         </Menu>
 

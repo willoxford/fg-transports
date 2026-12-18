@@ -2,7 +2,7 @@ using System.Reflection;
 
 namespace FgTransports.Reprise;
 
-/// <summary>Une sorte de données à reprendre, avec les champs que la requête de lecture doit fournir (noms FG Transports).</summary>
+/// <summary>Une sorte de données à reprendre, avec les champs que la requête de lecture doit fournir (noms Escale TMS).</summary>
 public sealed record Entite(string Code, string Libelle, IReadOnlyList<string> Champs, IReadOnlyList<string> Obligatoires)
 {
     /// <summary>Requête prévue dans le logiciel (Requetes/{code}.sql).</summary>
@@ -64,7 +64,7 @@ public static class Entites
         E("controles", "Chiffres de contrôle (nombres, CA, soldes)", "indicateur, valeur", "cle"),
     ];
 
-    /// <summary>Ordre d'intégration dans FG Transports (les lignes de factures et de règlements vont avec leur pièce).</summary>
+    /// <summary>Ordre d'intégration dans Escale TMS (les lignes de factures et de règlements vont avec leur pièce).</summary>
     public static readonly IReadOnlyList<string> Integration =
     [
         "emballages", "articles", "modes_reglement", "tiers", "dossiers", "dossiers_marchandises", "dossiers_prefacturation",

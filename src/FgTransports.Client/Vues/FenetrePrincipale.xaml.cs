@@ -50,7 +50,7 @@ public partial class FenetrePrincipale : Window
         _ctx = ctx;
         InitializeComponent();
         var s = ctx.Session;
-        Title = $"FG Transports — {s.NomComplet}";
+        Title = $"Escale TMS — {s.NomComplet}";
         TexteUtilisateurHaut.Text = $"{s.NomComplet} · {s.TypeCompte}";
         TexteUtilisateur.Text = $"{s.NomComplet} ({s.TypeCompte}) — {Environment.MachineName}";
         TexteVersion.Text = $"Version {Contexte.VersionLogiciel}" + (DossierInstallation() is { } racine ? $" · {racine}" : "");
@@ -549,7 +549,7 @@ public partial class FenetrePrincipale : Window
         "Alt+A\tnouveau dossier\nCtrl+Maj+N\tenregistrer le dossier et en créer un autre\nCtrl + / Ctrl −\ttaille du texte\nClic droit sur un titre de colonne\tmasquer, regrouper, enregistrer le modèle");
 
     private void APropos_Click(object sender, RoutedEventArgs e) => Dialogues.Info(
-        $"FG Transports — version {Contexte.VersionLogiciel}\nLogiciel de gestion de transport de Transports Mazzariol SAS.\n\n" +
+        $"Escale TMS — version {Contexte.VersionLogiciel}\nLogiciel de gestion de transport de Transports Mazzariol SAS.\n\n" +
         $"Connecté : {_ctx?.Session.NomComplet} ({_ctx?.Session.TypeCompte})\nBase : {_ctx?.Base.Parametres.Hote}");
 
     // ------------------------------------------------------------------ compte

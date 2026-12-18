@@ -1,7 +1,7 @@
 namespace FgTransports.Domaine.Dossiers;
 
 /// <summary>
-/// Position d'une CMR imprimée par FG Transports sur l'image de sa page scannée, repérée par son code-barres (en haut à
+/// Position d'une CMR imprimée par Escale TMS sur l'image de sa page scannée, repérée par son code-barres (en haut à
 /// droite) : décalage du scan en millimètres et page retournée (scannée tête en bas). Sert au contrôle des signatures
 /// (cases 22 et 24) et à la lecture des palettes Europe.
 /// </summary>

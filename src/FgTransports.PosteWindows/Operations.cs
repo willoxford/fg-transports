@@ -97,10 +97,10 @@ public static class Operations
     {
         OutilsWindows.ArreterPlanificateur(inst);
         var copie = garderCopie
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "FG Transports - copie des données de test")
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Escale TMS - copie des données de test")
             : null;
         var fichier = await new GestionnaireLocal(inst).DesinstallerAsync(copie, p);
-        OutilsWindows.SupprimerRaccourciBureau();
+        OutilsWindows.SupprimerRaccourciBureau(inst);
         return fichier;
     }
 }

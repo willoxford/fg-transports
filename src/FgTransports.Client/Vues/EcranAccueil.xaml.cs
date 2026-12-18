@@ -107,8 +107,8 @@ public partial class EcranAccueil : UserControl
         {
             if (_valeurDossiers is not null)
                 _valeurDossiers.Text = (await _ctx.Dossiers.ListerAsync(new Donnees.Depots.FiltreDossiers(DateTime.Today, DateTime.Today))).Count.ToString(CultureInfo.CurrentCulture);
-            if (_valeurAFacturer is not null) _valeurAFacturer.Text = (await _ctx.Facturation.AFacturerAsync()).Count.ToString("N0", CultureInfo.CurrentCulture);
-            if (_valeurTiers is not null) _valeurTiers.Text = (await _ctx.Tiers.ListerAsync()).Count.ToString("N0", CultureInfo.CurrentCulture);
+            if (_valeurAFacturer is not null) _valeurAFacturer.Text = (await _ctx.Facturation.CompterAFacturerAsync()).ToString("N0", CultureInfo.CurrentCulture);
+            if (_valeurTiers is not null) _valeurTiers.Text = (await _ctx.Tiers.CompterActifsAsync()).ToString("N0", CultureInfo.CurrentCulture);
             if (_valeurSauvegarde is not null)
             {
                 var derniere = (await _ctx.Sauvegardes.HistoriqueAsync(1)).FirstOrDefault();

@@ -58,7 +58,7 @@ public partial class App : Application
             ?? Path.Combine(AppContext.BaseDirectory, "connexion.json");
         if (!File.Exists(cheminConnexion))
         {
-            Dialogues.Erreur($"Fichier de connexion introuvable :\n{cheminConnexion}\n\nLancez le logiciel avec le raccourci « FG Transports » installé sur le poste.");
+            Dialogues.Erreur($"Fichier de connexion introuvable :\n{cheminConnexion}\n\nLancez le logiciel avec le raccourci « Escale TMS » installé sur le poste.");
             Shutdown(1);
             return;
         }

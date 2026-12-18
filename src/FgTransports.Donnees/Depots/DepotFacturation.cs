@@ -182,6 +182,10 @@ public sealed class LigneFacturePourAvoir : System.ComponentModel.INotifyPropert
 
 public sealed class DepotFacturation(Base b)
 {
+    /// <summary>Nombre de dossiers à facturer (accueil) : compté par la base (audit du 18/12/2026).</summary>
+    public Task<long> CompterAFacturerAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>("select count(*) from fg.v_a_facturer"));
+
     public async Task<IReadOnlyList<LigneAFacturer>> AFacturerAsync()
     {
         var lignes = (await b.AvecConnexionAsync(c => c.QueryAsync<LigneAFacturer>(

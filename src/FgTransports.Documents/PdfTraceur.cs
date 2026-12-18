@@ -15,7 +15,7 @@ public sealed class PdfTraceur : ITraceur, IDisposable
     {
         ResolveurPolices.Installer();
         _doc.Info.Title = titre;
-        _doc.Info.Creator = "FG Transports";
+        _doc.Info.Creator = "Escale TMS";
     }
 
     public static byte[] Produire(IGabarit gabarit) => Produire(gabarit, null);

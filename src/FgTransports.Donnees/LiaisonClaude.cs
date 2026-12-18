@@ -78,7 +78,7 @@ public static class LiaisonClaude
     }
 
     /// <summary>
-    /// Ajoute (ou met à jour) FG Transports dans la configuration de Claude, sans toucher aux autres réglages.
+    /// Ajoute (ou met à jour) Escale TMS dans la configuration de Claude, sans toucher aux autres réglages.
     /// Retourne vrai si le fichier a changé.
     /// </summary>
     public static bool Declarer(string programme, string cheminConnexion, string? fichierConfig = null)
@@ -113,7 +113,7 @@ public static class LiaisonClaude
         return true;
     }
 
-    /// <summary>Retire FG Transports de la configuration de Claude.</summary>
+    /// <summary>Retire Escale TMS de la configuration de Claude.</summary>
     public static void Retirer(string? fichierConfig = null)
     {
         if (fichierConfig is null)

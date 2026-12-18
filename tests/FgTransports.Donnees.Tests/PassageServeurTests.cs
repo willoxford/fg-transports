@@ -268,7 +268,7 @@ public class PassageServeurPublicationTests : IAsyncLifetime
         // Service arrêté : on n'attend pas indéfiniment, et rien n'est changé.
         ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             PassageServeur.DemanderSauvegardeServeurAsync(_bdd.ChaineAdmin, TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(100)));
-        Assert.Contains("FG Transports - Sauvegarde", ex.Message);
+        Assert.Contains("Escale TMS - Sauvegarde", ex.Message);
     }
 
     [Fact]

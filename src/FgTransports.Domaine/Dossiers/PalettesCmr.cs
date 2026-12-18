@@ -28,7 +28,7 @@ public sealed record LecturePalettes(ValeurPalette Chargees, ValeurPalette Rendu
 }
 
 /// <summary>
-/// Retour de debug n°33 : lecture des palettes Europe sur une CMR imprimée par FG Transports et scannée signée.
+/// Retour de debug n°33 : lecture des palettes Europe sur une CMR imprimée par Escale TMS et scannée signée.
 /// Les 4 cases (Chargées, Rendues à l'expéditeur, Livrées, Reçues du destinataire) peuvent porter le nombre imprimé par
 /// FG (prévu au dossier) et/ou un nombre écrit à la main par le chauffeur, parfois raturé. Tout ce qui n'est pas sûr
 /// (rature, écriture sur le libellé, deux nombres, chiffre mal formé) est un doute : la CMR part dans la liste

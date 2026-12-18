@@ -1,7 +1,7 @@
 <Window x:Class="FgTransports.Client.Vues.FenetreSaisie"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FG Transports" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
+        Title="Escale TMS" Style="{StaticResource FenetreFg}" Icon="/Ressources/fg.ico"
         Width="420" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
     <StackPanel Margin="20">
         <TextBlock x:Name="Question" TextWrapping="Wrap" Margin="0,0,0,8" />

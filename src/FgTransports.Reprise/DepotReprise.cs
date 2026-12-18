@@ -45,7 +45,7 @@ public sealed class RequeteAdaptee
     public bool Actif { get; set; }
 }
 
-/// <summary>Accès à la base FG Transports pour la reprise (réservé à l'administrateur : droit « reprise.executer »).</summary>
+/// <summary>Accès à la base Escale TMS pour la reprise (réservé à l'administrateur : droit « reprise.executer »).</summary>
 public sealed class DepotReprise(Base b)
 {
     public const int TailleLot = 1000;

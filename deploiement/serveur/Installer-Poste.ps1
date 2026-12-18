@@ -1,4 +1,4 @@
-﻿# Installe FG Transports sur un poste Windows (sans droits administrateur).
+﻿# Installe Escale TMS sur un poste Windows (sans droits administrateur).
 param([string]$Partage)
 $ErrorActionPreference = "Stop"
 $kit = $PSScriptRoot
@@ -14,11 +14,11 @@ Copy-Item (Join-Path $kit "Poste\FgTransports\*") $destination -Recurse -Force
 
 $shell = New-Object -ComObject WScript.Shell
 foreach ($dossier in @([Environment]::GetFolderPath("Desktop"), [Environment]::GetFolderPath("Programs"))) {
-    $raccourci = $shell.CreateShortcut((Join-Path $dossier "FG Transports.lnk"))
+    $raccourci = $shell.CreateShortcut((Join-Path $dossier "Escale TMS.lnk"))
     $raccourci.TargetPath = Join-Path $destination "FgTransports.exe"
     $raccourci.WorkingDirectory = $destination
     $raccourci.IconLocation = (Join-Path $destination "FgTransports.exe") + ",0"
-    $raccourci.Description = "FG Transports"
+    $raccourci.Description = "Escale TMS"
     $raccourci.Save()
 }
-Write-Host "FG Transports est installé. Un raccourci « FG Transports » est sur le bureau." -ForegroundColor Green
+Write-Host "Escale TMS est installé. Un raccourci « Escale TMS » est sur le bureau." -ForegroundColor Green

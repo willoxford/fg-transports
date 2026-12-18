@@ -37,7 +37,7 @@ public static class PassageServeur
     }
 
     /// <summary>
-    /// Vérifie que le dossier indiqué est bien le partage d'un serveur FG Transports installé : il est accessible,
+    /// Vérifie que le dossier indiqué est bien le partage d'un serveur Escale TMS installé : il est accessible,
     /// il contient connexion.json (vers une base qui n'est pas ce PC) et une version active du logiciel.
     /// </summary>
     public static VerificationPartage VerifierPartage(string? chemin, InstallationLocale inst)
@@ -96,7 +96,7 @@ public static class PassageServeur
     public static string ChaineAdminServeur(ParametresConnexion postes, string utilisateur, string motDePasse)
     {
         if (string.IsNullOrWhiteSpace(motDePasse)) throw new ArgumentException("Le mot de passe de l'administrateur de la base est obligatoire.", nameof(motDePasse));
-        var b = postes.Constructeur("FG Transports - publication");
+        var b = postes.Constructeur("Escale TMS - publication");
         b.Username = string.IsNullOrWhiteSpace(utilisateur) ? "postgres" : utilisateur.Trim();
         b.Password = motDePasse;
         b.Pooling = false;
@@ -106,8 +106,8 @@ public static class PassageServeur
 
     /// <summary>Message affiché quand une action de la base de test est demandée en mode serveur.</summary>
     public static string MessageRefus(string action, string partage)
-        => $"« {action} » ne se fait pas depuis ce PC : FG Transports utilise maintenant la base du serveur ({partage}).\n\n" +
-           "Les sauvegardes sont faites sur le serveur par le service « FG Transports - Sauvegarde » (réglages dans le logiciel : " +
+        => $"« {action} » ne se fait pas depuis ce PC : Escale TMS utilise maintenant la base du serveur ({partage}).\n\n" +
+           "Les sauvegardes sont faites sur le serveur par le service « Escale TMS - Sauvegarde » (réglages dans le logiciel : " +
            "Paramètres > Sauvegardes). Une restauration, ou un retour à une version précédente, se fait sur le serveur " +
            "(voir la documentation d'exploitation).\n\n" +
            "Pour revenir à la base de test de ce PC : double-cliquez sur « Passer au serveur », puis « Revenir à la base de test ».";
@@ -143,7 +143,7 @@ public static class PassageServeur
             if (DateTime.UtcNow >= fin)
                 throw new InvalidOperationException(
                     "Le service de sauvegarde du serveur n'a pas fait la sauvegarde demandée : rien n'a été changé.\n" +
-                    "Vérifiez sur le serveur que le service « FG Transports - Sauvegarde » est démarré, puis recommencez.");
+                    "Vérifiez sur le serveur que le service « Escale TMS - Sauvegarde » est démarré, puis recommencez.");
             await Task.Delay(intervalle ?? TimeSpan.FromSeconds(3), ct);
         }
     }

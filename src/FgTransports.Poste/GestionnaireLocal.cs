@@ -36,7 +36,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
     public async Task InstallerAsync(string dossierContenu, string version, string? programmeOutils, IProgress<string>? p = null,
         CancellationToken ct = default)
     {
-        if (inst.EstInstallee) throw new InvalidOperationException($"FG Transports est déjà installé dans {inst.Racine}.");
+        if (inst.EstInstallee) throw new InvalidOperationException($"Escale TMS est déjà installé dans {inst.Racine}.");
         if (Directory.Exists(inst.DossierDonnees))
         {
             // Reste d'une installation interrompue (pas d'état d'installation) : on l'arrête et on le met de côté, sans rien effacer.
@@ -214,7 +214,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         var etat = inst.LireEtat();
         if (etat.ModeServeur) throw new InvalidOperationException($"Ce PC utilise déjà la base du serveur ({etat.PartageServeur}).");
         if (etat.MiseAJourEnCours is not null)
-            throw new InvalidOperationException("Une mise à jour a été interrompue sur ce PC : lancez d'abord FG Transports une fois (la remise en état est automatique).");
+            throw new InvalidOperationException("Une mise à jour a été interrompue sur ce PC : lancez d'abord Escale TMS une fois (la remise en état est automatique).");
 
         p?.Report("Vérification du dossier partagé du serveur…");
         var v = PassageServeur.VerifierPartage(partage, inst);
@@ -224,7 +224,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             p?.Report("Essai de connexion à la base du serveur…");
             try
             {
-                await using var c = new NpgsqlConnection(v.Connexion!.Constructeur("FG Transports - essai").ConnectionString);
+                await using var c = new NpgsqlConnection(v.Connexion!.Constructeur("Escale TMS - essai").ConnectionString);
                 await c.OpenAsync(ct);
             }
             catch (Exception ex) when (ex is NpgsqlException or System.Net.Sockets.SocketException or TimeoutException
@@ -315,7 +315,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         var tmp = fichier + ".encours";
         var (code, sortie) = await Serveur.ExecuterAsync("pg_dump",
             ["--format=custom", "--host", "localhost", "--port", ServeurLocal.Port(etat.Port), "--username", "postgres",
-             "--dbname", InstallationLocale.NomBase, "--file", tmp, "--no-password"], etat.MotDePasseAdmin, ct);
+             "--dbname", InstallationLocale.NomBase, "--file", tmp, "--no-password", .. MoteurSauvegarde.TablesSansDonnees], etat.MotDePasseAdmin, ct);
         if (code != 0) { TryDelete(tmp); throw new InvalidOperationException("La sauvegarde a échoué : " + sortie); }
         var (codeListe, liste) = await Serveur.ExecuterAsync("pg_restore", ["--list", tmp], ct: ct);
         if (codeListe != 0 || !liste.Contains("TABLE DATA fg tiers", StringComparison.Ordinal))
@@ -521,12 +521,17 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat)))
         {
             await c.OpenAsync(ct);
-            var documents = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'documents.dossier'");
+            // Audit du 18/12/2026 : jamais en super-administrateur sur des données restaurées (un déclencheur glissé dans
+            // une sauvegarde fabriquée s'exécuterait avec ces droits) ; seulement avec ceux du propriétaire des tables.
+            await using var tx = await c.BeginTransactionAsync(ct);
+            await c.ExecuteAsync($"set local role {Migrateur.RoleProprietaire}", transaction: tx);
+            var documents = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'documents.dossier'", transaction: tx);
             if (string.IsNullOrWhiteSpace(documents) || !Directory.Exists(documents))
-                await c.ExecuteAsync("update fg.parametres set valeur = @d where cle = 'documents.dossier'", new { d = inst.DossierDocuments });
-            var sauvegardes = await c.ExecuteScalarAsync<string?>("select dossier from fg.sauvegarde_parametres limit 1");
+                await c.ExecuteAsync("update fg.parametres set valeur = @d where cle = 'documents.dossier'", new { d = inst.DossierDocuments }, tx);
+            var sauvegardes = await c.ExecuteScalarAsync<string?>("select dossier from fg.sauvegarde_parametres limit 1", transaction: tx);
             if (string.IsNullOrWhiteSpace(sauvegardes) || !Directory.Exists(sauvegardes))
-                await c.ExecuteAsync("update fg.sauvegarde_parametres set dossier = @d", new { d = inst.DossierSauvegardes });
+                await c.ExecuteAsync("update fg.sauvegarde_parametres set dossier = @d", new { d = inst.DossierSauvegardes }, tx);
+            await tx.CommitAsync(ct);
         }
         // Les documents joints (CMR scannées, PDF) sont rangés à côté des sauvegardes : ceux qui manquent reviennent.
         var dossierFichier = Path.GetDirectoryName(Path.GetFullPath(fichier))!;
@@ -566,7 +571,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         await using var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat, BaseTemporaire));
         await c.OpenAsync();
         if (await c.ExecuteScalarAsync<string?>("select to_regclass('fg.migrations')::text") is null)
-            return "Ce fichier n'est pas une sauvegarde de FG Transports.";
+            return "Ce fichier n'est pas une sauvegarde d'Escale TMS.";
         var derniere = await c.ExecuteScalarAsync<int?>("select max(numero) from fg.migrations") ?? 0;
         var connue = Migrateur.MigrationsDisponibles().Max(m => m.Numero);
         return derniere > connue
@@ -675,7 +680,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
                 throw new InvalidOperationException(
                     $"La mise à jour vers {version} a échoué, et la remise en état aussi.\n\n" +
                     $"Vos données sont en sécurité dans la sauvegarde « {Path.GetFileName(sauvegarde)} » (dossier Sauvegardes\\Avant mises a jour).\n" +
-                    "Relancez « Lancer FG Transports » : la remise en état sera refaite automatiquement.\n\n" +
+                    "Relancez « Lancer Escale TMS » : la remise en état sera refaite automatiquement.\n\n" +
                     $"Détail : {ex.Message} / {ex2.Message}", ex);
             }
             throw new InvalidOperationException($"La mise à jour vers {version} a échoué. Rien n'est perdu : tout a été remis comme avant.\n\nDétail : {ex.Message}", ex);
@@ -786,7 +791,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         }
         catch (IOException)
         {
-            throw new InvalidOperationException("Une autre opération de FG Transports (mise à jour, sauvegarde, restauration…) est en cours sur ce PC : attendez qu'elle soit terminée, puis recommencez.");
+            throw new InvalidOperationException("Une autre opération d'Escale TMS (mise à jour, sauvegarde, restauration…) est en cours sur ce PC : attendez qu'elle soit terminée, puis recommencez.");
         }
     }
 
@@ -881,7 +886,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
             throw new InvalidOperationException("La base de test ne s'arrête pas : rien n'a été supprimé. Redémarrez le PC, puis relancez « Désinstaller ».");
         NpgsqlConnection.ClearAllPools();
         p?.Report("Suppression des fichiers…");
-        // Seulement ce que FG Transports a créé ; la configuration en dernier (sans elle, plus de désinstallation possible).
+        // Seulement ce que Escale TMS a créé ; la configuration en dernier (sans elle, plus de désinstallation possible).
         var systeme = Path.Combine(inst.Racine, "systeme");
         var aSupprimer = (Directory.Exists(systeme) ? Directory.GetDirectories(systeme) : [])
             .Where(d => !Path.GetFullPath(d).Equals(Path.GetFullPath(inst.DossierConfig), StringComparison.OrdinalIgnoreCase))
@@ -895,7 +900,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
                 await SupprimerAvecPatienceAsync(() => File.Delete(f), ct);
         }
         if (Directory.Exists(inst.Racine) && !Directory.EnumerateFileSystemEntries(inst.Racine).Any()) Directory.Delete(inst.Racine);
-        p?.Report("FG Transports est désinstallé.");
+        p?.Report("Escale TMS est désinstallé.");
         return copie;
     }
 

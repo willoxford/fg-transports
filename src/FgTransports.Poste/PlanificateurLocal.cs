@@ -5,7 +5,7 @@ namespace FgTransports.Poste;
 
 /// <summary>
 /// Sauvegardes programmées sur le PC de test : tourne en arrière-plan tant que la session Windows est ouverte
-/// (lancé par « Lancer FG Transports »). Fait le même travail que le service de sauvegarde du serveur.
+/// (lancé par « Lancer Escale TMS »). Fait le même travail que le service de sauvegarde du serveur.
 /// </summary>
 public static class PlanificateurLocal
 {

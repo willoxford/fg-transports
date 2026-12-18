@@ -106,6 +106,10 @@ public sealed class DepotTiers(Base b)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<TiersLigne>)(await c.QueryAsync<TiersLigne>(
             SqlListe + (inclureInactifs ? "" : " where t.actif and t.fusionne_dans_id is null") + " order by t.code")).AsList());
 
+    /// <summary>Nombre de tiers actifs (accueil) : compté par la base, sans charger la liste (audit du 18/12/2026).</summary>
+    public Task<long> CompterActifsAsync()
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<long>("select count(*) from fg.tiers t where t.actif and t.fusionne_dans_id is null"));
+
     public Task<TiersLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<TiersLigne>(SqlListe + " where t.id = @id", new { id }));
 
