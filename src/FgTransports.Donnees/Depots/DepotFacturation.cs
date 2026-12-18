@@ -228,12 +228,26 @@ public sealed class DepotFacturation(Base b)
     /// Émet la facture d'un client et enregistre son PDF Factur-X, dans une seule transaction :
     /// si le PDF ne peut pas être produit, rien n'est émis et aucun numéro n'est consommé.
     /// </summary>
-    public Task<long> EmettreAsync(long tiersId, IReadOnlyCollection<long> dossiers, DateTime date, bool cmrJointes)
+    /// <param name="totauxAttendus">Version 1.60.0 : montant HT de chaque dossier tel qu'il était affiché quand l'utilisateur
+    /// a confirmé. Si un dossier a changé entre-temps (autre poste, hausse gasoil), rien n'est émis et aucun numéro n'est pris.</param>
+    public Task<long> EmettreAsync(long tiersId, IReadOnlyCollection<long> dossiers, DateTime date, bool cmrJointes,
+                                   IReadOnlyDictionary<long, decimal>? totauxAttendus = null)
         => b.EnTransactionAsync(async (c, tx) =>
         {
             await c.ExecuteAsync("select fg.debut_facturation()", transaction: tx);
             var id = await c.ExecuteScalarAsync<long>("select fg.emettre_facture(@tiersId, @dossiers, @date::date, @cmrJointes)",
                 new { tiersId, dossiers = dossiers.ToArray(), date, cmrJointes }, tx);
+            if (totauxAttendus is not null)
+            {
+                // Les dossiers sont verrouillés par l'émission : ce qu'on lit ici est exactement ce qui a été facturé.
+                var reels = await c.QueryAsync<(long Id, string Numero, decimal Total)>(
+                    "select id, numero, coalesce(total_vente, 0) from fg.dossiers where id = any(@ids) order by numero",
+                    new { ids = dossiers.ToArray() }, tx);
+                foreach (var (dossierId, numero, total) in reels)
+                    if (totauxAttendus.TryGetValue(dossierId, out var affiche) && affiche != total)
+                        throw new ErreurMetier($"Le montant du dossier {numero} a changé depuis l'affichage ({affiche:N2} € → {total:N2} € HT). "
+                                               + "Aucune facture n'a été émise : actualisez la liste, vérifiez, puis relancez.");
+            }
             await EnregistrerPdfAsync(c, tx, id);
             return id;
         });
@@ -623,28 +637,70 @@ public sealed class DepotFacturation(Base b)
         public decimal TotalTtc { get; set; }
     }
 
-    /// <summary>Prépare le fichier d'export EBP des factures de la période (non encore exportées, sauf demande).</summary>
+    private const string SelectExport = """
+        select f.id, f.numero, f.nature, f.date_facture, f.date_echeance, f.client->>'code' as code, f.client->>'nom' as nom,
+               coalesce(f.client->>'compte', '411' || (f.client->>'code')) as compte, f.total_tva, f.total_ttc
+        from fg.factures f
+        """;
+
+    /// <summary>Prépare le fichier d'export EBP des factures de la période (non encore exportées, sauf demande).
+    /// Ne réserve rien : pour exporter les nouvelles factures sans risque de doublon, utiliser <see cref="ReserverExportEbpAsync"/>.</summary>
     public async Task<(string Contenu, IReadOnlyList<long> Factures, int NbEcritures)> ExportEbpAsync(DateTime du, DateTime au, bool dejaExportees)
     {
+        var comptes = await ComptesEbpAsync();
+        var r = await b.AvecConnexionAsync(c => ConstruireExportAsync(c, null,
+            SelectExport + " where f.date_facture between @du::date and @au::date and (@dejaExportees or f.exportee_le is null) order by f.numero",
+            new { du, au, dejaExportees }, comptes));
+        return (r.Contenu, r.Factures, r.NbEcritures);
+    }
+
+    /// <summary>
+    /// Version 1.60.0 : export EBP des factures pas encore exportées, sans doublon possible. Les factures sont d'abord
+    /// marquées « exportées » en une seule fois (un autre poste qui exporte au même moment ne les reçoit pas), puis le
+    /// fichier est préparé dans la même transaction. Si le fichier n'est finalement pas enregistré, appeler
+    /// <see cref="AnnulerExportEbpAsync"/> pour qu'elles redeviennent « à exporter ».
+    /// </summary>
+    public async Task<ExportEbpReserve> ReserverExportEbpAsync(DateTime du, DateTime au)
+    {
+        var comptes = await ComptesEbpAsync();
+        return await b.EnTransactionAsync(async (c, tx) =>
+        {
+            var reservees = (await c.QueryAsync<(long Id, DateTimeOffset Le)>(
+                "select facture_id, reservee_le from fg.reserver_export_factures(@du::date, @au::date)", new { du, au }, tx)).AsList();
+            if (reservees.Count == 0) return new ExportEbpReserve("", [], 0, null);
+            var r = await ConstruireExportAsync(c, tx, SelectExport + " where f.id = any(@ids) order by f.numero",
+                new { ids = reservees.Select(x => x.Id).ToArray() }, comptes);
+            return r with { ReserveeLe = reservees[0].Le };
+        });
+    }
+
+    /// <summary>Fichier non enregistré : les factures réservées redeviennent « à exporter » (sauf si exportées depuis par un autre poste).</summary>
+    public Task<int> AnnulerExportEbpAsync(IReadOnlyCollection<long> factures, DateTimeOffset reserveeLe)
+        => b.AvecConnexionAsync(c => c.ExecuteScalarAsync<int>("select fg.annuler_export_factures(@factures, @reserveeLe)",
+            new { factures = factures.ToArray(), reserveeLe }));
+
+    private async Task<(string Journal, string Vente, string Tva, string Collectif)> ComptesEbpAsync()
+    {
         var imp = new DepotImpressions(b);
-        var journal = await imp.ParametreAsync("ebp.journal", "VE");
-        var compteVente = await imp.ParametreAsync("ebp.compte_vente", "706000");
-        var compteTva = await imp.ParametreAsync("ebp.compte_tva", "445710");
-        var collectif = await imp.ParametreAsync("ebp.compte_client", "411000");
-        var factures = (await b.AvecConnexionAsync(c => c.QueryAsync<ExportSql>(
-            """
-            select f.id, f.numero, f.nature, f.date_facture, f.date_echeance, f.client->>'code' as code, f.client->>'nom' as nom,
-                   coalesce(f.client->>'compte', '411' || (f.client->>'code')) as compte, f.total_tva, f.total_ttc
-            from fg.factures f where f.date_facture between @du::date and @au::date and (@dejaExportees or f.exportee_le is null)
-            order by f.numero
-            """, new { du, au, dejaExportees }))).AsList();
-        var ventes = (await b.AvecConnexionAsync(c => c.QueryAsync<(long, string?, decimal)>(
+        return (await imp.ParametreAsync("ebp.journal", "VE"), await imp.ParametreAsync("ebp.compte_vente", "706000"),
+                await imp.ParametreAsync("ebp.compte_tva", "445710"), await imp.ParametreAsync("ebp.compte_client", "411000"));
+    }
+
+    private static async Task<ExportEbpReserve> ConstruireExportAsync(NpgsqlConnection c, NpgsqlTransaction? tx, string sql, object args,
+                                                                      (string Journal, string Vente, string Tva, string Collectif) comptes)
+    {
+        var factures = (await c.QueryAsync<ExportSql>(sql, args, tx)).AsList();
+        var ventes = (await c.QueryAsync<(long, string?, decimal)>(
             "select facture_id, compte_vente, sum(montant_ht) from fg.factures_lignes where facture_id = any(@ids) group by facture_id, compte_vente",
-            new { ids = factures.Select(f => f.Id).ToArray() }))).ToLookup(v => v.Item1);
+            new { ids = factures.Select(f => f.Id).ToArray() }, tx)).ToLookup(v => v.Item1);
         var aExporter = factures.Select(f => new FactureAExporter(f.Numero, f.Nature == "AVOIR", f.DateFacture, f.DateEcheance, f.Code, f.Nom, f.Compte,
-            ventes[f.Id].Select(v => (string.IsNullOrWhiteSpace(v.Item2) ? compteVente : v.Item2!, v.Item3)).ToList(), f.TotalTva, f.TotalTtc)).ToList();
-        var ecritures = ExportEbp.Ecritures(aExporter, journal, collectif, compteTva);
+            ventes[f.Id].Select(v => (string.IsNullOrWhiteSpace(v.Item2) ? comptes.Vente : v.Item2!, v.Item3)).ToList(), f.TotalTva, f.TotalTtc)).ToList();
+        var ecritures = ExportEbp.Ecritures(aExporter, comptes.Journal, comptes.Collectif, comptes.Tva);
         if (!ExportEbp.Equilibre(ecritures)) throw new ErreurMetier("Export impossible : une facture n'est pas équilibrée. Prévenez l'administrateur.");
-        return (ExportEbp.Fichier(ecritures), factures.Select(f => f.Id).ToList(), ecritures.Count);
+        return new ExportEbpReserve(ExportEbp.Fichier(ecritures), factures.Select(f => f.Id).ToList(), ecritures.Count, null);
     }
 }
+
+/// <summary>Fichier EBP préparé ; <see cref="ReserveeLe"/> est la date posée sur les factures réservées (pour annuler).</summary>
+public sealed record ExportEbpReserve(string Contenu, IReadOnlyList<long> Factures, int NbEcritures, DateTimeOffset? ReserveeLe);
+

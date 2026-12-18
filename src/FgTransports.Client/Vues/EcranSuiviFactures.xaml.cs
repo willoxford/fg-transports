@@ -201,7 +201,8 @@ public partial class EcranSuiviFactures : UserControl
         if (!Dialogues.Confirmer($"PHASE DE TEST — supprimer définitivement {(f.EstAvoir ? "l'avoir" : "la facture")} {f.Numero} ({f.TiersCode}) ?\n\n" +
                                  (f.EstAvoir ? "Ses dossiers reviennent sur la facture d'origine (facturés). "
                                              : "Ses dossiers redeviennent « à facturer ». ") +
-                                 "Le numéro n'est pas réutilisé. La suppression est notée dans le journal.\n\n" +
+                                 "Seule la dernière facture (ou le dernier avoir) émise peut être supprimée : son numéro sera repris par la prochaine, la numérotation reste sans trou. "
+                                 + "La suppression est notée dans le journal.\n\n" +
                                  "Une fois le logiciel en service sur le serveur, ce bouton n'existe plus : on fera un avoir.")) return;
         string? numero = null;
         if (await Dialogues.EssayerAsync(async () => numero = await _ctx.Facturation.SupprimerFactureTestAsync(f.Id)))
@@ -239,21 +240,50 @@ public partial class EcranSuiviFactures : UserControl
         if (choix is null) return;
         await Dialogues.EssayerAsync(async () =>
         {
-            var (contenu, ids, nb) = await _ctx.Facturation.ExportEbpAsync(du, au, choix == false);
-            if (ids.Count == 0) { Dialogues.Info("Aucune facture à exporter sur cette période."); return; }
-            var dlg = new SaveFileDialog
+            // Version 1.60.0 : « seulement les nouvelles » réserve les factures d'abord (jamais deux fois dans EBP, même si
+            // deux postes exportent en même temps) ; si le fichier n'est pas enregistré, elles redeviennent « à exporter ».
+            var export = choix == true
+                ? await _ctx.Facturation.ReserverExportEbpAsync(du, au)
+                : await ExporterToutAsync(du, au);
+            if (export.Factures.Count == 0) { Dialogues.Info("Aucune facture à exporter sur cette période."); return; }
+            var enregistre = false;
+            string? fichier = null;
+            try
             {
-                Title = "Enregistrer le fichier pour EBP",
-                FileName = $"Ventes {du:yyyy-MM-dd} au {au:yyyy-MM-dd}.csv",
-                Filter = "Fichier CSV (*.csv)|*.csv",
-            };
-            if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            await File.WriteAllTextAsync(dlg.FileName, contenu, Encoding.GetEncoding(1252)); // encodage Windows attendu par EBP
-            await _ctx.Facturation.NoterSuiviAsync(ids, "EXPORT");
+                var dlg = new SaveFileDialog
+                {
+                    Title = "Enregistrer le fichier pour EBP",
+                    FileName = $"Ventes {du:yyyy-MM-dd} au {au:yyyy-MM-dd}.csv",
+                    Filter = "Fichier CSV (*.csv)|*.csv",
+                };
+                if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+                Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+                await File.WriteAllTextAsync(dlg.FileName, export.Contenu, Encoding.GetEncoding(1252)); // encodage Windows attendu par EBP
+                enregistre = true;
+                fichier = dlg.FileName;
+            }
+            finally
+            {
+                if (!enregistre && export.ReserveeLe is { } le)
+                {
+                    try { await _ctx.Facturation.AnnulerExportEbpAsync(export.Factures, le); }
+                    catch (Exception ex)
+                    {
+                        Dialogues.Erreur($"Le fichier n'a pas été enregistré, et {export.Factures.Count} facture(s) n'ont pas pu être remises « à exporter » "
+                                         + $"({Dialogues.Texte(ex)}).\n\nRefaites l'export de cette période en répondant « Non : toutes » pour les retrouver.");
+                    }
+                }
+            }
+            if (export.ReserveeLe is null) await _ctx.Facturation.NoterSuiviAsync(export.Factures, "EXPORT");
             await ActualiserAsync();
-            Dialogues.Info($"{ids.Count} facture(s) exportée(s) ({nb} écritures) dans :\n{dlg.FileName}\n\nÀ importer dans EBP (journal des ventes).");
+            Dialogues.Info($"{export.Factures.Count} facture(s) exportée(s) ({export.NbEcritures} écritures) dans :\n{fichier}\n\nÀ importer dans EBP (journal des ventes).");
         });
+    }
+
+    private async Task<ExportEbpReserve> ExporterToutAsync(DateTime du, DateTime au)
+    {
+        var (contenu, ids, nb) = await _ctx!.Facturation.ExportEbpAsync(du, au, true);
+        return new ExportEbpReserve(contenu, ids, nb, null);
     }
 
     private async void Actualiser_Click(object sender, RoutedEventArgs e) => await ActualiserAsync();

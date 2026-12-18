@@ -217,7 +217,7 @@ public sealed class DepotDossiers(Base b)
     /// <summary>Nombre de dossiers affichés au plus dans la liste (réglage « dossiers.limite_liste », retour de debug n°21).</summary>
     public async Task<int> LimiteListeAsync()
         => int.TryParse(await b.AvecConnexionAsync(c => c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'dossiers.limite_liste'")),
-                        out var n) && n > 0 ? Math.Min(n, 1_000_000) : 100000;
+                        out var n) && n > 0 ? Math.Min(n, 1_000_000) : 5000;
 
     public Task<DossierLigne?> LireLigneAsync(long id)
         => b.AvecConnexionAsync(c => c.QuerySingleOrDefaultAsync<DossierLigne>(SqlListe + " where d.id = @id", new { id }));
