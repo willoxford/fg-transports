@@ -100,7 +100,7 @@ public static class Operations
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Escale TMS - copie des données de test")
             : null;
         var fichier = await new GestionnaireLocal(inst).DesinstallerAsync(copie, p);
-        OutilsWindows.SupprimerRaccourciBureau();
+        OutilsWindows.SupprimerRaccourciBureau(inst);
         return fichier;
     }
 }

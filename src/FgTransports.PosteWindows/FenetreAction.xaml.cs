@@ -152,6 +152,9 @@ public partial class FenetreAction : Window
             Configurer("Mettre à jour",
                 erreurReseau is null && _enLigne is { Erreur: null }
                     ? $"Vous avez déjà la dernière version ({installee})."
+                    : _enLigne?.Erreur is not null
+                    ? $"Version installée : {installee}.\n\nLa page des versions ne répond pas correctement ({erreurReseau}).\n" +
+                      "Par sécurité, rien n'est installé tant qu'elle ne peut pas vérifier le fichier : réessayez « Mettre à jour » dans une heure."
                     : $"Version installée : {installee}.\n\nImpossible de consulter la liste des versions sur internet" +
                       (erreurReseau is null ? "." : $" ({erreurReseau}).") +
                       "\nVous pouvez télécharger le fichier « FG-Transports-MiseAJour-….zip » depuis la page des versions, " +
@@ -319,7 +322,7 @@ public partial class FenetreAction : Window
         if (liste.Count == 0)
         {
             Configurer("Restaurer une sauvegarde", "Il n'y a encore aucune sauvegarde dans le dossier des sauvegardes.\n\n" +
-                "Si vous avez gardé une copie ailleurs (par exemple « Escale TMS - copie des données de test » dans Documents, " +
+                "Si vous avez gardé une copie ailleurs (par exemple « Escale TMS - copie des données de test », ou « FG Transports - copie des données de test » pour une copie plus ancienne, dans Documents, " +
                 "après une désinstallation), choisissez-la avec « Choisir un autre fichier… ».", null);
             return;
         }
@@ -335,7 +338,10 @@ public partial class FenetreAction : Window
     private async Task RestaurerAutreFichierAsync()
     {
         if (_enCours || _termine) return;
-        var copie = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Escale TMS - copie des données de test");
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var copie = Path.Combine(documents, "Escale TMS - copie des données de test");
+        // Copie gardée avant le changement de nom (version 1.58 et avant).
+        if (!Directory.Exists(copie)) copie = Path.Combine(documents, "FG Transports - copie des données de test");
         var choix = new Microsoft.Win32.OpenFileDialog
         {
             Title = "Choisir une sauvegarde d'Escale TMS",

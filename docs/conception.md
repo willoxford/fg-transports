@@ -534,6 +534,11 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
 - Restauration et installation serveur : mises à jour d'après restauration sous `set local role fg_proprietaire`.
 - Mises à jour : une réponse d'erreur de GitHub donne `VersionPubliee.SansReponse` (aucun fichier local accepté).
 - Liste des dossiers : filtre de période réécrit pour utiliser les index ; accueil : comptages par la base.
+- Relecture : le `for update` de `gasoil_recalculer_dossier` peut, très rarement, croiser une émission de facture
+  sur les mêmes dossiers (ordres de verrouillage différents) : PostgreSQL annule alors l'une des deux (40P01), qu'il
+  suffit de relancer. Accepté : c'est visible, alors qu'avant la hausse pouvait manquer sur la facture sans message.
+- Désinstallation : l'ancien raccourci « FG Transports » n'est retiré que s'il ouvrait cette installation ; la
+  restauration cherche aussi « FG Transports - copie des données de test » ; la purge garde le format `-N.dump`.
 
 ### Version 1.58.0 (fiabilisation du 18/12/2026, migrations 0060 à 0062)
 - 0060 « vitesse et sécurité » (question 2 de l'audit complet) : `fg.attendu_facture_fournisseur` calcule directement sur

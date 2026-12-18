@@ -77,10 +77,12 @@ public static class OutilsWindows
     public static bool MemeDossier(string a, string b)
         => string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
-    public static void SupprimerRaccourciBureau()
+    /// <summary>Retire le raccourci du bureau ; l'ancien « FG Transports » seulement s'il ouvrait cette installation.</summary>
+    public static void SupprimerRaccourciBureau(InstallationLocale inst)
     {
-        foreach (var r in new[] { RaccourciBureau, AncienRaccourciBureau })
-            try { if (File.Exists(r)) File.Delete(r); } catch { }
+        try { if (File.Exists(RaccourciBureau)) File.Delete(RaccourciBureau); } catch { }
+        if (File.Exists(AncienRaccourciBureau) && DossierDuRaccourci(AncienRaccourciBureau) is var d && (d is null || MemeDossier(d, inst.Racine)))
+            try { File.Delete(AncienRaccourciBureau); } catch { }
     }
 
     private static void CreerRaccourci(string chemin, string cible, string arguments, string description, string dossierTravail)

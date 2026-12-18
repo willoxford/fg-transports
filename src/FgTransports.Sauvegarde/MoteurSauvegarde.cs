@@ -182,7 +182,7 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
     {
         var limite = DateTime.Now.AddDays(-retentionJours);
         var fichiers = new DirectoryInfo(dossier).GetFiles(PrefixeFichier + "*.dump")
-            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name, "^" + PrefixeFichier + @"\d{8}_\d{6}\.dump$"))
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(f.Name, "^" + PrefixeFichier + @"\d{8}_\d{6}(-\d+)?\.dump$"))
             .OrderByDescending(f => f.Name).ToList();
         var n = 0;
         foreach (var f in fichiers.Skip(3).Where(f => f.LastWriteTime < limite))
@@ -218,10 +218,11 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
         var p = await cnx.QuerySingleAsync<(string Horaires, bool Actif)>("select horaires, actif from fg.sauvegarde_parametres where id = 1");
         if (!p.Actif) return false;
         var derniere = await cnx.ExecuteScalarAsync<DateTime?>(
-            // Audit du 18/12/2026 : une sauvegarde planifiée en échec ne compte pas comme faite ; elle est retentée après
-            // 30 minutes (pas en boucle), jusqu'à la fin du délai de rattrapage.
+            // Audit du 18/12/2026 : une sauvegarde planifiée en échec sans fichier ne compte pas comme faite ; elle est
+            // retentée après 30 minutes (pas en boucle), jusqu'à la fin du délai de rattrapage. Seule la copie a échoué
+            // (fichier écrit) : elle compte comme faite.
             "select max(coalesce(debut, cree_le)) from fg.sauvegardes where declenchement = 'PLANIFIEE' " +
-            "and (statut <> 'ECHEC' or coalesce(debut, cree_le) > now() - interval '30 minutes')");
+            "and (statut <> 'ECHEC' or fichier is not null or coalesce(debut, cree_le) > now() - interval '30 minutes')");
         var planning = PlanningSauvegarde.Lire(p.Horaires, out _);
         return planning.EstDue(maintenant, derniere?.ToLocalTime(), TimeSpan.FromHours(config.RattrapageHeures));
     }
