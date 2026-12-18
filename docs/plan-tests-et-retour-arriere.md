@@ -40,10 +40,14 @@ Fait le 18/12/2026 dans une base d'essai jetable (effacée ensuite ; aucune donn
 |---|---|---|---|
 | Dossiers lus / repris | 92 072 | 92 072 | 0 |
 | Tiers lus / repris | 19 568 | 19 568 | 0 |
-| CA HT par année, de 2020 à 2026 | 35 925 577,37 € au total | identique, année par année | 0,00 € |
-| Coût (achats) des dossiers | 358 425,98 € | 358 425,98 € | 0 |
+| CA HT par année, de 2020 à 2026 | total de chaque année | identique, année par année | 0,00 € |
+| Coût (achats) des dossiers, là où Winfret en a un | total | identique | 0,00 € |
 | Marge, dossier par dossier | — | vente − achat | 0 dossier en écart |
 | Poids, mètres linéaires, quantités | — | — | 0 dossier en écart |
+
+À savoir : dans ces exports, le coût d'achat n'est rempli que sur une petite partie des dossiers. « Aucun écart sur
+les coûts et la marge » veut donc dire « FG Transports reprend exactement ce que Winfret contient » ; la marge réelle
+(avec les factures des sous-traitants) se vérifiera pendant le côte à côte.
 
 À refaire **la veille de la bascule** avec la dernière reprise (étape 6.2 du plan de mise en service) : l'écran Reprise
 affiche le même rapport de contrôle. Tout écart se corrige avant de basculer.

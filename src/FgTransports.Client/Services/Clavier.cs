@@ -1,7 +1,10 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using FgTransports.Domaine.Systeme;
 
 namespace FgTransports.Client.Services;
 
@@ -57,17 +60,19 @@ public static class Clavier
 
     private static void CtrlS(object sender, KeyEventArgs e)
     {
-        if (e.Handled || e.Key != Key.S || Keyboard.Modifiers != ModifierKeys.Control || sender is not Window w) return;
+        if (e.Handled || e.IsRepeat || e.Key != Key.S || Keyboard.Modifiers != ModifierKeys.Control || sender is not Window w) return;
         if (w.InputBindings.OfType<KeyBinding>().Any(b => b.Key == Key.S && b.Modifiers == ModifierKeys.Control)) return;
-        if (BoutonParDefaut(w) is not { IsEnabled: true, IsVisible: true } bouton) return;
+        if (w.CommandBindings.OfType<CommandBinding>().Any(b => b.Command == ApplicationCommands.Save)) return;
+        if (BoutonParDefaut(w) is not { } bouton) return;
         e.Handled = true;
         bouton.Focus();   // la saisie en cours est validée avant l'enregistrement
-        bouton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, bouton));
+        // Comme un vrai clic : lance aussi bien le Click que la Command du bouton.
+        if (new ButtonAutomationPeer(bouton).GetPattern(PatternInterface.Invoke) is IInvokeProvider clic) clic.Invoke();
     }
 
     private static Button? BoutonParDefaut(DependencyObject o)
     {
-        if (o is Button { IsDefault: true } b) return b;
+        if (o is Button { IsDefault: true, IsVisible: true, IsEnabled: true } b && Raccourcis.EstBoutonEnregistrer(b.Content as string)) return b;
         var n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(o);
         for (var i = 0; i < n; i++)
             if (BoutonParDefaut(System.Windows.Media.VisualTreeHelper.GetChild(o, i)) is { } trouve) return trouve;

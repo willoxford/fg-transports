@@ -36,6 +36,20 @@ public class ClavierEcransTests
         Assert.True(sansEchap.Count == 0, "Fenêtre sans Échap : " + string.Join(", ", sansEchap));
     }
 
+    // Bouton principal (IsDefault) dont le texte est Enregistrer / Valider / OK : le seul que Ctrl+S actionne.
+    private static readonly Regex BoutonDefautEnregistre = new(
+        "<Button(?=[^>]*IsDefault=\"True\")(?=[^>]*Content=\"(Enregistrer|Valider|OK\"))[^>]*>");
+
+    [Fact]
+    public void Ctrl_S_n_actionne_que_les_boutons_qui_enregistrent()
+    {
+        Assert.True(FgTransports.Domaine.Systeme.Raccourcis.EstBoutonEnregistrer("Enregistrer"));
+        Assert.True(FgTransports.Domaine.Systeme.Raccourcis.EstBoutonEnregistrer("Valider le règlement"));
+        Assert.True(FgTransports.Domaine.Systeme.Raccourcis.EstBoutonEnregistrer("OK"));
+        foreach (var t in new[] { "Émettre l'avoir", "Supprimer", "Exporter…", "Joindre", "OK pour supprimer", null })
+            Assert.False(FgTransports.Domaine.Systeme.Raccourcis.EstBoutonEnregistrer(t));
+    }
+
     [Fact]
     public void Ctrl_S_enregistre_partout_ou_l_on_enregistre()
     {
@@ -43,7 +57,7 @@ public class ClavierEcransTests
         var enregistrer = new Regex("Content=\"(Enregistrer|Valider|OK)[^\"]*\"");
         var sansCtrlS = Fenetres()
             .Where(x => enregistrer.IsMatch(x.Xaml))
-            .Where(x => !x.Code.Contains("Key.S, ModifierKeys.Control") && !x.Xaml.Contains("IsDefault=\"True\"")
+            .Where(x => !x.Code.Contains("Key.S, ModifierKeys.Control") && !BoutonDefautEnregistre.IsMatch(x.Xaml)
                         && !Regex.IsMatch(x.Xaml, "Key=\"S\" Modifiers=\"Control\""))
             .Select(x => x.Nom).ToList();
         Assert.True(sansCtrlS.Count == 0, "Fenêtre où l'on enregistre sans Ctrl+S : " + string.Join(", ", sansCtrlS));
