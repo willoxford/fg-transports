@@ -62,7 +62,7 @@
   - sans interruption du travail ;
   - alerte si une sauvegarde échoue ;
   - copie possible vers un autre emplacement que le serveur ;
-  - copie chez **OVH** à prévoir (réglage rapide dans les Paramètres, éteint par défaut, copie chiffrée). **Durée de conservation à décider** : l'entreprise a une obligation d'archivage de 5 ans ; point mis de côté pour l'instant ;
+  - copie chez **OVH** à prévoir (réglage rapide dans les Paramètres, éteint par défaut, copie chiffrée). **Durée de conservation** : les données clients sont gardées **5 ans minimum** (décision de Ludovic du 18/12/2026, obligation d'archivage) ; rien n'est effacé automatiquement avant ;
   - procédure de restauration écrite et testée.
 - **Documents** : PDF générés par le logiciel. Pas de Crystal Reports.
 - **Mails** : le logiciel **crée un brouillon dans Outlook** avec les pièces jointes, puis l'utilisateur clique sur Envoyer. C'est le fonctionnement actuel, à reproduire à l'identique.
@@ -519,7 +519,8 @@ Les en-têtes et pieds de page reprennent la société : nom, adresse, tél. 05 
   - à demander aussi à Abacom : les tiers complets, les factures et avoirs (avec le reste à payer), les soldes de palettes Europe, les derniers numéros atteints. Les groupages ne sont pas nécessaires ;
   - après la bascule, les deux logiciels restent ouverts, mais **les commandes ne sont tapées que dans FG Transports** ;
   - la numérotation de FG Transports démarre **au-dessus** de celle de Winfret, pour les dossiers comme pour les factures (recommandation d'Abacom) : réglage dans Paramètres > Numérotations ;
-  - [À décider] qui facture les dossiers saisis dans Winfret et pas encore facturés le jour de la bascule (Winfret ou FG Transports), ce qui fixe le premier numéro de facture de FG Transports.
+  - [À décider] qui facture les dossiers saisis dans Winfret et pas encore facturés le jour de la bascule (Winfret ou FG Transports), ce qui fixe le premier numéro de facture de FG Transports. **Décision de Ludovic (18/12/2026)** : à trancher à réception de l'export d'Abacom ;
+  - **Décision de Ludovic (18/12/2026)** : pas de recopie régulière de FG Transports vers Winfret ; une fois tout exporté et contrôlé, on passe entièrement sur FG Transports.
 - **Pendant la phase de test**, Winfret est réimporté régulièrement pour comparer. **On ne saisit jamais de vrais dossiers dans les deux logiciels à la fois.** La date de bascule sera décidée plus tard.
 
 ---

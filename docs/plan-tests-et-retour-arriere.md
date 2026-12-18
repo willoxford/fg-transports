@@ -119,10 +119,9 @@ FG Transports.
 | 5 | Reporter dans Winfret les soldes de palettes Europe par client, depuis l'écran Palettes de FG Transports | Exploitation |
 | 6 | Noter la cause ; on ne rebascule qu'après correction et une nouvelle quinzaine à blanc | Ludovic et Claude |
 
-### Questions métier à trancher avant la bascule (pas maintenant)
+### Décisions de Ludovic (18/12/2026)
 
-1. Si on revient sur Winfret, à quel numéro reprend la facturation de Winfret, pour que la suite des numéros reste
-   continue entre les deux logiciels ? (à voir avec votre comptable)
-2. Pendant la période de secours, faut-il une petite reprise régulière des dossiers de FG Transports vers Winfret (par
-   exemple chaque semaine), pour réduire la ressaisie en cas de retour ? Ce serait une **écriture dans Winfret**, ce
-   que les règles du projet interdisent aujourd'hui : il faudrait votre accord écrit et celui d'Abacom.
+1. **Numérotation des factures en cas de retour sur Winfret** : décidée après réception de l'export d'Abacom (qui
+   donnera les derniers numéros atteints).
+2. **Pas de recopie régulière de FG Transports vers Winfret** : une fois tout l'historique exporté et contrôlé, on passe
+   entièrement sur FG Transports ; Winfret n'est jamais modifié.
