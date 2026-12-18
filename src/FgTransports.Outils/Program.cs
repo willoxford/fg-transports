@@ -86,7 +86,7 @@ static async Task<int> Installer(Options o)
         // Base du serveur de l'entreprise : la suppression de facture de la phase de test est coupée d'office.
         await using var cx = new NpgsqlConnection(adminBase);
         await cx.OpenAsync();
-        await using var cmd = new NpgsqlCommand("update fg.parametres set valeur = 'non' where cle = 'facturation.suppression_test'", cx);
+        await using var cmd = new NpgsqlCommand($"set role {Migrateur.RoleProprietaire}; update fg.parametres set valeur = 'non' where cle = 'facturation.suppression_test'", cx);
         await cmd.ExecuteNonQueryAsync();
     }
 
@@ -139,6 +139,8 @@ static async Task<int> Installer(Options o)
         await c.OpenAsync();
         // Réécrits à chaque installation, même s'ils sont déjà remplis : une base de test restaurée sur le serveur
         // garderait sinon les dossiers du PC de test (C:\FG-Transports-Test\…), invisibles des postes et du service.
+        // Audit du 18/12/2026 : jamais en super-administrateur sur des données qui peuvent venir d'une sauvegarde.
+        await using (var role = new NpgsqlCommand($"set role {Migrateur.RoleProprietaire}", c)) await role.ExecuteNonQueryAsync();
         await using var cmd = new NpgsqlCommand("update fg.parametres set valeur = @d where cle = 'documents.dossier'", c);
         cmd.Parameters.AddWithValue("d", documentsPostes);
         await cmd.ExecuteNonQueryAsync();

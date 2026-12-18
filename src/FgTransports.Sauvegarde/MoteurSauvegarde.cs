@@ -33,6 +33,18 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
 
     private NpgsqlConnection Connexion() => new(config.Connexion.ChaineConnexion("FG Sauvegarde"));
 
+    /// <summary>
+    /// Données qui ne partent jamais dans une sauvegarde (audit du 18/12/2026) : les sessions ouvertes, les verrous et
+    /// les échecs de connexion (une copie volée ne doit pas permettre de reprendre une session), et les tables qui notent
+    /// les transactions en cours (restaurées ailleurs, elles bloquaient l'émission des factures).
+    /// </summary>
+    public static readonly IReadOnlyList<string> TablesSansDonnees =
+    [
+        "--exclude-table-data=fg.sessions", "--exclude-table-data=fg.verrous", "--exclude-table-data=fg.echecs_connexion",
+        "--exclude-table-data=fg.facturation_transactions", "--exclude-table-data=fg.fusion_transactions",
+        "--exclude-table-data=fg.reprise_transactions",
+    ];
+
     /// <summary>Exécute une sauvegarde et note le résultat en base. <paramref name="demandeId"/> = demande manuelle à traiter.</summary>
     public async Task<ResultatSauvegarde> ExecuterAsync(string declenchement, long? demandeId, CancellationToken ct)
     {
@@ -104,13 +116,16 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
         Directory.CreateDirectory(dossier);
         var nom = PrefixeFichier + DateTime.Now.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture) + ".dump";
         var chemin = Path.Combine(dossier, nom);
+        // Deux sauvegardes dans la même seconde (manuelle puis planifiée) : la seconde prend un numéro, rien n'échoue.
+        for (var n = 2; File.Exists(chemin) || File.Exists(chemin + ".encours"); n++)
+            chemin = Path.Combine(dossier, Path.GetFileNameWithoutExtension(nom) + $"-{n}.dump");
         var temporaire = chemin + ".encours";
 
         var c = config.Connexion;
         var pgDump = OutilsPostgres.Trouver("pg_dump", config.DossierBinPostgres);
         var (code, _, erreurs) = await OutilsPostgres.ExecuterAsync(pgDump,
             ["--format=custom", "--compress=6", "--host", c.Hote, "--port", c.Port.ToString(CultureInfo.InvariantCulture),
-             "--username", c.Utilisateur, "--dbname", c.Base, "--file", temporaire, "--no-password"],
+             "--username", c.Utilisateur, "--dbname", c.Base, "--file", temporaire, "--no-password", .. MoteurSauvegarde.TablesSansDonnees],
             c.MotDePasse, ct);
         if (code != 0)
         {
@@ -142,7 +157,7 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
             try
             {
                 Directory.CreateDirectory(dossierCopie);
-                File.Copy(chemin, Path.Combine(dossierCopie, nom), overwrite: true);
+                File.Copy(chemin, Path.Combine(dossierCopie, Path.GetFileName(chemin)), overwrite: true);
                 if (!string.IsNullOrWhiteSpace(documents) && Directory.Exists(documents))
                     CopierNouveauxFichiers(documents, Path.Combine(dossierCopie, "documents"));
                 Purger(dossierCopie, retentionJours);
@@ -203,7 +218,10 @@ public sealed class MoteurSauvegarde(ConfigurationService config)
         var p = await cnx.QuerySingleAsync<(string Horaires, bool Actif)>("select horaires, actif from fg.sauvegarde_parametres where id = 1");
         if (!p.Actif) return false;
         var derniere = await cnx.ExecuteScalarAsync<DateTime?>(
-            "select max(coalesce(debut, cree_le)) from fg.sauvegardes where declenchement = 'PLANIFIEE'");
+            // Audit du 18/12/2026 : une sauvegarde planifiée en échec ne compte pas comme faite ; elle est retentée après
+            // 30 minutes (pas en boucle), jusqu'à la fin du délai de rattrapage.
+            "select max(coalesce(debut, cree_le)) from fg.sauvegardes where declenchement = 'PLANIFIEE' " +
+            "and (statut <> 'ECHEC' or coalesce(debut, cree_le) > now() - interval '30 minutes')");
         var planning = PlanningSauvegarde.Lire(p.Horaires, out _);
         return planning.EstDue(maintenant, derniere?.ToLocalTime(), TimeSpan.FromHours(config.RattrapageHeures));
     }

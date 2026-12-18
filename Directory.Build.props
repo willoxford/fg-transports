@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>1.58.0</Version>
+    <Version>1.59.0</Version>
     <Company>Transports Mazzariol SAS</Company>
     <Product>Escale TMS</Product>
     <NeutralLanguage>fr-FR</NeutralLanguage>

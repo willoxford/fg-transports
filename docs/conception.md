@@ -518,6 +518,23 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.59.0 (nom « Escale TMS » et audit des trois relecteurs du 18/12/2026, migration 0063)
+- Nom affiché « Escale TMS » partout (fenêtres, raccourcis, PDF, titres de version). Les noms internes ne changent pas :
+  dossiers d'installation, base, service `FgTransportsSauvegarde`, fichiers `FG-Transports-*.zip` (les anciennes
+  versions les cherchent pour se mettre à jour), sel de `ConnexionWinfretLocale`. `OutilsWindows.CreerRaccourcis`
+  retire « FG Transports.lnk » du bureau et « Lancer FG Transports.lnk » s'ils ouvraient cette installation (essai CI).
+- 0063 : `fg.transaction_terminee(xid8)` (vrai pour un identifiant au-delà de `pg_snapshot_xmax`, venu d'une base
+  restaurée) remplace `pg_xact_status` dans le ménage de `debut_facturation` et `fusionner_tiers` ;
+  `gasoil_recalculer_dossier` lit le dossier `for update` ;
+  `tva_facture`, `ligne_facture_creditee` exigent `peut_lire_factures()`, l'attendu `peut_lire_factures_fournisseurs()` ;
+  12 index (tiers liés aux dossiers, étapes, groupages, plannings non groupés, `tiers(code text_pattern_ops)`, dossiers
+  à facturer / non livrés, confirmations imprimées).
+- Sauvegardes : `MoteurSauvegarde.TablesSansDonnees` (sessions, verrous, échecs de connexion, tables de transactions)
+  exclues des deux `pg_dump` ; échec planifié retenté après 30 min ; nom de fichier numéroté s'il existe déjà.
+- Restauration et installation serveur : mises à jour d'après restauration sous `set local role fg_proprietaire`.
+- Mises à jour : une réponse d'erreur de GitHub donne `VersionPubliee.SansReponse` (aucun fichier local accepté).
+- Liste des dossiers : filtre de période réécrit pour utiliser les index ; accueil : comptages par la base.
+
 ### Version 1.58.0 (fiabilisation du 18/12/2026, migrations 0060 à 0062)
 - 0060 « vitesse et sécurité » (question 2 de l'audit complet) : `fg.attendu_facture_fournisseur` calcule directement sur
   les dossiers de la facture (même règle que `fg.v_achats_attendus`, test d'équivalence `VitesseSecuriteTests`) au lieu

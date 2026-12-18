@@ -932,3 +932,11 @@ Rien ne change dans les écrans habituels. À vérifier :
    non enregistrés).
 5. Factures fournisseurs, suivi des factures, Ctrl+K : tout s'ouvre comme avant (plus vite avec beaucoup de données).
 
+59. NOUVEAU NOM ET AUDIT DU 18/12 (version 1.59.0)
+1. « Mettre à jour ». Sur le bureau, le raccourci s'appelle maintenant « Escale TMS » (l'ancien « FG Transports » a
+   disparu). Les fenêtres et les PDF portent le nom « Escale TMS ». Vos dossiers et factures sont toujours là.
+2. Accueil : les nombres (dossiers du jour, à facturer, tiers) s'affichent comme avant, plus vite.
+3. Liste des dossiers, période « Ce mois » puis « Tout » : mêmes dossiers qu'avant.
+4. Ouvrez une fiche tiers, « Voir ses dossiers » : mêmes dossiers qu'avant, plus vite.
+5. Faites « Sauvegarder », puis « Restaurer une sauvegarde » avec ce fichier : vous devez vous reconnecter (les connexions
+   ne sont plus dans les sauvegardes), puis émettez une facture : elle sort normalement.

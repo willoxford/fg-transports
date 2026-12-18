@@ -67,6 +67,10 @@ public class SecuriteR2Tests(BaseDeTest bdd) : AuditNuit2Outils(bdd)
             Assert.True(MisesAJourEnLigne.FichierLocalAcceptable("1.43.0", "1.42.0", publiee));
             Assert.False(MisesAJourEnLigne.FichierLocalAcceptable("1.42.0", "1.42.0", null));
             Assert.True(MisesAJourEnLigne.FichierLocalAcceptable("99.0.0", "1.42.0", null));
+            // Audit du 18/12/2026 : la page a répondu par une erreur (limite d'appels) → rien de Téléchargements n'est accepté.
+            var erreur = VersionPubliee.SansReponse("erreur 403");
+            Assert.False(MisesAJourEnLigne.FichierLocalAcceptable("99.0.0", "1.42.0", erreur));
+            Assert.Equal(ControleFichier.Inconnu, MisesAJourEnLigne.Controler(faux, erreur, telecharge: false));
         }
         finally { Directory.Delete(dossier, true); }
     }

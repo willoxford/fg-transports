@@ -120,6 +120,7 @@ public partial class FenetreAction : Window
         string? erreurReseau = null;
         try { _enLigne = await new MisesAJourEnLigne().DerniereEnLigneAsync(); }
         catch (Exception ex) { erreurReseau = ex is OperationCanceledException ? "le site des mises à jour ne répond pas (plus de 20 secondes)" : ex.Message; }
+        if (_enLigne?.Erreur is { } erreurSite) erreurReseau = erreurSite;
         var local = MisesAJourEnLigne.DansDossier(OutilsWindows.Telechargements);
         FinProgression();
 
@@ -149,7 +150,7 @@ public partial class FenetreAction : Window
         else
         {
             Configurer("Mettre à jour",
-                erreurReseau is null && _enLigne is not null
+                erreurReseau is null && _enLigne is { Erreur: null }
                     ? $"Vous avez déjà la dernière version ({installee})."
                     : $"Version installée : {installee}.\n\nImpossible de consulter la liste des versions sur internet" +
                       (erreurReseau is null ? "." : $" ({erreurReseau}).") +

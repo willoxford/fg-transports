@@ -315,7 +315,7 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         var tmp = fichier + ".encours";
         var (code, sortie) = await Serveur.ExecuterAsync("pg_dump",
             ["--format=custom", "--host", "localhost", "--port", ServeurLocal.Port(etat.Port), "--username", "postgres",
-             "--dbname", InstallationLocale.NomBase, "--file", tmp, "--no-password"], etat.MotDePasseAdmin, ct);
+             "--dbname", InstallationLocale.NomBase, "--file", tmp, "--no-password", .. MoteurSauvegarde.TablesSansDonnees], etat.MotDePasseAdmin, ct);
         if (code != 0) { TryDelete(tmp); throw new InvalidOperationException("La sauvegarde a échoué : " + sortie); }
         var (codeListe, liste) = await Serveur.ExecuterAsync("pg_restore", ["--list", tmp], ct: ct);
         if (codeListe != 0 || !liste.Contains("TABLE DATA fg tiers", StringComparison.Ordinal))
@@ -521,12 +521,17 @@ public sealed class GestionnaireLocal(InstallationLocale inst, ServeurLocal? ser
         await using (var c = new NpgsqlConnection(Serveur.ChaineAdmin(etat)))
         {
             await c.OpenAsync(ct);
-            var documents = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'documents.dossier'");
+            // Audit du 18/12/2026 : jamais en super-administrateur sur des données restaurées (un déclencheur glissé dans
+            // une sauvegarde fabriquée s'exécuterait avec ces droits) ; seulement avec ceux du propriétaire des tables.
+            await using var tx = await c.BeginTransactionAsync(ct);
+            await c.ExecuteAsync($"set local role {Migrateur.RoleProprietaire}", transaction: tx);
+            var documents = await c.ExecuteScalarAsync<string?>("select valeur from fg.parametres where cle = 'documents.dossier'", transaction: tx);
             if (string.IsNullOrWhiteSpace(documents) || !Directory.Exists(documents))
-                await c.ExecuteAsync("update fg.parametres set valeur = @d where cle = 'documents.dossier'", new { d = inst.DossierDocuments });
-            var sauvegardes = await c.ExecuteScalarAsync<string?>("select dossier from fg.sauvegarde_parametres limit 1");
+                await c.ExecuteAsync("update fg.parametres set valeur = @d where cle = 'documents.dossier'", new { d = inst.DossierDocuments }, tx);
+            var sauvegardes = await c.ExecuteScalarAsync<string?>("select dossier from fg.sauvegarde_parametres limit 1", transaction: tx);
             if (string.IsNullOrWhiteSpace(sauvegardes) || !Directory.Exists(sauvegardes))
-                await c.ExecuteAsync("update fg.sauvegarde_parametres set dossier = @d", new { d = inst.DossierSauvegardes });
+                await c.ExecuteAsync("update fg.sauvegarde_parametres set dossier = @d", new { d = inst.DossierSauvegardes }, tx);
+            await tx.CommitAsync(ct);
         }
         // Les documents joints (CMR scannées, PDF) sont rangés à côté des sauvegardes : ceux qui manquent reviennent.
         var dossierFichier = Path.GetDirectoryName(Path.GetFullPath(fichier))!;

@@ -196,8 +196,9 @@ public sealed class DepotDossiers(Base b)
     public Task<IReadOnlyList<DossierLigne>> ListerAsync(FiltreDossiers f)
         => b.AvecConnexionAsync(async c => (IReadOnlyList<DossierLigne>)(await c.QueryAsync<DossierLigne>(SqlListe + """
              where (@Ids::bigint[] is null or d.id = any(@Ids))
-               and (@Du::date is null or coalesce(d.date_enlevement, d.cree_le::date) >= @Du)
-               and (@Au::date is null or coalesce(d.date_enlevement, d.cree_le::date) <= @Au)
+               -- Même règle que coalesce(date d'enlèvement, date de création), écrite pour que la base utilise ses index.
+               and (@Du::date is null or d.date_enlevement >= @Du or (d.date_enlevement is null and d.cree_le >= @Du::date))
+               and (@Au::date is null or d.date_enlevement <= @Au or (d.date_enlevement is null and d.cree_le < @Au::date + 1))
                and (@UtilisateurId::bigint is null or d.cree_par = @UtilisateurId)
                and (@AgenceId::bigint is null or d.agence_id = @AgenceId)
                and (@TiersId::bigint is null or @TiersId in (d.donneur_ordre_id, d.expediteur_id, d.destinataire_id, d.enlevement_par_id, d.livraison_par_id)

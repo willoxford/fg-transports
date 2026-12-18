@@ -13,6 +13,14 @@ public sealed record VersionPubliee(string Version, string Notes, string? UrlMis
 
     /// <summary>L'empreinte attendue pour ce fichier, s'il fait partie de la version.</summary>
     public string? EmpreintePour(string nomFichier) => Empreintes.TryGetValue(Path.GetFileName(nomFichier), out var e) ? e : null;
+
+    /// <summary>
+    /// La page des versions a répondu par une erreur (limite d'appels, panne) : ce n'est pas « pas d'internet ».
+    /// Rien ne peut alors être vérifié, donc aucun fichier de Téléchargements n'est accepté (audit du 18/12/2026).
+    /// </summary>
+    public string? Erreur { get; init; }
+
+    public static VersionPubliee SansReponse(string erreur) => new("", "", null, null, 0, "erreur") { Erreur = erreur };
 }
 
 /// <summary>Résultat du contrôle d'un fichier de mise à jour avant installation.</summary>
@@ -45,7 +53,7 @@ public sealed partial class MisesAJourEnLigne(HttpClient? http = null)
         using var delai = CancellationTokenSource.CreateLinkedTokenSource(ct);
         delai.CancelAfter(TimeSpan.FromSeconds(20));
         using var r = await _http.GetAsync($"https://api.github.com/repos/{Depot}/releases/latest", delai.Token);
-        if (!r.IsSuccessStatusCode) return null;
+        if (!r.IsSuccessStatusCode) return VersionPubliee.SansReponse($"la page des versions a répondu par une erreur ({(int)r.StatusCode})");
         using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync(delai.Token));
         var tag = doc.RootElement.GetProperty("tag_name").GetString() ?? "";
         var notes = doc.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
