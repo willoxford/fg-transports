@@ -518,6 +518,24 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.58.0 (fiabilisation du 18/12/2026, migrations 0060 à 0062)
+- 0060 « vitesse et sécurité » (question 2 de l'audit complet) : `fg.attendu_facture_fournisseur` calcule directement sur
+  les dossiers de la facture (même règle que `fg.v_achats_attendus`, test d'équivalence `VitesseSecuriteTests`) au lieu
+  d'agréger toute la vue à chaque facture ; index `factures(facture_origine_id)`, `reglements_affectations(reglement_id)`,
+  `dossiers_prefacturation(sous_traitant_id)`, `dossiers(numero text_pattern_ops)`, `tiers(ville_norm text_pattern_ops)`.
+  `tva_facture`, `tiers_bloque_message`, `gasoil_base`, `verrou_detenteur`, `ligne_facture_creditee` (et l'attendu)
+  ne répondent qu'avec `session_user <> 'fg_app' or fg.session_valide()`.
+- 0061 : `fg.grille_enregistrer` devient une enveloppe de `fg.grille_enregistrer_sans_journal` (retirée à `fg_app`) qui
+  compare `fg.grille_prix_instantane` avant/après et écrit `PRIX` au journal (`{ "2-3 palettes / 33": {avant, apres} }`) ;
+  `fg.grille_supprimer` journalise tous les prix de la grille supprimée.
+- 0062 : `sauvegarde_parametres.alerte_heures` (0 à 720, 26 par défaut). `AlerteSauvegarde.Message` (Domaine) ;
+  `DepotSauvegardes.DerniereReussiteAsync` ; `FenetrePrincipale` revérifie toutes les 15 minutes.
+- `LimitesFichiers` (SEC-030) : 300 Mo et 1 000 pages pour les PDF de CMR, 300 Mo pour les imports.
+- `Clavier.InstallerCtrlS` : gestionnaire de classe `KeyDown` sur `Window` ; sans `KeyBinding` Ctrl+S propre, Ctrl+S
+  actionne le bouton `IsDefault` visible. `ClavierEcransTests` vérifie Échap et Ctrl+S sur toutes les fenêtres.
+- Actions GitHub figées par empreinte de commit (SEC-020), vérifié par `GardeFousDepotTests`.
+- Non-régression face à Winfret : `ComparaisonWinfretTests` et `docs/plan-tests-et-retour-arriere.md`.
+
 ### Version 1.57.0 (audit de nuit n°7, migration 0059)
 - `fg.garder_un_type_admin()` : trigger de contrainte différé sur `fg.types_compte`, FG013 s'il ne reste aucun type
   `est_admin` et `actif`.

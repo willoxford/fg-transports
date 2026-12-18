@@ -4,8 +4,8 @@ Généré depuis `findings.json`. Dernier audit **R2** du 2026-12-15 (commit b06
 
 | | Critique | Élevé | Moyen | Faible | Info |
 |---|---|---|---|---|---|
-| Ouverts | 0 | 0 | 1 | 2 | 4 |
-| Corrigés, à revérifier | 0 | 1 | 11 | 11 | 0 |
+| Ouverts | 0 | 0 | 0 | 1 | 4 |
+| Corrigés, à revérifier | 0 | 1 | 12 | 12 | 0 |
 | Risques acceptés (ou proposés) | 0 | 0 | 1 | 2 | 0 |
 
 | Constat | Gravité | Statut | Titre | Emplacement |
@@ -21,7 +21,7 @@ Généré depuis `findings.json`. Dernier audit **R2** du 2026-12-15 (commit b06
 | SEC-017 | Moyen | Corrigé (à revérifier) | Blocage après 5 erreurs de mot de passe : contournable et utilisable pour bloquer un collègue | `src/FgTransports.Donnees/Migrations/0025_securite_sessions.sql:126` |
 | SEC-018 | Moyen | Risque accepté proposé (en attente de l'accord de Ludovic) | Mises à jour et installateur non signés ; en mode serveur, le manifeste est cru sur parole | `src/FgTransports.MiseAJour/GestionnaireVersions.cs:117` |
 | SEC-019 | Moyen | Corrigé (à revérifier) | Restauration lancée en super-administrateur PostgreSQL sur n'importe quel fichier .dump du dossier Sauvegardes | `src/FgTransports.Poste/GestionnaireLocal.cs:415` |
-| SEC-020 | Moyen | Ouvert | Intégration continue : actions non figées par empreinte, jeton conservé, publication « latest » depuis n'importe quelle branche, PostgreSQL téléchargé sans contrôle | `.github/workflows/ci.yml:23` |
+| SEC-020 | Moyen | Corrigé (à revérifier) | Intégration continue : actions non figées par empreinte, jeton conservé, publication « latest » depuis n'importe quelle branche, PostgreSQL téléchargé sans contrôle | `.github/workflows/ci.yml:23` |
 | SEC-021 | Moyen | Corrigé (à revérifier) | Le service de sauvegarde (compte Système) écrit dans les dossiers réglés dans la base | `src/FgTransports.Sauvegarde/MoteurSauvegarde.cs` |
 | SEC-022 | Moyen | Corrigé (à revérifier) | Claude : du texte libre des fiches peut l'inciter à modifier des dossiers (injection d'instructions) | `src/FgTransports.Claude/OutilsClaude.cs:105` |
 | SEC-006 | Faible | Corrigé (à revérifier) | Fonctions de lecture accessibles sans session ouverte | `src/FgTransports.Donnees/Migrations/0014_grilles_tarifaires.sql:157` |
@@ -37,7 +37,7 @@ Généré depuis `findings.json`. Dernier audit **R2** du 2026-12-15 (commit b06
 | SEC-027 | Faible | Corrigé (à revérifier) | L'IBAN et le BIC sont recopiés en clair dans le journal des modifications | `src/FgTransports.Donnees/Migrations/0012_reprise_winfret.sql:116` |
 | SEC-028 | Faible | Ouvert | Clé Google (calcul des kilomètres) lisible par tout utilisateur connecté | `src/FgTransports.Donnees/Migrations/0006_dossiers.sql:312` |
 | SEC-029 | Faible | Corrigé (à revérifier) | Export comptable EBP : une cellule commençant par = + - @ peut devenir une formule à l'ouverture dans Excel | `src/FgTransports.Domaine/Facturation/RegleFacturation.cs:113` |
-| SEC-030 | Faible | Ouvert | Fichiers importés et PDF lus sans limite de taille | `src/FgTransports.Scans` |
+| SEC-030 | Faible | Corrigé (à revérifier) | Fichiers importés et PDF lus sans limite de taille | `src/FgTransports.Scans` |
 | SEC-031 | Faible | Corrigé (à revérifier) | Fichier de configuration du service de sauvegarde lisible dans Program Files (compte qui passe outre les règles de lecture) | `src/FgTransports.Sauvegarde/Program.cs` |
 | SEC-012 | Info | Ouvert | Comptes d'exemple avec un mot de passe connu (essa••••2026) | `src/FgTransports.Donnees/Installation/DonneesExemple.cs:12` |
 | SEC-013 | Info | Ouvert | Messages d'erreur détaillés et compte bloqué identifiable | `src/FgTransports.Donnees/ParametresConnexion.cs` |
@@ -55,6 +55,7 @@ Généré depuis `findings.json`. Dernier audit **R2** du 2026-12-15 (commit b06
 - **Constat :** 7 actions référencées par étiquette (@v4) ; checkout garde le jeton (persist-credentials) ; toute branche qui passe les tests publie une version marquée « dernière », que « Mettre à jour » installe chez Ludovic ; le zip PostgreSQL embarqué dans le kit n'est pas comparé à une empreinte connue. (zizmor signale aussi 3 injections de modèle « informatives » : la valeur vient de Directory.Build.props du dépôt, pas d'une saisie extérieure.)
 - **Conséquence :** Une action tierce compromise, ou un commit sur une branche quelconque, se retrouve dans la version installée par « Mettre à jour ».
 - **Correction :** Figer chaque action par son empreinte de commit ; persist-credentials: false ; ne publier que depuis la branche principale (ou un environnement protégé) ; vérifier l'empreinte SHA-256 du zip PostgreSQL.
+- **18/12/2026 (1.58.0) :** les 7 actions sont figées par l'empreinte de leur commit ; un test échoue si l'une redevient mobile. Statut : Corrigé (à revérifier).
 - **Fait :** Partiel (reste Ouvert) : persist-credentials: false sur les 3 extractions, version passée par variable d'environnement et contrôlée, empreinte SHA-256 du zip PostgreSQL vérifiée. La publication était déjà limitée à deux branches (constat d'origine inexact sur ce point). Reste : figer les actions par empreinte de commit (il faut lire les dépôts actions/*, hors de l'accès de cette session).
 
 ## SEC-028 — Clé Google (calcul des kilomètres) lisible par tout utilisateur connecté
@@ -76,6 +77,7 @@ Généré depuis `findings.json`. Dernier audit **R2** du 2026-12-15 (commit b06
 - **Constat :** Lecture des PDF (PDFium) et imports (Excel, CSV) sans plafond de taille ou de pages.
 - **Conséquence :** Un fichier énorme ou malformé bloque le poste qui l'ouvre.
 - **Correction :** Plafonner la taille et le nombre de pages avant lecture.
+- **18/12/2026 (1.58.0) :** PDF de CMR 300 Mo et 1 000 pages au plus, imports 300 Mo (`LimitesFichiers`). Statut : Corrigé (à revérifier).
 
 ## SEC-012 — Comptes d'exemple avec un mot de passe connu (essa••••2026)
 
