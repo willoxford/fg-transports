@@ -518,6 +518,18 @@ Décision de Ludovic du 11/12/2026 : Claude peut chercher, créer et modifier de
   « à réception de facture » ou « au plus tard le JJ/MM/AAAA » (« à l'échéance indiquée » dans une relance). Le texte
   par défaut est passé à « Paiement {echeance}. … » s'il n'avait pas été changé.
 
+### Version 1.60.0 (quatre protections de facturation acceptées le 18/12/2026, migration 0064)
+- `DepotFacturation.EmettreAsync(..., totauxAttendus)` : après `fg.emettre_facture` (dossiers verrouillés), relit
+  `total_vente` dans la même transaction et lève `ErreurMetier` si un montant diffère de celui affiché (annulation
+  complète, aucun numéro consommé). `EcranAFacturer` passe le montant de chaque ligne.
+- 0064 : `fg.reserver_export_factures(du, au)` pose `exportee_le = now()` sur les factures non exportées en une seule
+  requête (droit `factures.exporter`) ; `fg.annuler_export_factures(ids, reservee_le)` ne remet à vide que celles qui
+  portent encore cette date. `DepotFacturation.ReserverExportEbpAsync` réserve et prépare le fichier dans la même
+  transaction ; l'écran annule la réservation si le fichier n'est pas enregistré. L'export « toutes » reste sans réservation.
+- 0064 : `fg.supprimer_facture_test` verrouille la numérotation `FACTURE` (après les dossiers, ordre de l'émission),
+  refuse une facture qui n'est pas `prefixe || (prochain - 1)` ou déjà exportée (`exportee_le`), et rend le numéro (`prochain - 1`).
+- 0064 : `dossiers.limite_liste` passe de 100000 à 5000 s'il n'avait pas été changé ; repli du code à 5000.
+
 ### Version 1.59.0 (nom « Escale TMS » et audit des trois relecteurs du 18/12/2026, migration 0063)
 - Nom affiché « Escale TMS » partout (fenêtres, raccourcis, PDF, titres de version). Les noms internes ne changent pas :
   dossiers d'installation, base, service `FgTransportsSauvegarde`, fichiers `FG-Transports-*.zip` (les anciennes

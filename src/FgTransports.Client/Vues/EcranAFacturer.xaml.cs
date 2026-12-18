@@ -163,7 +163,12 @@ public partial class EcranAFacturer : UserControl
         {
             foreach (var g in clients)
             {
-                try { emises.Add(await _ctx.Facturation.EmettreAsync(g.Key, g.Select(l => l.DossierId).ToList(), date, forcer ?? g.First().CmrJointesFactureDefaut)); }
+                try
+                {
+                    // Version 1.60.0 : la facture n'est émise qu'au montant affiché (sinon : rien d'émis, message).
+                    emises.Add(await _ctx.Facturation.EmettreAsync(g.Key, g.Select(l => l.DossierId).ToList(), date, forcer ?? g.First().CmrJointesFactureDefaut,
+                                                                   g.ToDictionary(l => l.DossierId, l => l.TotalVente)));
+                }
                 catch (Exception ex) { erreurs.Add($"{g.First().TiersCode} : {Dialogues.Texte(ex)}"); }
             }
         }

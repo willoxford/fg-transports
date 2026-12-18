@@ -940,3 +940,15 @@ Rien ne change dans les écrans habituels. À vérifier :
 4. Ouvrez une fiche tiers, « Voir ses dossiers » : mêmes dossiers qu'avant, plus vite.
 5. Faites « Sauvegarder », puis « Restaurer une sauvegarde » avec ce fichier : vous devez vous reconnecter (les connexions
    ne sont plus dans les sauvegardes), puis émettez une facture : elle sort normalement.
+
+60. QUATRE PROTECTIONS DE FACTURATION (version 1.60.0)
+1. « Mettre à jour ». Ouvrez « À facturer » sur deux postes (ou deux fenêtres). Sur l'un, changez le prix d'un dossier
+   de la liste et enregistrez. Sur l'autre, sans actualiser, générez la facture de ce client : message « Le montant du
+   dossier … a changé depuis l'affichage », rien n'est émis. Actualisez puis générez : la facture sort au nouveau montant.
+2. Suivi des factures, « Export comptable EBP… », répondez Oui, puis Annuler dans la fenêtre d'enregistrement.
+   Recommencez : les mêmes factures sont proposées (elles n'ont pas été marquées exportées). Enregistrez le fichier,
+   puis refaites Oui : « Aucune facture à exporter ».
+3. Suivi des factures, choisissez une facture qui n'est pas la dernière, « Supprimer (phase de test) » : refusé, message
+   « … n'est pas la dernière facture émise ». Supprimez la dernière : elle disparaît ; la facture suivante que vous
+   émettez reprend le même numéro.
+4. Paramètres > Paramètres divers : « dossiers.limite_liste » vaut 5000.
